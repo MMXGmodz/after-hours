@@ -1,0 +1,164 @@
+class_name Station
+extends RefCounted
+## A production station instance with separate input/output containers.
+## Inputs are consumed when a job starts; outputs are created when it ends.
+## If the output is full the job waits ("blocked") instead of losing items.
+
+signal changed
+signal job_finished(station: Station)
+
+var uid: String = ""
+var type_id: String = ""
+var db: DataDB
+var input: Inventory
+var output: Inventory
+var job: Dictionary = {}  # {recipe, batches, remaining, total, outputs:[dicts]}
+var last_error: String = ""
+
+func _init(p_uid: String = "", p_type: String = "", p_db: DataDB = null) -> void:
+	uid = p_uid
+	type_id = p_type
+	db = p_db
+	var def := definition()
+	input = Inventory.new(int(def.get("input_slots", 4)), db)
+	output = Inventory.new(int(def.get("output_slots", 4)), db)
+
+func definition() -> Dictionary:
+	return db.stations.get(type_id, {}) if db else {}
+
+func kind() -> String:
+	return String(definition().get("kind", ""))
+
+func is_busy() -> bool:
+	return not job.is_empty()
+
+func recipes() -> Array:
+	return db.recipes_for_kind(kind())
+
+## How many batches of recipe could start with the current input.
+func possible_batches(recipe_id: String) -> int:
+	var r: Dictionary = db.recipes.get(recipe_id, {})
+	if r.is_empty():
+		return 0
+	var n: int = int(definition().get("max_batches", 1))
+	var ins: Dictionary = r["inputs"]
+	for item_id in ins:
+		n = mini(n, input.count(item_id) / int(ins[item_id]))
+	return maxi(n, 0)
+
+## Explains what is missing, for clear UI feedback.
+func missing_for(recipe_id: String) -> Dictionary:
+	var r: Dictionary = db.recipes.get(recipe_id, {})
+	var miss: Dictionary = {}
+	for item_id in r.get("inputs", {}):
+		var need := int(r["inputs"][item_id])
+		var have := input.count(item_id)
+		if have < need:
+			miss[item_id] = need - have
+	return miss
+
+## quality_bonus: extra points from the interactive minigame (0..25).
+func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool:
+	last_error = ""
+	if is_busy():
+		last_error = "err.station_busy"
+		return false
+	var r: Dictionary = db.recipes.get(recipe_id, {})
+	if r.is_empty() or String(r.get("station_kind", "")) != kind():
+		last_error = "err.recipe_invalid"
+		return false
+	var possible := possible_batches(recipe_id)
+	if batches < 0:
+		batches = possible
+	batches = mini(batches, possible)
+	if batches <= 0:
+		last_error = "err.missing_inputs"
+		return false
+	var def := definition()
+	var outputs: Array = []
+	var src: String = String(r.get("quality_from", ""))
+	var consumed_quality: Array = []
+	for item_id in r["inputs"]:
+		var removed: Array = input.remove(item_id, int(r["inputs"][item_id]) * batches)
+		assert(not removed.is_empty())
+		if item_id == src:
+			for st in removed:
+				for k in st.qty:
+					consumed_quality.append(st.quality)
+	for out_id in r["outputs"]:
+		var per := int(r["outputs"][out_id])
+		if src != "":
+			# Each output unit inherits the quality of the unit it came from.
+			var qcount: Dictionary = {}
+			for q in consumed_quality:
+				qcount[q] = int(qcount.get(q, 0)) + per
+			for q in qcount:
+				outputs.append({"id": out_id, "qty": qcount[q], "q": q})
+		else:
+			var q: int = clampi(int(r.get("base_quality", 50)) + int(def.get("quality_bonus", 0)) + quality_bonus, 0, 100)
+			outputs.append({"id": out_id, "qty": per * batches, "q": q})
+	var minutes: float = float(r.get("minutes", 10))
+	if src != "":
+		minutes *= batches  # per-unit work (bottling)
+	minutes = ceil(minutes / float(def.get("speed", 1.0)))
+	job = {"recipe": recipe_id, "batches": batches, "remaining": int(minutes), "total": int(minutes), "outputs": outputs}
+	changed.emit()
+	return true
+
+func progress() -> float:
+	if job.is_empty():
+		return 0.0
+	return 1.0 - float(job["remaining"]) / maxf(1.0, float(job["total"]))
+
+func is_blocked() -> bool:
+	return is_busy() and int(job["remaining"]) <= 0
+
+func tick(minutes: int = 1) -> void:
+	if job.is_empty():
+		return
+	job["remaining"] = maxi(0, int(job["remaining"]) - minutes)
+	if int(job["remaining"]) <= 0:
+		_try_complete()
+	changed.emit()
+
+func _try_complete() -> void:
+	var rest: Array = []
+	for o in job["outputs"]:
+		var left := output.add(String(o["id"]), int(o["qty"]), int(o["q"]))
+		if left > 0:
+			rest.append({"id": o["id"], "qty": left, "q": o["q"]})
+	if rest.is_empty():
+		job = {}
+		last_error = ""
+		job_finished.emit(self)
+	else:
+		job["outputs"] = rest
+		last_error = "err.output_full"
+
+## Swap to an upgraded type; contents and running job are kept.
+func upgrade_to(new_type: String) -> void:
+	type_id = new_type
+	var def := definition()
+	input.resize(int(def.get("input_slots", input.size())))
+	output.resize(int(def.get("output_slots", output.size())))
+	changed.emit()
+
+## Items "inside" a running job count for conservation checks.
+func items_in_job() -> int:
+	var n := 0
+	for o in job.get("outputs", []):
+		n += int(o["qty"])
+	return n
+
+func to_dict() -> Dictionary:
+	return {"uid": uid, "type": type_id, "in": input.to_array(), "out": output.to_array(), "job": job}
+
+func load_dict(d: Dictionary) -> void:
+	type_id = String(d.get("type", type_id))
+	var def := definition()
+	input = Inventory.new(int(def.get("input_slots", 4)), db)
+	output = Inventory.new(int(def.get("output_slots", 4)), db)
+	input.load_array(Array(d.get("in", [])))
+	output.load_array(Array(d.get("out", [])))
+	job = Dictionary(d.get("job", {}))
+	changed.emit()

@@ -1,0 +1,7 @@
+{"ranks": [
+  {"xp": 0,    "name_key": "rank.0"},
+  {"xp": 120,  "name_key": "rank.1"},
+  {"xp": 400,  "name_key": "rank.2"},
+  {"xp": 900,  "name_key": "rank.3"},
+  {"xp": 1800, "name_key": "rank.4"}
+]}

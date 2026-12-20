@@ -1,0 +1,130 @@
+# AFTER HOURS – Feature-Matrix
+
+Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **keine** Namen, Orte, Figuren, Assets oder Produkte, sondern bauen eigene Gegenstücke auf Systemebene.
+
+## Quellen (geprüft am 2026-12-20)
+
+| Kürzel | Quelle |
+|---|---|
+| S1 | Offizielle Steam-Seite, „About This Game“: https://store.steampowered.com/app/3164500/Schedule_I/ |
+| S2 | PC Gamer, „Rival Cartel update … live“ (25.08.2025): https://www.pcgamer.com/games/sim/schedule-1s-rival-cartel-update-solves-its-biggest-problem-and-the-beta-is-available-now |
+| S3 | PC Gamer via Yahoo, Patch 5 Notes (01.04.2025): https://tech.yahoo.com/articles/schedule-1-just-got-5th-154333513.html |
+| S4 | Gameranx, Community-Abstimmung zum nächsten Update (01.09.2025): https://gameranx.com/updates/id/550533/article/schedule-i-devs-puts-next-update-features-to-a-vote/ |
+| S5 | PCGamesN, erstes Update mit neuen Shops (Pfandhaus): https://www.pcgamesn.com/schedule-1/update-pawn-shop |
+| AUF | Anforderung aus dem Projektauftrag (kein Referenzbeleg nötig) |
+
+**Statuswerte Referenz:** `live` = durch Quelle als ausgeliefert belegt · `beta` = nur Beta-Branch belegt · `geplant` = angekündigt/abgestimmt, nicht ausgeliefert · `unverifiziert` = plausibel, aber in keiner geprüften Quelle belegt (Details werden nicht erfunden).
+
+**Unser Status:** `offen` · `in Arbeit` · `M1-fertig` (spielbar + getestet) · `teilweise` (Fundament steht, Umfang fehlt).
+
+## A. Welt
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Zusammenhängende Stadt | S1 („Hyland Point“) | live | Port Vesper, Start-Block „Lantern Row“ | M1/M3 | Alle Orte des Blocks ohne Ladebildschirm erreichbar | teilweise (1 Block) |
+| Begehbare Innenräume | S1 (Properties) | live | Zimmer über dem Waschsalon, Laden „Kessler Supply“ | M1 | Spieler betritt Zimmer und Laden | M1-fertig |
+| Tag/Nacht, Uhrzeit, Kalender | AUF | unverifiziert | `GameClock`: 1 s = 1 Spielminute, Wochentage, Lichtzyklus | M1 | Uhr läuft, Licht wechselt, Tag springt nach 24 h | M1-fertig |
+| Geschäftszeiten | AUF | unverifiziert | Shop 07–22 Uhr, Kunden mit Aktivzeiten | M1 | Kauf außerhalb Öffnungszeit abgelehnt | M1-fertig |
+| NPC-Tagesabläufe | S3 (NPC-Pathfinding-Fixes) | live | Kunden wechseln Zuhause ↔ Treffpunkt nach Plan | M2 | NPC an Ort X zu Zeit Y | teilweise |
+| Navigation, Karte, Marker | S3 (Fahrzeuge auf Karte) | live | Weltmarker für aktive Deals; Handy-Karte | M2 | Marker zeigt Treffpunkt | teilweise (Marker) |
+| Zu Fuß / Skateboard / Fahrzeuge | S1 („walk, skate or drive“) | live | Laufen + Sprint; Board/Fahrzeug später | M3 | Fahrzeug fährt, parkt, wird gespeichert | offen |
+
+## B. Spieler & Bedienung
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| First-Person-Bewegung | S1 | live | `Player` (CharacterBody3D), Sprint, Ducken | M0 | Bewegen, Springen, Kollision | M1-fertig |
+| Interaktion | S1 | live | Raycast + `Interactable`, Kontext-Prompt | M0 | Prompt erscheint, E löst aus | M1-fertig |
+| Hotbar + stapelbares Inventar | unverifiziert | unverifiziert | 9 Slots, Stapel nach Item+Qualität | M1 | Unit-Tests Inventar | M1-fertig |
+| Geld (Bar/Bank) | AUF | unverifiziert | `Wallet` mit Bargeld, Konto, Ledger | M1/M3 | Unit-Tests Geld | teilweise (Bank in M3) |
+| Kleidung/Anpassung | unverifiziert | unverifiziert | Kleidungsladen, Farbe/Outfit | M4 | Outfit gespeichert | offen |
+| Tastatur/Maus + Controller | AUF | – | Laufzeit-Input-Map, Joypad-Achsen | M0 | Beide Geräte steuern Spieler und Menüs | M1-fertig (Controller nicht auf Hardware getestet) |
+| Pausenmenü, Optionen | AUF | – | Pause, Speichern, Laden, Optionen (Sprache, Lautstärke, Maus, FOV, Vollbild) | M1/M4 | Optionen persistent | teilweise |
+| Tastenbelegung, Barrierefreiheit | AUF | – | Rebinding, UI-Skalierung, Farbmodus | M4 | Rebind überlebt Neustart | offen |
+
+## C. Produktion
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Mehrere Produktfamilien mit eigenen Stationen | S1 („each one with its own production process“), S4 (neue Familie abgestimmt) | live / geplant | Familie 1 „Lumen“ (fiktive Leuchttinte); weitere in M2 | M1/M2 | Jede Familie hat eigene Stationskette | teilweise (1 Familie) |
+| Chargen, Mengen, Wartezeiten | S1 | live (Details unverifiziert) | Rezepte mit Batchgröße, Kapazität, Dauer | M1 | Unit-Test Produktion | M1-fertig |
+| Qualität | unverifiziert | unverifiziert | 0–100, Stufen Trüb/Klar/Hell/Strahlend | M1 | Qualität beeinflusst Preis/Vertrauen | M1-fertig |
+| Interaktive Stationsarbeit | unverifiziert | unverifiziert | Rühr-Minispiel am Mischkessel (Timing) | M1 | Minispiel-Score ändert Qualität | M1-fertig |
+| Mischen mit entdeckbaren Varianten, Rezeptbuch | S1 („special recipes … variants“) | live | Additive → Varianten mit Effekt-Tags, Rezeptbuch im Handy | M2 | Neue Variante wird entdeckt + gespeichert | offen |
+| Verpackung & Labels | unverifiziert | unverifiziert | Abfüllbank: Phiole; mit Label = „Marken-Phiole“ | M1 | Rezept verbraucht Label | M1-fertig |
+| Lagerung, Weitertransport | S1 (Lieferketten) | live | Regale als Container; Transfer ohne Verlust | M1/M3 | Erhaltungstest Transfer | M1-fertig |
+
+## D. Handel
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Shops | S5 (neue Shops) | live | Kessler Supply (Zutaten + Geräte) | M1 | Kauf zieht Geld ab, legt Ware ins Inventar | M1-fertig |
+| Lieferanten, Bestellungen, Abholpunkte | S1 („work with suppliers“) | live (Details unverifiziert) | Lieferant mit Vorbestellung + Dead-Drop | M2 | Bestellung kommt nach Frist an | offen |
+| Individuelle Kunden (Vorlieben, Vertrauen, Budget, Nachfrage) | S1 („satisfy your customers“) | live (Details unverifiziert) | 3 Kunden mit Qualitätsschwelle, Budget, Preisanker, Vertrauen | M1 | Unit-Test Kunden/Deals | M1-fertig |
+| Akquise, Stammkunden, Ruf | unverifiziert | unverifiziert | Empfehlungen ab Vertrauen ≥ X, Ruf pro Viertel | M2 | Neuer Kunde nach Empfehlung | offen |
+| Angebote / Gegenangebote | unverifiziert | unverifiziert | Kunde bietet, Spieler kann +10/+20 % kontern | M1 | Konter-Wahrscheinlichkeit deterministisch testbar | M1-fertig |
+| Lieferzeitfenster, verpasste Deals, Reklamationen | unverifiziert | unverifiziert | Fenster mit Ablauf; verpasst = Vertrauensverlust; schlechte Qualität = Beschwerde | M1 | Unit-Test verpasster Deal | M1-fertig |
+| Provisionshändler mit Bestand + Kunden | S1 („hire dealers“) | live | Vertriebler mit eigenem Lager, Provision, Kundenzuordnung | M3 | Händler verkauft offline | offen |
+
+## E. Immobilien & Unternehmen
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Immobilien mieten/kaufen | S1 („purchase new properties“) | live | Zimmer (Miete/Tag), weitere Objekte | M3 | Kauf schaltet Ort frei | teilweise (Miete) |
+| Upgrades, Geräte platzieren | unverifiziert | unverifiziert | M1: Geräte-Upgrade auf festem Platz; M3: freies Platzieren | M1/M3 | Upgrade ersetzt Station, bleibt nach Laden | M1-fertig (fester Platz) |
+| Legitime Geschäfte (Geldwäsche abstrakt) | unverifiziert | unverifiziert | Tarnbetriebe als abstrakte Wirtschaft | M3 | Umsatz → Konto | offen |
+| Bargeld/Bank, Buchhaltung, Ausgaben, Gewinnübersicht | AUF | – | Ledger mit Kategorien, Finanz-App | M1/M3 | Ledger-Summe = Kontostand | teilweise |
+
+## F. Personal & Automatisierung
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Mitarbeiter einstellen | S1 („hire employees“), S3 (Botaniker-Automatik) | live | Rollen Produktion/Transport/Reinigung | M3 | Mitarbeiter führt Rezept aus | offen |
+| Fahrer für Transport | S4 | geplant (Abstimmung) | Transport-Rolle mit Routen | M3 | Route bewegt Ware A→B verlustfrei | offen |
+| Ein-/Ausgabelager, Routen, Engpässe, Fehlermeldungen | S1 („fully automated … chain“) | live (Details unverifiziert) | Stations-I/O-Container sind schon getrennt (Fundament) | M3 | Fehlermeldung bei leerem Input | teilweise (I/O-Fundament) |
+
+## G. Progression
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Einführungsquests | unverifiziert | unverifiziert | Tutorial-Kette mit Kontakt „Mara“ | M1 | Kette ist durchspielbar | M1-fertig |
+| Story/Nebenaufträge | S2 (neue Quests) | live | Datengetriebene Quests | M2 | Quest aus JSON läuft | offen |
+| XP/Ränge, Freischaltungen | unverifiziert | unverifiziert | XP pro Deal, Ränge schalten Shop-Artikel frei | M1/M2 | Rang-Up schaltet Artikel frei | teilweise |
+| Keine Sackgasse | AUF | – | Notfall-Gefallen von Mara bei Pleite | M1 | Test: pleite → Gefallen | M1-fertig |
+
+## H. Gegenspieler
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Polizei, abgestufte Aufmerksamkeit, Verfolgung | S1 („increasing law enforcement“) | live | „Curfew Wardens“, Hitze-Stufen, Kontrollen | M4 | Hitze steigt/fällt, Kontrolle löst aus | offen |
+| Rivalen, Gebietseinfluss | S1, S2 (Rivalen-Familie, Graffiti-Einfluss, Überfälle) | live | Rivalen-Crew „Static Choir“, Einfluss pro Viertel | M4 | Einfluss ändert Preise | offen |
+| Kampf | S1 (Fäuste, Nahkampf, Schusswaffen) | live | Stilisierter Nahkampf, Rückzug, Alternativen (Bestechung/Flucht) | M4 | Trefferpunkte, K.O. ohne Save-Verlust | offen |
+
+## I. UI & Atmosphäre
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| In-Game-Handy | S2 (Handy-Nachrichten) | live | Apps: Nachrichten/Deals, Kontakte, Aufträge, Finanzen; später Karte, Shop, Personal | M1/M2 | Deal per Handy annehmen | teilweise |
+| Freizeitaktivitäten (z. B. Casino-Spiele) | S3 (Blackjack) | live | Eigene Aktivitäten (z. B. Arcade) | M4 | Aktivität spielbar | offen |
+| Sound, Musik, visuelle Identität | AUF | – | Prozedurale SFX; Neon-Nacht-Stil | M1/M4 | Sound bei Kauf/Verkauf | teilweise (SFX) |
+
+## J. Technisches Fundament
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Profile, Autosave, Backup, Migration | AUF | – | `SaveSystem` JSON, `.bak`, `version` + Migrationskette | M1 | Unit-Test Speichern/Laden/Migration | M1-fertig |
+| Datenformate für Inhalte | AUF | – | `data/*.json` für Items, Rezepte, Stationen, Kunden, Shop, Quests | M0 | Neuer Artikel nur per JSON | M1-fertig |
+| Logging, Debug-Overlay | AUF | – | `Log`, F3-Overlay, Debug-Kommandos | M0 | Overlay zeigt FPS/Zeit/Geld | M1-fertig |
+| Reproduzierbare Testwelten | AUF | – | Seeded RNG pro Session | M0 | Gleicher Seed → gleiche Deals | M1-fertig |
+| Performance viele NPCs | AUF | – | später MultiMesh/LOD | M4 | 100 NPCs ≥ 60 FPS | offen |
+
+## K. Koop
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Koop-Multiplayer | S1 („co-op multiplayer“), S3 (MP-Ladefixes) | live | Host-autoritativ; Logik bereits als reine Kommandos (`GameSession`) gekapselt | M5 | Doppelkauf, gleichzeitige Station | offen |
+
+## Bewusste Abweichungen
+
+- Produkte sind **fiktive, verbotene Leuchttinte** (Lumen) statt realer Substanzen. Herstellung ist abstrakt (Zutat A + B → Charge), ohne reale Verfahren.
+- Eigene Stadt, Figuren, Texte und prozedurale Low-Poly-Optik; keine Assets aus der Referenz.

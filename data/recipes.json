@@ -1,0 +1,27 @@
+{
+  "mix_lumen": {
+    "station_kind": "vat",
+    "name_key": "recipe.mix_lumen",
+    "inputs": {"glowspore": 2, "resin": 1},
+    "outputs": {"raw_lumen": 4},
+    "minutes": 60,
+    "base_quality": 45,
+    "minigame": "stir"
+  },
+  "bottle_lumen": {
+    "station_kind": "bench",
+    "name_key": "recipe.bottle_lumen",
+    "inputs": {"raw_lumen": 1, "vial": 1},
+    "outputs": {"lumen_vial": 1},
+    "minutes": 4,
+    "quality_from": "raw_lumen"
+  },
+  "bottle_lumen_branded": {
+    "station_kind": "bench",
+    "name_key": "recipe.bottle_lumen_branded",
+    "inputs": {"raw_lumen": 1, "vial": 1, "label": 1},
+    "outputs": {"lumen_vial_branded": 1},
+    "minutes": 5,
+    "quality_from": "raw_lumen"
+  }
+}

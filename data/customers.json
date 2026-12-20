@@ -1,0 +1,52 @@
+{
+  "otto": {
+    "name": "Otto Brandt",
+    "bio_key": "cust.otto.bio",
+    "min_quality": 20,
+    "price_anchor": 24,
+    "budget": 120,
+    "qty_min": 2,
+    "qty_max": 5,
+    "trust": 0.35,
+    "active_from": 12,
+    "active_to": 3,
+    "interval_hours": 3,
+    "spot": "club_door",
+    "home": "club_home",
+    "likes_branded": false
+  },
+  "juno": {
+    "name": "Juno Reyes",
+    "bio_key": "cust.juno.bio",
+    "min_quality": 40,
+    "price_anchor": 32,
+    "budget": 170,
+    "qty_min": 2,
+    "qty_max": 4,
+    "trust": 0.25,
+    "active_from": 8,
+    "active_to": 23,
+    "interval_hours": 4,
+    "spot": "mural_wall",
+    "home": "juno_home",
+    "likes_branded": true,
+    "unlock": "tut_first_sale"
+  },
+  "sable": {
+    "name": "Sable",
+    "bio_key": "cust.sable.bio",
+    "min_quality": 65,
+    "price_anchor": 46,
+    "budget": 330,
+    "qty_min": 3,
+    "qty_max": 6,
+    "trust": 0.15,
+    "active_from": 19,
+    "active_to": 5,
+    "interval_hours": 5,
+    "spot": "rooftop",
+    "home": "sable_home",
+    "likes_branded": true,
+    "unlock": "rank_1"
+  }
+}

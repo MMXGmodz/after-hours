@@ -1,0 +1,7 @@
+{
+  "vat_basic": {"kind": "vat", "name_key": "station.vat_basic", "max_batches": 2, "speed": 1.0, "quality_bonus": 0, "input_slots": 4, "output_slots": 4},
+  "vat_pro":   {"kind": "vat", "name_key": "station.vat_pro", "max_batches": 4, "speed": 2.0, "quality_bonus": 15, "input_slots": 6, "output_slots": 6, "upgrade_of": "vat_basic"},
+  "bench_basic": {"kind": "bench", "name_key": "station.bench_basic", "max_batches": 8, "speed": 1.0, "quality_bonus": 0, "input_slots": 4, "output_slots": 4},
+  "shelf_small": {"kind": "storage", "name_key": "station.shelf_small", "slots": 8},
+  "shelf_large": {"kind": "storage", "name_key": "station.shelf_large", "slots": 16, "upgrade_of": "shelf_small"}
+}

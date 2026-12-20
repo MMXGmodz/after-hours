@@ -1,0 +1,10 @@
+{
+  "tutorial": [
+    {"id": "tut_buy",       "text_key": "quest.tut_buy",       "goal": {"type": "own_item", "item": "glowspore", "qty": 2, "also": {"resin": 1, "vial": 4}}},
+    {"id": "tut_mix",       "text_key": "quest.tut_mix",       "goal": {"type": "produced", "item": "raw_lumen", "qty": 4}},
+    {"id": "tut_bottle",    "text_key": "quest.tut_bottle",    "goal": {"type": "produced", "item": "lumen_vial", "qty": 2}},
+    {"id": "tut_first_sale","text_key": "quest.tut_first_sale","goal": {"type": "deals_done", "qty": 1}},
+    {"id": "tut_upgrade",   "text_key": "quest.tut_upgrade",   "goal": {"type": "equipment", "id": "vat_pro"}},
+    {"id": "tut_free",      "text_key": "quest.tut_free",      "goal": {"type": "cash_total_earned", "qty": 1000}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "glowspore": {"name_key": "item.glowspore", "max_stack": 20, "base_value": 10, "category": "ingredient"},
+  "resin":     {"name_key": "item.resin", "max_stack": 20, "base_value": 6, "category": "ingredient"},
+  "vial":      {"name_key": "item.vial", "max_stack": 40, "base_value": 2, "category": "packaging"},
+  "label":     {"name_key": "item.label", "max_stack": 40, "base_value": 1, "category": "packaging"},
+  "raw_lumen": {"name_key": "item.raw_lumen", "max_stack": 20, "base_value": 7, "category": "intermediate", "has_quality": true},
+  "lumen_vial":{"name_key": "item.lumen_vial", "max_stack": 20, "base_value": 22, "category": "product", "has_quality": true, "family": "lumen"},
+  "lumen_vial_branded":{"name_key": "item.lumen_vial_branded", "max_stack": 20, "base_value": 26, "category": "product", "has_quality": true, "family": "lumen", "branded": true}
+}

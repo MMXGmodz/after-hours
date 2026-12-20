@@ -1,0 +1,39 @@
+{
+  "kessler": {
+    "name_key": "shop.kessler",
+    "open_hour": 7,
+    "close_hour": 22,
+    "items": [
+      {
+        "item": "glowspore",
+        "price": 10
+      },
+      {
+        "item": "resin",
+        "price": 6
+      },
+      {
+        "item": "vial",
+        "price": 2
+      },
+      {
+        "item": "label",
+        "price": 1,
+        "min_rank": 1
+      }
+    ],
+    "equipment": [
+      {
+        "id": "vat_pro",
+        "price": 280,
+        "slot": "vat",
+        "min_rank": 1
+      },
+      {
+        "id": "shelf_large",
+        "price": 140,
+        "slot": "shelf"
+      }
+    ]
+  }
+}
