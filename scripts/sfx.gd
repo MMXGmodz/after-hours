@@ -1,0 +1,57 @@
+class_name Sfx
+extends RefCounted
+## Procedural sound effects (no audio assets needed). Generates short PCM
+## blips once and caches them.
+
+static var _cache: Dictionary = {}
+
+static func _make(freqs: Array, dur: float, kind: String = "sine", vol: float = 0.35) -> AudioStreamWAV:
+	var rate := 22050
+	var n := int(rate * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var tt := float(i) / rate
+		var seg := mini(int(tt / dur * freqs.size()), freqs.size() - 1)
+		var f: float = freqs[seg]
+		var env := (1.0 - float(i) / n)
+		env = env * env
+		var v := 0.0
+		match kind:
+			"square":
+				v = 1.0 if sin(TAU * f * tt) > 0.0 else -1.0
+			"noise":
+				v = randf_range(-1.0, 1.0)
+			_:
+				v = sin(TAU * f * tt)
+		var s := int(clampf(v * env * vol, -1.0, 1.0) * 32767.0)
+		data.encode_s16(i * 2, s)
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.data = data
+	return w
+
+static func stream(name: String) -> AudioStream:
+	if not _cache.has(name):
+		match name:
+			"click": _cache[name] = _make([880.0], 0.05, "sine", 0.25)
+			"buy": _cache[name] = _make([660.0, 990.0], 0.18, "square", 0.15)
+			"cash": _cache[name] = _make([784.0, 1047.0, 1319.0], 0.35, "square", 0.15)
+			"error": _cache[name] = _make([220.0, 160.0], 0.25, "square", 0.15)
+			"msg": _cache[name] = _make([1200.0, 1600.0], 0.16, "sine", 0.3)
+			"done": _cache[name] = _make([523.0, 659.0, 784.0], 0.4, "sine", 0.3)
+			"stir": _cache[name] = _make([300.0], 0.12, "noise", 0.2)
+			"step": _cache[name] = _make([90.0], 0.06, "noise", 0.12)
+			_: _cache[name] = _make([440.0], 0.1)
+	return _cache[name]
+
+static func play(parent: Node, name: String, pitch: float = 1.0) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = stream(name)
+	p.pitch_scale = pitch
+	parent.add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)

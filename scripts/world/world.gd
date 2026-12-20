@@ -1,0 +1,309 @@
+class_name World
+extends Node3D
+## Builds the playable block "Lantern Row" in Port Vesper and wires the
+## simulation (GameSession) to nodes, HUD and menus.
+
+signal exit_to_menu
+
+var player: Player
+var ui: UIRoot
+var sun: DirectionalLight3D
+var env: Environment
+var sky_mat: ProceduralSkyMaterial
+var street_lights: Array = []
+var npcs: Dictionary = {}
+var spots: Dictionary = {}
+var homes: Dictionary = {}
+var markers: Dictionary = {}
+var vat_mesh: Node3D
+var shelf_mesh: Node3D
+
+const ROOM := Vector3(-18, 0, -12)
+const SHOP := Vector3(16, 0, -12)
+
+func _ready() -> void:
+	add_to_group("world")
+	_build_environment()
+	_build_city()
+	_build_room()
+	_build_shop()
+	_build_spots()
+	player = Player.new()
+	add_child(player)
+	player.global_position = ROOM + Vector3(0, 0.1, 1.5)
+	player.rotation.y = PI
+	var ps: Dictionary = Game.session.flags.get("player_state", {})
+	if not ps.is_empty():
+		player.load_state(ps)
+	_build_npcs()
+	ui = UIRoot.new()
+	add_child(ui)
+	ui.build(player, self)
+	player.set_input_enabled(true)
+	Game.session.equipment_changed.connect(func(_slot: String) -> void: _refresh_equipment())
+	Game.session.rank_up.connect(func(_r: int) -> void: Sfx.play(self, "done"))
+	_refresh_equipment()
+
+func store_state() -> void:
+	if player != null and Game.session != null:
+		Game.session.flags["player_state"] = player.save_state()
+
+func _process(delta: float) -> void:
+	var s := Game.session
+	if s == null:
+		return
+	if not get_tree().paused:
+		s.update(delta)
+	_update_lighting()
+	_update_markers()
+
+# ------------------------------------------------------------------ environment
+func _build_environment() -> void:
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky_mat = ProceduralSkyMaterial.new()
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.9
+	env.glow_bloom = 0.15
+	env.fog_enabled = true
+	env.fog_density = 0.008
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 60.0
+	add_child(sun)
+
+func _update_lighting() -> void:
+	var f := Game.session.clock.day_fraction()
+	var hours := f * 24.0
+	var angle := (hours - 6.0) / 12.0 * PI  # 0 sunrise, PI sunset
+	var day := clampf(sin(angle), 0.0, 1.0)
+	sun.rotation = Vector3(-maxf(angle, 0.15) if angle < PI else -0.6, deg_to_rad(-35.0), 0.0)
+	sun.light_energy = 0.08 + day * 1.1
+	sun.light_color = Color(0.55, 0.6, 1.0).lerp(Color(1.0, 0.92, 0.8), day)
+	sky_mat.sky_top_color = Color(0.02, 0.02, 0.07).lerp(Color(0.25, 0.45, 0.8), day)
+	sky_mat.sky_horizon_color = Color(0.12, 0.05, 0.18).lerp(Color(0.7, 0.75, 0.85), day)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+	env.ambient_light_energy = 0.35 + day * 0.6
+	env.fog_light_color = sky_mat.sky_horizon_color
+	var night := Game.session.clock.hour() >= 19 or Game.session.clock.hour() < 7
+	for l in street_lights:
+		(l as OmniLight3D).visible = night
+
+# ------------------------------------------------------------------ city
+func _build_city() -> void:
+	Geo.box(self, Vector3(160, 0.1, 160), Vector3(0, -0.05, 0), Color(0.12, 0.13, 0.12))
+	Geo.box(self, Vector3(110, 0.02, 10), Vector3(0, 0.01, 0), Color(0.08, 0.08, 0.09), false)
+	for x in range(-50, 52, 6):
+		Geo.box(self, Vector3(2.5, 0.03, 0.18), Vector3(x, 0.03, 0), Color(0.8, 0.75, 0.4), false, 0.2)
+	Geo.box(self, Vector3(110, 0.06, 3), Vector3(0, 0.03, -6.5), Color(0.3, 0.3, 0.32))
+	Geo.box(self, Vector3(110, 0.06, 3), Vector3(0, 0.03, 6.5), Color(0.3, 0.3, 0.32))
+	# city edge so the block feels enclosed
+	Geo.box(self, Vector3(2, 6, 60), Vector3(-56, 3, 0), Color(0.15, 0.15, 0.2))
+	Geo.box(self, Vector3(2, 6, 60), Vector3(56, 3, 0), Color(0.15, 0.15, 0.2))
+	Geo.label(self, Loc.t("world.city_edge"), Vector3(-54.9, 3.5, 0), 96, UIKit.ACCENT2).rotation.y = PI / 2
+	Geo.label(self, Loc.t("world.city_edge"), Vector3(54.9, 3.5, 0), 96, UIKit.ACCENT2).rotation.y = -PI / 2
+	# north row (behind room and shop)
+	var north := [[-42, 14, 10, Color(0.22, 0.2, 0.26)], [-1, 12, 9, Color(0.2, 0.24, 0.26)], [36, 16, 12, Color(0.24, 0.2, 0.2)]]
+	for b in north:
+		Geo.box(self, Vector3(b[1], b[2], 12), Vector3(b[0], b[2] / 2.0, -14), b[3])
+	Geo.box(self, Vector3(12, 9, 2), Vector3(-18, 4.5, -16.6), Color(0.25, 0.22, 0.3))
+	Geo.box(self, Vector3(14, 8, 2), Vector3(16, 4, -17.1), Color(0.26, 0.24, 0.22))
+	# Juno's place door (north building)
+	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(8, 1.15, -7.9), Color(0.5, 0.2, 0.6), false, 0.6)
+	# south row
+	Geo.box(self, Vector3(20, 10, 10), Vector3(-31, 5, 16), Color(0.14, 0.12, 0.2))
+	Geo.box(self, Vector3(22, 7, 6), Vector3(4, 3.5, 15), Color(0.2, 0.2, 0.22))
+	Geo.box(self, Vector3(6, 12, 6), Vector3(18, 6, 15), Color(0.18, 0.2, 0.25))
+	# pier + water
+	Geo.box(self, Vector3(20, 0.06, 6), Vector3(34, 0.03, 11), Color(0.35, 0.28, 0.2))
+	Geo.box(self, Vector3(30, 0.05, 20), Vector3(34, -0.02, 24), Color(0.05, 0.12, 0.2), false, 0.15)
+	for x in [26, 30, 34, 38, 42]:
+		Geo.box(self, Vector3(0.3, 1.1, 0.3), Vector3(x, 0.85, 13.9), Color(0.3, 0.25, 0.2))
+	# street lamps
+	for x in range(-48, 50, 12):
+		for z in [-5.4, 5.4]:
+			Geo.box(self, Vector3(0.18, 4.5, 0.18), Vector3(x, 2.25, z), Color(0.2, 0.2, 0.22))
+			Geo.box(self, Vector3(0.6, 0.15, 0.4), Vector3(x, 4.5, z), Color(1.0, 0.8, 0.5), false, 2.0)
+			var l := OmniLight3D.new()
+			l.position = Vector3(x, 4.3, z)
+			l.light_color = Color(1.0, 0.75, 0.45)
+			l.light_energy = 1.6
+			l.omni_range = 11.0
+			add_child(l)
+			street_lights.append(l)
+	# neon identity
+	Geo.label(self, "PORT VESPER", Vector3(-1, 10.5, -7.9), 220, UIKit.ACCENT)
+	Geo.label(self, "LANTERN ROW", Vector3(-1, 9.2, -7.9), 110, UIKit.ACCENT2)
+
+# ------------------------------------------------------------------ player room
+func _build_room() -> void:
+	Geo.room(self, ROOM, 9.0, 7.0, 3.2, Color(0.32, 0.28, 0.34), Color(0.22, 0.18, 0.16), "south")
+	Geo.label(self, Loc.t("world.laundry_sign"), ROOM + Vector3(0, 3.6, 3.62), 90, UIKit.ACCENT)
+	var lamp := OmniLight3D.new()
+	lamp.position = ROOM + Vector3(0, 2.8, 0)
+	lamp.light_color = Color(1.0, 0.85, 0.7)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 8.0
+	add_child(lamp)
+	# Vat
+	var vat := _interactable(ROOM + Vector3(-3.0, 0, -2.4), Vector3(1.2, 1.2, 1.2), "prompt.use_station", {"name": ""})
+	vat.action_cb = func(_p: Node) -> void: ui.open_station(Game.session.stations["room_vat"])
+	vat.set_meta("station", "room_vat")
+	vat_mesh = Node3D.new()
+	vat.add_child(vat_mesh)
+	# Bench
+	var bench := _interactable(ROOM + Vector3(0, 0, -2.9), Vector3(2.2, 1.0, 0.8), "prompt.use_station", {"name": Loc.t("station.bench_basic")})
+	Geo.box(bench, Vector3(2.2, 0.9, 0.8), Vector3(0, 0.45, 0), Color(0.45, 0.33, 0.22), false)
+	Geo.box(bench, Vector3(0.5, 0.25, 0.3), Vector3(-0.5, 1.02, 0), Color(0.6, 0.9, 1.0), false, 0.8)
+	bench.action_cb = func(_p: Node) -> void: ui.open_station(Game.session.stations["room_bench"])
+	# Shelf
+	var shelf := _interactable(ROOM + Vector3(3.8, 0, -1.5), Vector3(0.8, 2.0, 2.0), "prompt.open", {"name": ""})
+	shelf_mesh = Node3D.new()
+	shelf.add_child(shelf_mesh)
+	shelf.action_cb = func(_p: Node) -> void:
+		var st: Dictionary = Game.session.storages["room_shelf"]
+		ui.open_container(st["inv"], Loc.t(String(Game.db.stations[st["type"]]["name_key"])))
+	# Bed
+	var bed := _interactable(ROOM + Vector3(-3.0, 0, 1.6), Vector3(2.0, 0.6, 1.2), "prompt.sleep", {})
+	Geo.box(bed, Vector3(2.0, 0.5, 1.2), Vector3(0, 0.25, 0), Color(0.3, 0.35, 0.55), false)
+	Geo.box(bed, Vector3(0.5, 0.15, 1.0), Vector3(-0.7, 0.57, 0), Color(0.85, 0.85, 0.9), false)
+	bed.action_cb = func(_p: Node) -> void: _sleep()
+	# Wall note for orientation
+	Geo.label(self, Loc.t("world.room_note"), ROOM + Vector3(0, 2.0, -3.38), 40, Color(1, 0.95, 0.8))
+
+func _refresh_equipment() -> void:
+	UIKit.clear(vat_mesh)
+	var pro: bool = Game.session.equipment.get("vat", "") == "vat_pro"
+	var c := Color(0.75, 0.55, 1.0) if pro else Color(0.4, 0.6, 0.5)
+	Geo.cylinder(vat_mesh, 0.55 if pro else 0.45, 1.1 if pro else 0.9, Vector3(0, 0.55, 0), c.darkened(0.4))
+	Geo.cylinder(vat_mesh, 0.5 if pro else 0.4, 0.05, Vector3(0, 1.12 if pro else 0.92, 0), c, 1.5)
+	var vat_node := vat_mesh.get_parent() as Interactable
+	vat_node.prompt_args = {"name": Loc.t("station." + String(Game.session.equipment.get("vat", "vat_basic")))}
+	UIKit.clear(shelf_mesh)
+	var large: bool = Game.session.equipment.get("shelf", "") == "shelf_large"
+	var h := 2.0 if large else 1.4
+	Geo.box(shelf_mesh, Vector3(0.6, h, 1.8), Vector3(0, h / 2, 0), Color(0.35, 0.3, 0.25), false)
+	for i in (4 if large else 3):
+		Geo.box(shelf_mesh, Vector3(0.62, 0.05, 1.82), Vector3(0, 0.3 + i * 0.5, 0), Color(0.5, 0.42, 0.3), false)
+	(shelf_mesh.get_parent() as Interactable).prompt_args = {"name": Loc.t("station." + String(Game.session.equipment.get("shelf", "shelf_small")))}
+
+func _sleep() -> void:
+	var s := Game.session
+	var h := s.clock.hour()
+	if h >= 7 and h < 18:
+		s.toast.emit(Loc.t("err.too_early_sleep"))
+		return
+	s.sleep_until_morning()
+	Game.save_game()
+	s.toast.emit(Loc.t("toast.slept"))
+
+# ------------------------------------------------------------------ shop
+func _build_shop() -> void:
+	Geo.room(self, SHOP, 10.0, 8.0, 3.4, Color(0.3, 0.33, 0.3), Color(0.25, 0.25, 0.24), "south", 2.2)
+	Geo.label(self, "KESSLER SUPPLY", SHOP + Vector3(0, 3.9, 4.12), 110, Color(0.5, 1.0, 0.5))
+	var lamp := OmniLight3D.new()
+	lamp.position = SHOP + Vector3(0, 3.0, 0)
+	lamp.light_energy = 1.6
+	lamp.omni_range = 9.0
+	add_child(lamp)
+	Geo.box(self, Vector3(5.0, 1.0, 0.8), SHOP + Vector3(0, 0.5, -1.5), Color(0.4, 0.3, 0.2))
+	for i in 3:
+		Geo.box(self, Vector3(1.6, 2.2, 0.6), SHOP + Vector3(-3 + i * 3, 1.1, -3.5), Color(0.3, 0.3, 0.35))
+	var keeper := _interactable(SHOP + Vector3(0, 0, -2.4), Vector3(0.8, 1.8, 0.6), "prompt.shop", {})
+	var body := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.3
+	cap.height = 1.7
+	body.mesh = cap
+	body.position.y = 0.85
+	body.material_override = Geo.mat(Color(0.3, 0.5, 0.3))
+	keeper.add_child(body)
+	Geo.label(keeper, "Kessler", Vector3(0, 2.2, 0), 48, Color(0.8, 1, 0.8), true)
+	keeper.action_cb = func(_p: Node) -> void:
+		if not Game.session.shop_open():
+			Game.session.toast.emit(Loc.t("err.shop_closed"))
+			return
+		ui.open_shop("kessler")
+	# counter blocks the keeper, so let the player reach via a larger shape in front
+	var counter_use := _interactable(SHOP + Vector3(0, 0, -1.0), Vector3(5.0, 1.2, 0.3), "prompt.shop", {})
+	counter_use.action_cb = keeper.action_cb
+
+# ------------------------------------------------------------------ meeting spots
+func _build_spots() -> void:
+	spots = {"club_door": Vector3(-28, 0, 9.6), "mural_wall": Vector3(2, 0, 10.6), "pier": Vector3(32, 0, 10.0)}
+	homes = {"club_home": Vector3(-38, 0, 10.6), "juno_home": Vector3(8, 0, -7.4), "sable_home": Vector3(43, 0, 9.0)}
+	# club "The Hum"
+	Geo.box(self, Vector3(1.8, 2.5, 0.1), Vector3(-28, 1.25, 10.95), Color(1.0, 0.3, 0.8), false, 1.2)
+	Geo.label(self, "THE HUM", Vector3(-31, 6.5, 10.9), 160, UIKit.ACCENT2).rotation.y = PI
+	Geo.box(self, Vector3(1.0, 2.0, 0.1), Vector3(-38, 1.0, 10.95), Color(0.3, 0.3, 0.4), false)
+	# mural wall: stripes of glowing ink
+	var cols := [Color(0.2, 1, 0.8), Color(1, 0.3, 0.7), Color(0.9, 0.9, 0.2), Color(0.4, 0.5, 1)]
+	for i in 8:
+		Geo.box(self, Vector3(2.2, 3.5, 0.05), Vector3(-6 + i * 2.3, 2.0, 11.98), cols[i % 4], false, 0.9 if i % 2 == 0 else 0.3)
+	Geo.label(self, Loc.t("world.mural"), Vector3(2, 4.6, 11.9), 90, Color(1, 1, 1)).rotation.y = PI
+	Geo.label(self, Loc.t("world.pier"), Vector3(32, 2.2, 13.8), 80, UIKit.ACCENT).rotation.y = PI
+	for spot in spots:
+		var m := Node3D.new()
+		m.position = spots[spot]
+		add_child(m)
+		Geo.cylinder(m, 0.9, 0.04, Vector3(0, 0.05, 0), UIKit.ACCENT2, 2.5)
+		var beam := Geo.cylinder(m, 0.08, 6.0, Vector3(0, 3.0, 0), UIKit.ACCENT2, 3.0)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lbl := Geo.label(m, "", Vector3(0, 3.0, 0), 64, UIKit.ACCENT2, true)
+		lbl.name = "Label"
+		m.visible = false
+		markers[spot] = m
+
+func _update_markers() -> void:
+	var active: Dictionary = {}
+	for x in Game.session.deals:
+		if x.status == Deal.Status.ACCEPTED:
+			active[x.spot] = x
+	for spot in markers:
+		var m: Node3D = markers[spot]
+		m.visible = active.has(spot)
+		if m.visible:
+			var x: Deal = active[spot]
+			(m.get_node("Label") as Label3D).text = "%s\n%d× · %s–%s" % [Game.session.contact_name(x.customer), x.qty, Game.session._fmt_time(x.window_start), Game.session._fmt_time(x.window_end)]
+
+func _build_npcs() -> void:
+	var colors := {"otto": Color(0.8, 0.4, 0.2), "juno": Color(0.3, 0.8, 0.7), "sable": Color(0.7, 0.3, 0.9)}
+	for cid in Game.db.customers:
+		var d: Dictionary = Game.db.customers[cid]
+		var n := CustomerNPC.new()
+		n.customer_id = cid
+		n.spot_pos = spots[String(d["spot"])]
+		n.home_pos = homes[String(d["home"])]
+		n.color = colors.get(cid, Color.GRAY)
+		add_child(n)
+		n.build()
+		npcs[cid] = n
+
+func _interactable(pos: Vector3, size: Vector3, key: String, args: Dictionary) -> Interactable:
+	var it := Interactable.new()
+	it.position = pos
+	it.prompt_key = key
+	it.prompt_args = args
+	add_child(it)
+	it.setup_shape(size)
+	(it.get_child(0) as CollisionShape3D).position.y = size.y / 2.0
+	return it
+
+# ------------------------------------------------------------------ flow
+func back_to_menu() -> void:
+	exit_to_menu.emit()
+
+func reload_from_save() -> void:
+	if not SaveSystem.has_save(Game.profile):
+		Game.session.toast.emit(Loc.t("err.no_save"))
+		return
+	var main := get_parent()
+	main.call_deferred("load_profile", Game.profile)

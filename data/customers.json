@@ -44,7 +44,7 @@
     "active_from": 19,
     "active_to": 5,
     "interval_hours": 5,
-    "spot": "rooftop",
+    "spot": "pier",
     "home": "sable_home",
     "likes_branded": true,
     "unlock": "rank_1"

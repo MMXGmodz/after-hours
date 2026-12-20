@@ -1,0 +1,117 @@
+class_name UIKit
+extends RefCounted
+## Shared look: dark glass panels with neon accents ("AFTER HOURS" style).
+
+const ACCENT := Color(0.25, 0.95, 0.85)
+const ACCENT2 := Color(1.0, 0.35, 0.75)
+const BG := Color(0.04, 0.05, 0.09, 0.92)
+const TEXT := Color(0.9, 0.93, 1.0)
+const DIM := Color(0.6, 0.65, 0.75)
+
+static var _theme: Theme
+
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var t := Theme.new()
+	t.default_font_size = 18
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = BG
+	panel.border_color = ACCENT.darkened(0.3)
+	panel.set_border_width_all(2)
+	panel.set_corner_radius_all(10)
+	panel.set_content_margin_all(14)
+	t.set_stylebox("panel", "PanelContainer", panel)
+	var btn := StyleBoxFlat.new()
+	btn.bg_color = Color(0.1, 0.12, 0.2)
+	btn.border_color = Color(0.2, 0.25, 0.35)
+	btn.set_border_width_all(1)
+	btn.set_corner_radius_all(6)
+	btn.set_content_margin_all(8)
+	var hov := btn.duplicate()
+	hov.bg_color = Color(0.14, 0.2, 0.3)
+	hov.border_color = ACCENT
+	var foc := hov.duplicate()
+	foc.border_color = ACCENT2
+	foc.set_border_width_all(2)
+	var dis := btn.duplicate()
+	dis.bg_color = Color(0.07, 0.07, 0.1)
+	t.set_stylebox("normal", "Button", btn)
+	t.set_stylebox("hover", "Button", hov)
+	t.set_stylebox("pressed", "Button", hov)
+	t.set_stylebox("focus", "Button", foc)
+	t.set_stylebox("disabled", "Button", dis)
+	t.set_color("font_color", "Button", TEXT)
+	t.set_color("font_disabled_color", "Button", Color(0.4, 0.4, 0.45))
+	t.set_color("font_color", "Label", TEXT)
+	_theme = t
+	return t
+
+static func panel(parent: Node, min_size: Vector2 = Vector2.ZERO) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.theme = theme()
+	p.custom_minimum_size = min_size
+	parent.add_child(p)
+	return p
+
+static func vbox(parent: Node, sep: int = 8) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	parent.add_child(v)
+	return v
+
+static func hbox(parent: Node, sep: int = 8) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", sep)
+	parent.add_child(h)
+	return h
+
+static func label(parent: Node, text: String, size: int = 18, color: Color = TEXT, wrap_w: float = 0.0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if wrap_w > 0.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = wrap_w
+	parent.add_child(l)
+	return l
+
+static func title(parent: Node, text: String) -> Label:
+	return label(parent, text, 26, ACCENT)
+
+static func button(parent: Node, text: String, cb: Callable, min_w: float = 0.0) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size.x = min_w
+	b.pressed.connect(func() -> void:
+		Sfx.play(b, "click")
+		cb.call())
+	parent.add_child(b)
+	return b
+
+static func clear(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
+
+static func center(parent: Control) -> CenterContainer:
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(c)
+	return c
+
+static func stack_text(st: ItemStack) -> String:
+	if st == null:
+		return "—"
+	var s := "%s ×%d" % [Game.db.item_name(st.id), st.qty]
+	if bool(Game.db.item(st.id).get("has_quality", false)):
+		s += "\n%s %d" % [Loc.t(DataDB.quality_grade(st.quality)), st.quality]
+	return s
+
+static func focus_first(node: Node) -> void:
+	for c in node.find_children("*", "Button", true, false):
+		var b := c as Button
+		if b.visible and not b.disabled:
+			b.grab_focus()
+			return

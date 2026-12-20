@@ -1,0 +1,57 @@
+# Architektur
+
+## Grundprinzip
+Die **gesamte Simulation** ist reine Logik ohne Nodes (`scripts/core`, `RefCounted`). Die 3D-Welt und die UI
+lesen den Zustand und rufen **Kommandos** auf. Dadurch:
+- laufen Tests headless und deterministisch (Seed + gespeicherter RNG-Zustand),
+- gibt es genau eine Autorität für Geld, Inventar, Welt und Zeit → später der **Koop-Host** (M5). Gäste schicken dann dieselben Kommandos per RPC; Ergebnisse (`{"ok", "err"}`) gehen zurück.
+
+```
+scripts/
+  core/            Simulation (kein Node, testbar)
+    game_session   Zustand + Kommandos: buy, buy_equipment, station_start, collect_output,
+                   transfer, accept/counter/decline/deliver, sleep, Quests, Ränge, Miete
+    inventory      Slot-Container; Stapel nach id+Qualität; erhaltende Transfers
+    station        Produktionsstation mit getrenntem Eingang/Ausgang und Job; blockiert statt zu verlieren
+    wallet         Bargeld/Bank + Ledger mit Kategorien
+    game_clock     Spielzeit (1 s = 1 Spielminute), Stunden/Tage, Zeitbereiche über Mitternacht
+    deal, customer Deal-Zustände (angeboten/angenommen/erledigt/verpasst/abgelehnt/abgelaufen), Kundenzustand
+    save_system    Profile, atomares Schreiben, .bak-Fallback, Versionsmigration
+    data_db        lädt data/*.json
+    loc            Texte aus i18n/<lang>.json, Platzhalter {name}
+    log            Logger + Ringpuffer für das Debug-Overlay
+  world/           3D: World (baut den Block prozedural), Player, Interactable, CustomerNPC, Geo-Helfer
+  ui/              HUD, Handy, Shop, Station + Rühr-Minispiel, Container, Pause, Optionen, Debug
+  game.gd          Autoload „Game“: DB, laufende Session, Einstellungen, Profil
+  main.gd          Hauptmenü, Weltstart, CI-Modi (--e2e, --smoke-run, --shots)
+data/              Inhalte als JSON (neue Produkte/Kunden/Quests ohne Code)
+i18n/              de.json, en.json (generiert aus tools/i18n_source.py)
+tests/             Testrunner + Tests
+```
+
+## Datenfluss pro Frame
+`World._process` → `GameSession.update(delta)` → `GameClock` feuert `minute_passed` → Stationen ticken, Kunden
+fragen an (in ihren Aktivzeiten), Deals laufen ab, Quests werden geprüft, 07:00 Miete/Notfall-Gefallen.
+UI-Panels hören auf Signale (`changed`, `deals_changed`, `message_received`, `toast`).
+
+## Invarianten (getestet)
+- Inventarbewegungen erhalten die Gesamtmenge (500 zufällige Transfers im Test).
+- Stationen verbrauchen Eingänge beim Start; volle Ausgänge blockieren den Job, nichts geht verloren.
+- Bargeld wird nie negativ; Ledger-Summe = Bargeld.
+- Speichern → Laden → Weiterspielen ergibt denselben Zustand wie ohne Speichern.
+
+## Speicherformat
+`user://profiles/<profil>/main.json` mit `{"version": 2, "saved_at", "game": {...}}`. Vor jedem Schreiben wird die
+alte Datei zu `main.json.bak`. Beim Laden: Hauptdatei, sonst Backup. `SaveSystem.migrate` hebt alte Versionen
+schrittweise an (Beispiel v1→v2 ist implementiert und getestet). Autosave: täglich 07:00, beim Schlafen, beim Verlassen.
+
+## Inhalte erweitern
+- Neues Item: Eintrag in `data/items.json` + Textschlüssel in `tools/i18n_source.py`.
+- Neues Rezept: `data/recipes.json` mit `station_kind`, `inputs`, `outputs`, `minutes`, optional `quality_from`/`minigame`.
+- Neuer Kunde: `data/customers.json` (Schwelle, Preisanker, Budget, Mengen, Vertrauen, Aktivzeiten, Treffpunkt, Freischaltung).
+- Der Test `test_i18n` schlägt fehl, wenn ein Text in DE oder EN fehlt.
+
+## Geplante Erweiterungspunkte
+- Mehrere Immobilien: `stations`/`storages` sind bereits nach UID adressiert; Immobilie = Gruppe von UIDs (M3).
+- Mitarbeiter: arbeiten über dieselben Kommandos (`transfer`, `station_start`, `collect_output`) wie der Spieler (M3).
+- Koop: Session bleibt auf dem Host; Kommandos werden serialisiert; Gast-Inventare als eigene `Inventory`-Instanzen (M5).

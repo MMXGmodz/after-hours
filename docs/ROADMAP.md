@@ -1,0 +1,40 @@
+# Roadmap
+
+Fortschritt wird nur als **geprüfte Anzahl x/y Abnahmekriterien pro Meilenstein** angegeben (siehe `STATUS.md`).
+
+## M0 – Projektstart ✅
+Godot 4.8 Projekt, Testszene (Block „Lantern Row“), First-Person-Bewegung, Interaktion, Eingaben (Tastatur + Controller zur Laufzeit), Debug-Overlay, Logger, Datenformate, Testrunner.
+
+## M1 – 10–15-Minuten-Demo ✅ (Windows-Lauf auf echter Hardware offen)
+Ein Block, ein Zimmer, ein Shop, eine Produktfamilie (Lumen), zwei Stationen (Mischkessel, Abfüllbank), drei Kunden, Lieferaufträge mit Zeitfenster.
+Start → Einkauf → Herstellung (Minispiel, Qualität) → Verpackung (Phiole, Etikett) → Verkauf (Angebot/Gegenangebot/Übergabe) → Gewinn → Upgrade → Speichern → Neu laden.
+
+## M2 – Tiefe des Kernloops
+- NPC-Tagesabläufe mit Wegpunkten statt Luftlinie; Navigationsmesh.
+- Handy: Karte mit Markern, Rezeptbuch, Shop-App (Bestellung mit Lieferung).
+- Zweite und dritte Produktfamilie (z. B. „Pulse“-Chips mit Lötstation, „Haze“-Kerzen mit Gießform) mit eigenen Stationen und Wartezeiten.
+- Mischen mit Additiven → entdeckbare Varianten mit Effekt-Tags; Kunden mit Effekt-Vorlieben.
+- Lieferant mit Vorbestellung + Dead-Drop-Abholpunkt.
+- Akquise: Empfehlungen ab Vertrauen, Ruf pro Viertel, Reklamationen mit Teilrückerstattung.
+- Balancing-Tabellen + automatisierter Wirtschafts-Simulator (Bot spielt 10 Tage, Kennzahlen).
+
+## M3 – Expansion & Automatisierung
+- Immobilien mieten/kaufen (Garage, Lagerhalle, Ladenlokal), freies Platzieren von Geräten/Möbeln.
+- Mitarbeiter: Produktion, Transport, Reinigung; Löhne, Schichten, Stationszuweisung, Ein-/Ausgabelager, Routen, Prioritäten, Fehleranzeigen.
+- Provisionshändler mit eigenem Bestand und Kundenzuordnung.
+- Bankkonto, Tarnbetriebe (abstrakt), Buchhaltung mit Gewinnübersicht.
+- Zweites Viertel, Skateboard, erstes Fahrzeug.
+
+## M4 – Gegenspieler & Polish
+- „Curfew Wardens“: Hitze-Stufen, Kontrollen, Verfolgungen, Konsequenzen (Beschlagnahme, Geldstrafe – kein Save-Verlust).
+- Rivalen-Crew „Static Choir“: Gebietseinfluss, Ereignisse, Konflikte; stilisierter Nahkampf mit Rückzug/Alternativen.
+- Endgame-Management, Aktivitäten (Arcade, Einrichtung, Kleidung), Barrierefreiheit (Farbmodi, Untertitel, Halten/Umschalten), Performance (viele NPCs), Musik.
+
+## M5 – Koop & Release
+Host + Gast, danach bis 4 Spieler; Host-Autorität über Geld/Inventar/Welt/Zeit; Reconnect; getrennte Inventare; Tests für Doppelkäufe und gleichzeitigen Stationszugriff. Saves unter Last, Release-Build, Abgleich mit der Feature-Matrix.
+
+## M6 – Eigene Erweiterungen (einzeln aktivierbar, eine nach der anderen)
+1. Dynamische Stadtökonomie mit Engpässen.
+2. Rivalisierende Gruppen mit Beziehungen.
+3. Eigene Betriebe.
+4. Datenbasierter Mod-/Content-Editor.

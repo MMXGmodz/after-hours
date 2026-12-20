@@ -38,9 +38,9 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Hotbar + stapelbares Inventar | unverifiziert | unverifiziert | 9 Slots, Stapel nach Item+Qualität | M1 | Unit-Tests Inventar | M1-fertig |
 | Geld (Bar/Bank) | AUF | unverifiziert | `Wallet` mit Bargeld, Konto, Ledger | M1/M3 | Unit-Tests Geld | teilweise (Bank in M3) |
 | Kleidung/Anpassung | unverifiziert | unverifiziert | Kleidungsladen, Farbe/Outfit | M4 | Outfit gespeichert | offen |
-| Tastatur/Maus + Controller | AUF | – | Laufzeit-Input-Map, Joypad-Achsen | M0 | Beide Geräte steuern Spieler und Menüs | M1-fertig (Controller nicht auf Hardware getestet) |
-| Pausenmenü, Optionen | AUF | – | Pause, Speichern, Laden, Optionen (Sprache, Lautstärke, Maus, FOV, Vollbild) | M1/M4 | Optionen persistent | teilweise |
-| Tastenbelegung, Barrierefreiheit | AUF | – | Rebinding, UI-Skalierung, Farbmodus | M4 | Rebind überlebt Neustart | offen |
+| Tastatur/Maus + Controller | AUF | – | Laufzeit-Input-Map, Joypad-Achsen | M0 | Beide Geräte steuern Spieler und Menüs | teilweise (Tastatur getestet, Controller nicht an Hardware getestet) |
+| Pausenmenü, Optionen | AUF | – | Pause, Speichern, Laden, Optionen (Sprache, Lautstärke, Maus/Pad, FOV, UI-Skalierung, Vollbild) | M1/M4 | Optionen persistent | teilweise |
+| Tastenbelegung, Barrierefreiheit | AUF | – | Rebinding (Tastatur, gespeichert), UI-Skalierung; Farbmodi/Untertitel folgen | M4 | Rebind überlebt Neustart | teilweise (nicht automatisiert getestet) |
 
 ## C. Produktion
 

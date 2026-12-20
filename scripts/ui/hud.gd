@@ -1,0 +1,121 @@
+class_name HUD
+extends Control
+## Always-visible overlay: clock, cash, quest, hotbar, prompt, toasts, deal target.
+
+var clock_label: Label
+var cash_label: Label
+var quest_label: Label
+var prompt_label: Label
+var target_label: Label
+var toast_box: VBoxContainer
+var hotbar: HBoxContainer
+var phone_hint: Label
+var crosshair: Label
+var player: Player
+var unread: int = 0
+
+func _init() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func build(p_player: Player) -> void:
+	player = p_player
+	var tl := UIKit.panel(self)
+	tl.position = Vector2(16, 16)
+	var tv := UIKit.vbox(tl, 2)
+	clock_label = UIKit.label(tv, "", 22, UIKit.ACCENT)
+	cash_label = UIKit.label(tv, "", 20, UIKit.TEXT)
+	phone_hint = UIKit.label(tv, "", 15, UIKit.ACCENT2)
+	var tr := UIKit.panel(self)
+	tr.name = "QuestPanel"
+	tr.custom_minimum_size = Vector2(420, 0)
+	var qv := UIKit.vbox(tr, 2)
+	UIKit.label(qv, Loc.t("hud.task"), 14, UIKit.DIM)
+	quest_label = UIKit.label(qv, "", 17, UIKit.TEXT, 390)
+	target_label = UIKit.label(qv, "", 15, UIKit.ACCENT2, 390)
+	crosshair = Label.new()
+	crosshair.text = "·"
+	crosshair.add_theme_font_size_override("font_size", 40)
+
+	add_child(crosshair)
+	prompt_label = Label.new()
+	prompt_label.add_theme_font_size_override("font_size", 20)
+	prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	prompt_label.add_theme_constant_override("outline_size", 6)
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.custom_minimum_size = Vector2(600, 0)
+	add_child(prompt_label)
+	toast_box = VBoxContainer.new()
+
+	toast_box.custom_minimum_size = Vector2(460, 0)
+	add_child(toast_box)
+	hotbar = HBoxContainer.new()
+	hotbar.add_theme_constant_override("separation", 6)
+	add_child(hotbar)
+	for i in 9:
+		var p := PanelContainer.new()
+		p.theme = UIKit.theme()
+		p.custom_minimum_size = Vector2(126, 76)
+		var l := Label.new()
+		l.add_theme_font_size_override("font_size", 13)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p.add_child(l)
+		hotbar.add_child(p)
+	var s := Game.session
+	s.toast.connect(show_toast)
+	s.message_received.connect(func(m: Dictionary) -> void:
+		unread += 1
+		Sfx.play(self, "msg")
+		show_toast("✉ %s: %s" % [s.contact_name(String(m["from"])), GameSession.message_text(m)]))
+	player.focus_changed.connect(func(t: Interactable) -> void:
+		prompt_label.text = "" if t == null else "[%s] %s" % [InputSetup.key_name("interact"), t.prompt()])
+
+func mark_read() -> void:
+	unread = 0
+
+func show_toast(text: String) -> void:
+	var p := UIKit.panel(toast_box)
+	UIKit.label(p, text, 16, UIKit.TEXT, 440)
+	var tw := create_tween()
+	tw.tween_interval(5.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+	while toast_box.get_child_count() > 5:
+		toast_box.get_child(0).queue_free()
+		toast_box.remove_child(toast_box.get_child(0))
+
+func _process(_d: float) -> void:
+	var s := Game.session
+	if s == null or clock_label == null:
+		return
+	var vp := get_viewport_rect().size
+	var qp := get_node("QuestPanel") as Control
+	qp.position = Vector2(vp.x - qp.size.x - 16, 16)
+	crosshair.position = vp / 2.0 - Vector2(6, 30)
+	prompt_label.position = Vector2(vp.x / 2.0 - 300, vp.y / 2.0 + 30)
+	toast_box.position = Vector2(16, vp.y * 0.38)
+	hotbar.position = Vector2(vp.x / 2.0 - hotbar.size.x / 2.0, vp.y - hotbar.size.y - 16)
+	clock_label.text = "%s  %s" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.time_string()] + "   " + Loc.t("day.short", {"d": s.clock.day() + 1})
+	cash_label.text = Loc.t("ui.cash", {"cash": s.wallet.cash}) + ("   " + Loc.t("hud.debt", {"debt": s.debt}) if s.debt > 0 else "") + "   " + Loc.t(String(Game.db.ranks[s.rank]["name_key"]))
+	phone_hint.text = Loc.t("hud.unread", {"n": unread, "key": InputSetup.key_name("phone")}) if unread > 0 else Loc.t("hud.phone", {"key": InputSetup.key_name("phone")})
+	var q := s.current_quest()
+	quest_label.text = Loc.t(String(q["text_key"])) if not q.is_empty() else Loc.t("hud.free_play")
+	target_label.text = _target_text()
+	for i in 9:
+		var p := hotbar.get_child(i) as PanelContainer
+		var st := s.player_inv.get_slot(i)
+		(p.get_child(0) as Label).text = "%d  %s" % [i + 1, UIKit.stack_text(st)]
+		p.modulate = Color(1.3, 1.3, 1.3) if i == player.hotbar_index else Color(0.85, 0.85, 0.85)
+
+func _target_text() -> String:
+	var s := Game.session
+	var best := ""
+	for x in s.deals:
+		if x.status != Deal.Status.ACCEPTED:
+			continue
+		var w := get_tree().get_first_node_in_group("world")
+		var dist := -1
+		if w != null and w.spots.has(x.spot):
+			dist = int(player.global_position.distance_to(w.spots[x.spot]))
+		best += Loc.t("hud.target", {"name": s.contact_name(x.customer), "qty": x.qty, "spot": Loc.t("spot." + x.spot), "m": dist, "until": s._fmt_time(x.window_end)}) + "\n"
+	return best.strip_edges()
