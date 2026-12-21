@@ -120,6 +120,14 @@
         "item": "haze_block",
         "qty": 4
       }
+    },
+    {
+      "id": "m3_worker",
+      "text_key": "quest.m3_worker",
+      "goal": {
+        "type": "staff",
+        "qty": 1
+      }
     }
   ],
   "side": [

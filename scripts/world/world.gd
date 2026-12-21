@@ -24,6 +24,8 @@ var desk_light: OmniLight3D
 var _fx_t := 0.0
 var nav: NavGraph
 var garage: Garage
+var staff_views: Dictionary = {}  # worker id -> [Node3D, station uid]
+var _staff_t := 0.0
 var passersby: Array = []
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
 var map_rects: Array = []
@@ -72,6 +74,7 @@ func _process(delta: float) -> void:
 	_update_lighting()
 	_update_station_fx(delta)
 	_update_markers()
+	_update_staff_views(delta)
 
 # ------------------------------------------------------------------ environment
 func _build_environment() -> void:
@@ -476,6 +479,45 @@ func _interactable(pos: Vector3, size: Vector3, key: String, args: Dictionary) -
 	it.setup_shape(size)
 	(it.get_child(0) as CollisionShape3D).position.y = size.y / 2.0
 	return it
+
+# ------------------------------------------------------------------ staff
+## Where a worker stands for each station (in front of it, facing it).
+func station_stand_pos(uid: String) -> Vector3:
+	match uid:
+		"room_vat": return ROOM + Vector3(-3.0, 0, -1.3)
+		"room_bench": return ROOM + Vector3(0.6, 0, -2.0)
+		"room_desk": return ROOM + Vector3(3.3, 0, 1.0)
+		"garage_sieve": return Garage.CENTER + Vector3(-3.0, 0, -2.0)
+		"garage_freezer": return Garage.CENTER + Vector3(0, 0, -2.4)
+		"garage_press": return Garage.CENTER + Vector3(3.0, 0, -2.0)
+	return Vector3.INF
+
+func _update_staff_views(delta: float) -> void:
+	_staff_t += delta
+	if _staff_t < 0.5:
+		return
+	_staff_t = 0.0
+	var s := Game.session
+	for wid in staff_views.keys():
+		var v: Array = staff_views[wid]
+		if not s.staff.has(wid) or String(s.staff[wid]["station"]) != String(v[1]):
+			(v[0] as Node3D).queue_free()
+			staff_views.erase(wid)
+	for wid in s.staff:
+		var uid := String(s.staff[wid]["station"])
+		if uid == "" or staff_views.has(wid):
+			continue
+		var pos := station_stand_pos(uid)
+		if pos == Vector3.INF:
+			continue
+		var holder := Node3D.new()
+		add_child(holder)
+		holder.position = pos
+		Character.build(holder, Game.db.workers[wid].get("look", {}))
+		# characters face -Z; stations are further in -Z, except the desk
+		if uid == "room_desk":
+			holder.rotation.y = PI
+		staff_views[wid] = [holder, uid]
 
 # ------------------------------------------------------------------ flow
 func back_to_menu() -> void:

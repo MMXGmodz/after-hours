@@ -318,7 +318,7 @@ func _e2e_m2(s: GameSession) -> Array:
 		fails.append("desk purchase / desk visible")
 	world.ui.open_phone()
 	var ph := world.ui.current as PhonePanel
-	if ph.tabs.get_tab_count() != 8:
+	if ph.tabs.get_tab_count() != 9:
 		fails.append("phone tabs: %d" % ph.tabs.get_tab_count())
 	for i in ph.tabs.get_tab_count():
 		ph.tabs.current_tab = i

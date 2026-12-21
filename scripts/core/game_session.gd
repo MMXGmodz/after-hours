@@ -39,6 +39,8 @@ var debt: int = 0
 var stats: Dictionary = {"produced": {}, "deals_done": 0, "sold_units": 0, "orders_received": 0, "refunds": 0}
 var flags: Dictionary = {}
 var properties: Dictionary = {}  # property id -> {"since": day}
+## Hired staff: id -> {"station": uid, "recipe": id, "storage": uid, "status": key, "next": minute}
+var staff: Dictionary = {}
 var last_favor_day: int = -10
 
 func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
@@ -88,6 +90,7 @@ func advance_minutes(m: int) -> void:
 func _on_minute(_t: int) -> void:
 	for uid in stations:
 		stations[uid].tick(1)
+	_update_staff()
 	_update_customers()
 	_update_deals()
 	_update_orders()
@@ -99,6 +102,7 @@ func _morning_tick() -> void:
 	var rent := RENT_PER_DAY
 	for pid in properties:
 		rent += int(db.properties.get(pid, {}).get("rent_per_day", 0))
+	_pay_wages()
 	var unpaid := wallet.charge(rent, "rent", "rent", clock.day(), clock.minute_of_day())
 	if unpaid > 0:
 		debt += unpaid
@@ -243,6 +247,124 @@ func bank_withdraw(amount: int) -> Dictionary:
 	if not wallet.withdraw(amount):
 		return _err("err.no_bank_money")
 	return {"ok": true}
+
+# ---------------------------------------------------------------- staff
+## Workers run one station each: they collect finished goods into a storage,
+## refill the station from that storage and start the chosen recipe (no stir
+## minigame; their own quality bonus instead). Paid every morning by card;
+## a worker who is not paid quits.
+func hire(wid: String) -> Dictionary:
+	var wd: Dictionary = db.workers.get(wid, {})
+	if wd.is_empty():
+		return _err("err.not_sold")
+	if staff.has(wid):
+		return _err("err.already_owned")
+	if rank < int(wd.get("min_rank", 0)):
+		return _err("err.rank_locked")
+	if not wallet.spend_any(int(wd["wage"]), "wages", wid, clock.day(), clock.minute_of_day()):
+		return _err("err.no_money")
+	staff[wid] = {"station": "", "recipe": "", "storage": "room_shelf", "status": "worker.idle", "next": 0}
+	send_message("mara", "msg.mara.hired", {"name": String(wd["name"])})
+	_check_quests()
+	return {"ok": true}
+
+func fire(wid: String) -> Dictionary:
+	if not staff.has(wid):
+		return _err("err.deal_invalid")
+	staff.erase(wid)
+	return {"ok": true}
+
+func assign(wid: String, station_uid: String, recipe_id: String, storage_uid: String) -> Dictionary:
+	if not staff.has(wid):
+		return _err("err.deal_invalid")
+	if station_uid != "" and not stations.has(station_uid):
+		return _err("err.recipe_invalid")
+	if station_uid != "" and recipe_id != "" and not (recipe_id in (stations[station_uid] as Station).recipes()):
+		return _err("err.recipe_invalid")
+	if not storages.has(storage_uid):
+		return _err("err.recipe_invalid")
+	for other in staff:
+		if other != wid and station_uid != "" and String(staff[other]["station"]) == station_uid:
+			return _err("err.station_taken")
+	staff[wid]["station"] = station_uid
+	staff[wid]["recipe"] = recipe_id
+	staff[wid]["storage"] = storage_uid
+	staff[wid]["next"] = clock.total_minutes
+	return {"ok": true}
+
+func _update_staff() -> void:
+	for wid in staff:
+		var w: Dictionary = staff[wid]
+		if clock.total_minutes < int(w["next"]):
+			continue
+		w["next"] = clock.total_minutes + int(db.workers[wid].get("interval", 15))
+		w["status"] = _work_step(wid, w)
+
+## One round of work. Returns a status key for the UI.
+func _work_step(wid: String, w: Dictionary) -> String:
+	var st: Station = stations.get(String(w["station"]))
+	var rid := String(w["recipe"])
+	if st == null or rid == "" or not storages.has(String(w["storage"])):
+		return "worker.idle"
+	var inv: Inventory = storages[String(w["storage"])]["inv"]
+	# 1) bring finished goods to the storage
+	for i in st.output.size():
+		var o := st.output.get_slot(i)
+		if o == null:
+			continue
+		var id := o.id
+		var v := o.variant
+		var n := st.output.transfer_slot_to(i, inv)
+		if n > 0:
+			stats["produced"][id] = int(stats["produced"].get(id, 0)) + n
+			_discover(id, v)
+	if not st.output.is_empty():
+		return "worker.storage_full"
+	if st.is_busy():
+		return "worker.working"
+	# 2) refill and start
+	var r: Dictionary = db.recipes[rid]
+	var batches := int(st.definition().get("max_batches", 1))
+	var additive := ""
+	for item_id in r["inputs"]:
+		var need := int(r["inputs"][item_id])
+		var have := 0
+		if item_id == "@additive":
+			additive = _first_additive(inv, st)
+			have = inv.count(additive) + st.input.count(additive) if additive != "" else 0
+		else:
+			have = inv.count(item_id) + st.input.count(item_id)
+		batches = mini(batches, have / need)
+	if batches <= 0:
+		return "worker.missing"
+	for item_id in r["inputs"]:
+		var real := additive if item_id == "@additive" else String(item_id)
+		var want := int(r["inputs"][item_id]) * batches - st.input.count(real)
+		if want <= 0:
+			continue
+		for stack in inv.remove(real, want):
+			var left := st.input.add(stack.id, stack.qty, stack.quality, stack.variant)
+			if left > 0:
+				inv.add(stack.id, left, stack.quality, stack.variant)
+	if not st.start(rid, batches, int(db.workers[wid].get("quality_bonus", 0))):
+		return "worker.missing"
+	_check_quests()
+	return "worker.working"
+
+func _first_additive(inv: Inventory, st: Station) -> String:
+	for source in [st.input, inv]:
+		for i in (source as Inventory).size():
+			var x := (source as Inventory).get_slot(i)
+			if x != null and db.is_additive(x.id):
+				return x.id
+	return ""
+
+func _pay_wages() -> void:
+	for wid in staff.keys():
+		var wage := int(db.workers[wid]["wage"])
+		if not wallet.spend_any(wage, "wages", wid, clock.day(), clock.minute_of_day()):
+			staff.erase(wid)
+			send_message("mara", "msg.mara.quit", {"name": String(db.workers[wid]["name"])})
 
 # ---------------------------------------------------------------- property
 ## Rent a property: deposit now, daily rent every morning with the room rent.
@@ -810,6 +932,8 @@ func _goal_met(g: Dictionary) -> bool:
 			return int(stats.get("orders_received", 0)) >= int(g["qty"])
 		"property":
 			return properties.has(String(g["id"]))
+		"staff":
+			return staff.size() >= int(g["qty"])
 		"customers_unlocked":
 			var n := 0
 			for cid in customers:
@@ -959,7 +1083,7 @@ func to_dict() -> Dictionary:
 		"messages": messages, "quests": quests, "discovered": discovered,
 		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
-		"last_favor_day": last_favor_day, "properties": properties,
+		"last_favor_day": last_favor_day, "properties": properties, "staff": staff,
 	}
 
 func load_dict(d: Dictionary) -> void:
@@ -1020,3 +1144,4 @@ func load_dict(d: Dictionary) -> void:
 	flags = Dictionary(d.get("flags", {}))
 	last_favor_day = int(d.get("last_favor_day", -10))
 	properties = Dictionary(d.get("properties", {}))
+	staff = Dictionary(d.get("staff", {}))
