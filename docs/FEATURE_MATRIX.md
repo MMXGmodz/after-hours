@@ -27,7 +27,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Geschäftszeiten | AUF | unverifiziert | Shop 07–22 Uhr, Kunden mit Aktivzeiten | M1 | Kauf außerhalb Öffnungszeit abgelehnt | M1-fertig |
 | NPC-Tagesabläufe | S3 (NPC-Pathfinding-Fixes) | live | Kunden wechseln Zuhause ↔ Treffpunkt nach Plan | M2 | NPC an Ort X zu Zeit Y | erledigt (M2: Stundenplan + Wegpunkte, `test_nav`, E2E) |
 | Navigation, Karte, Marker | S3 (Fahrzeuge auf Karte) | live | Weltmarker für aktive Deals; Handy-Karte | M2 | Marker zeigt Treffpunkt | erledigt (Weltmarker + Handy-Karte) |
-| Zu Fuß / Skateboard / Fahrzeuge | S1 („walk, skate or drive“) | live | Laufen + Sprint; Board/Fahrzeug später | M3 | Fahrzeug fährt, parkt, wird gespeichert | offen |
+| Zu Fuß / Skateboard / Fahrzeuge | S1 („walk, skate or drive“) | live | Laufen + Sprint, Skateboard, E-Scooter, Auto mit Kofferraum (Pier Motors) | M3 | Fahrzeug fährt, parkt, wird gespeichert | erledigt (Test test_vehicles; Fahrgefühl nicht auf Hardware getestet) |
 
 ## B. Spieler & Bedienung
 
@@ -36,7 +36,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | First-Person-Bewegung | S1 | live | `Player` (CharacterBody3D), Sprint, Ducken | M0 | Bewegen, Springen, Kollision | M1-fertig |
 | Interaktion | S1 | live | Raycast + `Interactable`, Kontext-Prompt | M0 | Prompt erscheint, E löst aus | M1-fertig |
 | Hotbar + stapelbares Inventar | unverifiziert | unverifiziert | 9 Slots, Stapel nach Item+Qualität; Symbole mit Menge, Stufe und Wirkungs-Punkten | M1 | Unit-Tests Inventar | M1-fertig (Symbole: Bedien-Pass) |
-| Geld (Bar/Bank) | AUF | unverifiziert | `Wallet` mit Bargeld, Konto, Ledger | M1/M3 | Unit-Tests Geld | teilweise (Bank in M3) |
+| Geld (Bar/Bank) | AUF | unverifiziert | `Wallet` mit Bargeld, Konto, Ledger | M1/M3 | Unit-Tests Geld | erledigt (ATM, Einzahllimit, Kartenzahlung) |
 | Kleidung/Anpassung | unverifiziert | unverifiziert | Kleidungsladen, Farbe/Outfit | M4 | Outfit gespeichert | offen |
 | Tastatur/Maus + Controller | AUF | – | Laufzeit-Input-Map, Joypad-Achsen | M0 | Beide Geräte steuern Spieler und Menüs | teilweise (Tastatur getestet, Controller nicht an Hardware getestet) |
 | Pausenmenü, Optionen | AUF | – | Pause, Speichern, Laden, Optionen (Sprache, Lautstärke, Maus/Pad, FOV, UI-Skalierung, Vollbild) | M1/M4 | Optionen persistent | teilweise |
@@ -70,7 +70,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
-| Immobilien mieten/kaufen | S1 („purchase new properties“) | live | Zimmer (Miete/Tag), weitere Objekte | M3 | Kauf schaltet Ort frei | teilweise (Miete) |
+| Immobilien mieten/kaufen | S1 („purchase new properties“) | live | Zimmer (Miete/Tag), weitere Objekte | M3 | Kauf schaltet Ort frei | teilweise (Zimmer + Werkhalle zur Miete) |
 | Upgrades, Geräte platzieren | unverifiziert | unverifiziert | M1: Geräte-Upgrade auf festem Platz; M3: freies Platzieren | M1/M3 | Upgrade ersetzt Station, bleibt nach Laden | M1-fertig (fester Platz) |
 | Legitime Geschäfte (Geldwäsche abstrakt) | unverifiziert | unverifiziert | Tarnbetriebe als abstrakte Wirtschaft | M3 | Umsatz → Konto | offen |
 | Bargeld/Bank, Buchhaltung, Ausgaben, Gewinnübersicht | AUF | – | Ledger mit Kategorien, Finanz-App | M1/M3 | Ledger-Summe = Kontostand | teilweise |
@@ -79,7 +79,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
-| Mitarbeiter einstellen | S1 („hire employees“), S3 (Botaniker-Automatik) | live | Rollen Produktion/Transport/Reinigung | M3 | Mitarbeiter führt Rezept aus | offen |
+| Mitarbeiter einstellen | S1 („hire employees“), S3 (Botaniker-Automatik) | live | Rollen Produktion/Transport/Reinigung | M3 | Mitarbeiter führt Rezept aus | teilweise (Produktion: 3 Mitarbeiter, Lohn; Transport/Reinigung offen) |
 | Fahrer für Transport | S4 | geplant (Abstimmung) | Transport-Rolle mit Routen | M3 | Route bewegt Ware A→B verlustfrei | offen |
 | Ein-/Ausgabelager, Routen, Engpässe, Fehlermeldungen | S1 („fully automated … chain“) | live (Details unverifiziert) | Stations-I/O-Container sind schon getrennt (Fundament) | M3 | Fehlermeldung bei leerem Input | teilweise (I/O-Fundament) |
 
@@ -104,7 +104,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
-| In-Game-Handy | S2 (Handy-Nachrichten) | live | Apps: Nachrichten/Deals, Kontakte, Aufträge, Finanzen; später Karte, Shop, Personal | M1/M2 | Deal per Handy annehmen | teilweise (M2: Karte, Rezeptbuch, Lieferant, Reklamationen; Personal folgt M3) |
+| In-Game-Handy | S2 (Handy-Nachrichten) | live | Apps: Nachrichten/Deals, Kontakte, Aufträge, Finanzen; später Karte, Shop, Personal | M1/M2 | Deal per Handy annehmen | teilweise (M2: Karte, Rezeptbuch, Lieferant, Reklamationen; Personal-Tab) |
 | Freizeitaktivitäten (z. B. Casino-Spiele) | S3 (Blackjack) | live | Eigene Aktivitäten (z. B. Arcade) | M4 | Aktivität spielbar | offen |
 | Sound, Musik, visuelle Identität | AUF | – | Prozedurale SFX; Neon-Nacht-Stil | M1/M4 | Sound bei Kauf/Verkauf | teilweise (SFX) |
 
@@ -126,5 +126,5 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 ## Bewusste Abweichungen
 
-- Produkte sind **fiktive, verbotene Leuchttinte** (Lumen) statt realer Substanzen. Herstellung ist abstrakt (Zutat A + B → Charge), ohne reale Verfahren.
+- Lumen und Pulse sind **fiktiv**. Die Hash-Linie trägt auf Leons Wunsch echte Produktnamen (Drysift, Frozen, Static, WPFF, Hash, Wax, La Mousse, THC-Liquid). Die Herstellung bleibt überall abstrakt (Station + Zutaten → Charge), ohne reale Verfahren, Mengen oder Temperaturen.
 - Eigene Stadt, Figuren, Texte und prozedurale Low-Poly-Optik; keine Assets aus der Referenz.

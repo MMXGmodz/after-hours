@@ -42,6 +42,7 @@ Einzelne Tests: `AH_TEST=test_deals godot --headless --path . --script res://tes
 
 Screenshots-Tour (braucht ein Display oder `xvfb-run`): `godot --path . -- --shots=/tmp/shots`
 Nur die Menüs (Shop, Inventar, Station, Kontakte): `godot --path . -- --ui-shots=/tmp/ui-shots`
+Inhaltswelle (Werkhalle, Hash-Linie, Bank, Tasche, Personal, Pier Motors, Fahrzeuge): `godot --path . -- --content-shots=/tmp/content-shots`
 
 ## Steuerung
 
@@ -54,6 +55,9 @@ Nur die Menüs (Shop, Inventar, Station, Kontakte): `godot --path . -- --ui-shot
 | Handy | Tab | Back/View |
 | Pause | Esc | Start/Menu |
 | Hotbar | 1–9, Mausrad | LB / RB |
+| Tasche / Inventar | I | Y |
+| Fahrzeug auf/ab, Auto aussteigen | F | B |
+| Auto: Gas/Bremse, Lenken | W/S, A/D | linker Stick |
 | Schnellspeichern / -laden | F5 / F9 | – |
 | Debug-Overlay (F6 +1 h, F7 +100 $) | F3 | – |
 
