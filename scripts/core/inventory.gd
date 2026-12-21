@@ -38,18 +38,18 @@ func get_slot(i: int) -> ItemStack:
 	return slots[i]
 
 ## Returns how many of the given item could be added right now.
-func space_for(item_id: String, quality: int = 0) -> int:
+func space_for(item_id: String, quality: int = 0, variant: String = "") -> int:
 	var cap := max_stack(item_id)
 	var space := 0
 	for s in slots:
 		if s == null:
 			space += cap
-		elif s.id == item_id and s.quality == quality:
+		elif s.same_kind(item_id, quality, variant):
 			space += maxi(0, cap - s.qty)
 	return space
 
 ## Adds up to qty items; returns the number that did NOT fit (0 = all added).
-func add(item_id: String, qty: int, quality: int = 0) -> int:
+func add(item_id: String, qty: int, quality: int = 0, variant: String = "") -> int:
 	if qty <= 0 or item_id == "":
 		return 0
 	var remaining := qty
@@ -58,7 +58,7 @@ func add(item_id: String, qty: int, quality: int = 0) -> int:
 	for s in slots:
 		if remaining <= 0:
 			break
-		if s != null and s.id == item_id and s.quality == quality and s.qty < cap:
+		if s != null and s.same_kind(item_id, quality, variant) and s.qty < cap:
 			var n: int = mini(cap - s.qty, remaining)
 			s.qty += n
 			remaining -= n
@@ -68,42 +68,43 @@ func add(item_id: String, qty: int, quality: int = 0) -> int:
 			break
 		if slots[i] == null:
 			var n: int = mini(cap, remaining)
-			slots[i] = ItemStack.new(item_id, n, quality)
+			slots[i] = ItemStack.new(item_id, n, quality, variant)
 			remaining -= n
 	if remaining != qty:
 		changed.emit()
 	return remaining
 
 ## All-or-nothing add. Returns true if everything was added.
-func try_add_all(item_id: String, qty: int, quality: int = 0) -> bool:
-	if space_for(item_id, quality) < qty:
+func try_add_all(item_id: String, qty: int, quality: int = 0, variant: String = "") -> bool:
+	if space_for(item_id, quality, variant) < qty:
 		return false
-	var left := add(item_id, qty, quality)
+	var left := add(item_id, qty, quality, variant)
 	assert(left == 0)
 	return true
 
-func count(item_id: String, min_quality: int = -1) -> int:
+## effect: only count stacks whose variant contains this effect tag ("" = any).
+func count(item_id: String, min_quality: int = -1, effect: String = "") -> int:
 	var n := 0
 	for s in slots:
-		if s != null and s.id == item_id and s.quality >= min_quality:
+		if s != null and s.id == item_id and s.quality >= min_quality and s.has_effect(effect):
 			n += s.qty
 	return n
 
-func count_family(ids: Array, min_quality: int = -1) -> int:
+func count_family(ids: Array, min_quality: int = -1, effect: String = "") -> int:
 	var n := 0
 	for id in ids:
-		n += count(String(id), min_quality)
+		n += count(String(id), min_quality, effect)
 	return n
 
 ## Removes exactly qty of item (lowest quality first unless prefer_high).
 ## Returns removed stacks (with their qualities). Removes nothing if not enough.
-func remove(item_id: String, qty: int, min_quality: int = -1, prefer_high: bool = false) -> Array:
-	if qty <= 0 or count(item_id, min_quality) < qty:
+func remove(item_id: String, qty: int, min_quality: int = -1, prefer_high: bool = false, effect: String = "") -> Array:
+	if qty <= 0 or count(item_id, min_quality, effect) < qty:
 		return []
 	var idx: Array = []
 	for i in slots.size():
 		var s: ItemStack = slots[i]
-		if s != null and s.id == item_id and s.quality >= min_quality:
+		if s != null and s.id == item_id and s.quality >= min_quality and s.has_effect(effect):
 			idx.append(i)
 	idx.sort_custom(func(a, b):
 		var qa: int = slots[a].quality
@@ -118,7 +119,7 @@ func remove(item_id: String, qty: int, min_quality: int = -1, prefer_high: bool 
 		var n: int = mini(s.qty, remaining)
 		s.qty -= n
 		remaining -= n
-		removed.append(ItemStack.new(item_id, n, s.quality))
+		removed.append(ItemStack.new(item_id, n, s.quality, s.variant))
 		if s.qty <= 0:
 			slots[i] = null
 	changed.emit()
@@ -133,7 +134,7 @@ func take_from_slot(i: int, qty: int = -1) -> ItemStack:
 	if n <= 0:
 		return null
 	s.qty -= n
-	var out := ItemStack.new(s.id, n, s.quality)
+	var out := ItemStack.new(s.id, n, s.quality, s.variant)
 	if s.qty <= 0:
 		slots[i] = null
 	changed.emit()
@@ -146,11 +147,11 @@ func transfer_slot_to(i: int, target: Inventory, qty: int = -1) -> int:
 	if s == null or target == null or target == self:
 		return 0
 	var want := s.qty if qty < 0 else mini(qty, s.qty)
-	var fit: int = mini(want, target.space_for(s.id, s.quality))
+	var fit: int = mini(want, target.space_for(s.id, s.quality, s.variant))
 	if fit <= 0:
 		return 0
 	var moved := take_from_slot(i, fit)
-	var left := target.add(moved.id, moved.qty, moved.quality)
+	var left := target.add(moved.id, moved.qty, moved.quality, moved.variant)
 	assert(left == 0)
 	return fit
 
@@ -186,3 +187,17 @@ func load_array(arr: Array) -> void:
 			if not st.is_empty():
 				slots[i] = st
 	changed.emit()
+
+## Removes qty units of any of the given ids, in the given id order, lowest
+## quality first. Returns removed stacks, or [] (nothing removed) if not enough.
+func remove_any(ids: Array, qty: int, min_quality: int = -1, effect: String = "") -> Array:
+	if count_family(ids, min_quality, effect) < qty:
+		return []
+	var out: Array = []
+	var need := qty
+	for id in ids:
+		var take: int = mini(need, count(String(id), min_quality, effect))
+		if take > 0:
+			out.append_array(remove(String(id), take, min_quality, false, effect))
+			need -= take
+	return out

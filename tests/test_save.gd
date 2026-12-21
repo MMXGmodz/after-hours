@@ -52,3 +52,28 @@ func test_newer_version_rejected() -> void:
 func _norm(d: Dictionary) -> String:
 	# JSON turns ints into floats; normalise both sides the same way.
 	return JSON.stringify(JSON.parse_string(JSON.stringify(d)))
+
+func test_migration_v2_to_v3() -> void:
+	var v2 := {"version": 2, "game": {"quest_index": 4, "time": 900, "wallet": {"cash": 50}}}
+	var g := SaveSystem.migrate(v2)
+	t.eq(int(g["quests"]["main"]), 4, "quest_index -> quests.main")
+	var s := GameSession.new(TestHelpers.db())
+	s.load_dict(g)
+	t.check(s.storages.has("laundry_drop"), "drop locker added for old saves")
+	t.eq(s.current_quest()["id"], "tut_upgrade", "same quest as before")
+
+func test_variants_and_orders_roundtrip() -> void:
+	var s := TestHelpers.session(12)
+	s.add_xp(150)
+	s.wallet.cash = 900
+	s.player_inv.add("lumen_vial", 3, 77, "aurora")
+	s.discovered = {"lumen": ["aurora"]}
+	s.place_order("vex", {"glowspore": 10})
+	SaveSystem.save(s, "t_save")
+	var s2 := GameSession.new(TestHelpers.db())
+	SaveSystem.load_into(s2, "t_save")
+	t.eq(s2.player_inv.count("lumen_vial", 77, "aurora"), 3, "variant kept")
+	t.eq(s2.discovered, s.discovered, "discoveries kept")
+	t.eq(s2.orders.size(), 1, "order kept")
+	s2.advance_minutes(121)
+	t.eq((s2.storages["laundry_drop"]["inv"] as Inventory).count("glowspore"), 10, "order delivered after reload")

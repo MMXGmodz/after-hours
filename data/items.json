@@ -1,9 +1,111 @@
 {
-  "glowspore": {"name_key": "item.glowspore", "max_stack": 20, "base_value": 10, "category": "ingredient"},
-  "resin":     {"name_key": "item.resin", "max_stack": 20, "base_value": 6, "category": "ingredient"},
-  "vial":      {"name_key": "item.vial", "max_stack": 40, "base_value": 2, "category": "packaging"},
-  "label":     {"name_key": "item.label", "max_stack": 40, "base_value": 1, "category": "packaging"},
-  "raw_lumen": {"name_key": "item.raw_lumen", "max_stack": 20, "base_value": 7, "category": "intermediate", "has_quality": true},
-  "lumen_vial":{"name_key": "item.lumen_vial", "max_stack": 20, "base_value": 22, "category": "product", "has_quality": true, "family": "lumen"},
-  "lumen_vial_branded":{"name_key": "item.lumen_vial_branded", "max_stack": 20, "base_value": 26, "category": "product", "has_quality": true, "family": "lumen", "branded": true}
+  "glowspore": {
+    "name_key": "item.glowspore",
+    "max_stack": 20,
+    "base_value": 10,
+    "category": "ingredient"
+  },
+  "resin": {
+    "name_key": "item.resin",
+    "max_stack": 20,
+    "base_value": 6,
+    "category": "ingredient"
+  },
+  "vial": {
+    "name_key": "item.vial",
+    "max_stack": 40,
+    "base_value": 2,
+    "category": "packaging"
+  },
+  "label": {
+    "name_key": "item.label",
+    "max_stack": 40,
+    "base_value": 1,
+    "category": "packaging"
+  },
+  "raw_lumen": {
+    "name_key": "item.raw_lumen",
+    "max_stack": 20,
+    "base_value": 7,
+    "category": "intermediate",
+    "has_quality": true
+  },
+  "lumen_vial": {
+    "name_key": "item.lumen_vial",
+    "max_stack": 20,
+    "base_value": 22,
+    "category": "product",
+    "has_quality": true,
+    "family": "lumen"
+  },
+  "lumen_vial_branded": {
+    "name_key": "item.lumen_vial_branded",
+    "max_stack": 20,
+    "base_value": 26,
+    "category": "product",
+    "has_quality": true,
+    "family": "lumen",
+    "branded": true
+  },
+  "saltglass": {
+    "name_key": "item.saltglass",
+    "max_stack": 30,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "crisp"
+  },
+  "nightberry": {
+    "name_key": "item.nightberry",
+    "max_stack": 30,
+    "base_value": 5,
+    "category": "additive",
+    "effect": "violet"
+  },
+  "static_dust": {
+    "name_key": "item.static_dust",
+    "max_stack": 30,
+    "base_value": 6,
+    "category": "additive",
+    "effect": "flicker"
+  },
+  "ash_bloom": {
+    "name_key": "item.ash_bloom",
+    "max_stack": 30,
+    "base_value": 3,
+    "category": "additive",
+    "effect": "smoky"
+  },
+  "blank_board": {
+    "name_key": "item.blank_board",
+    "max_stack": 20,
+    "base_value": 8,
+    "category": "ingredient"
+  },
+  "copper_wire": {
+    "name_key": "item.copper_wire",
+    "max_stack": 40,
+    "base_value": 3,
+    "category": "ingredient"
+  },
+  "chip_case": {
+    "name_key": "item.chip_case",
+    "max_stack": 40,
+    "base_value": 2,
+    "category": "packaging"
+  },
+  "raw_pulse": {
+    "name_key": "item.raw_pulse",
+    "max_stack": 20,
+    "base_value": 10,
+    "category": "intermediate",
+    "has_quality": true
+  },
+  "pulse_chip": {
+    "name_key": "item.pulse_chip",
+    "max_stack": 20,
+    "base_value": 34,
+    "category": "product",
+    "has_quality": true,
+    "family": "pulse"
+  }
 }

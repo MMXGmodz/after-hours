@@ -20,6 +20,39 @@
         "item": "label",
         "price": 1,
         "min_rank": 1
+      },
+      {
+        "item": "saltglass",
+        "price": 4
+      },
+      {
+        "item": "ash_bloom",
+        "price": 3
+      },
+      {
+        "item": "nightberry",
+        "price": 5,
+        "min_rank": 1
+      },
+      {
+        "item": "static_dust",
+        "price": 6,
+        "min_rank": 2
+      },
+      {
+        "item": "blank_board",
+        "price": 8,
+        "min_rank": 1
+      },
+      {
+        "item": "copper_wire",
+        "price": 3,
+        "min_rank": 1
+      },
+      {
+        "item": "chip_case",
+        "price": 2,
+        "min_rank": 1
       }
     ],
     "equipment": [
@@ -33,6 +66,53 @@
         "id": "shelf_large",
         "price": 140,
         "slot": "shelf"
+      },
+      {
+        "id": "desk_basic",
+        "price": 220,
+        "slot": "desk",
+        "min_rank": 1
+      }
+    ]
+  },
+  "vex": {
+    "name_key": "shop.vex",
+    "supplier": true,
+    "open_hour": 0,
+    "close_hour": 24,
+    "min_rank": 1,
+    "delivery_minutes": 120,
+    "drop": "laundry_drop",
+    "min_order": 60,
+    "items": [
+      {
+        "item": "glowspore",
+        "price": 8
+      },
+      {
+        "item": "resin",
+        "price": 5
+      },
+      {
+        "item": "vial",
+        "price": 1
+      },
+      {
+        "item": "blank_board",
+        "price": 6
+      },
+      {
+        "item": "copper_wire",
+        "price": 2
+      },
+      {
+        "item": "chip_case",
+        "price": 1
+      },
+      {
+        "item": "static_dust",
+        "price": 5,
+        "min_rank": 2
       }
     ]
   }
