@@ -51,8 +51,17 @@ Stand: 2026-12-21 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
 - Nebenbei behoben: Station wählt automatisch das Rezept, das die eingelegten Zutaten herstellen können (vorher stand „Veredeln“ zuerst).
 - Geprüft: Screenshot-Tour (18 Bilder) unter Xvfb/OpenGL. Auf echter Grafikkarte/Windows **nicht getestet** – Leistung mit SSAO und Schatten dort offen.
 
+## Bedien-Pass (nach Optik-Pass, eigener PR)
+- Item-Symbole: jedes Item und Gerät wird einmal als kleines 3D-Modell (`scripts/world/item_models.gd`) in einem unsichtbaren Viewport gerendert und zwischengespeichert (`scripts/ui/icon_factory.gd`). Ohne Grafik (headless) oder solange ein Symbol noch rendert, zeigt die UI eine farbige Kachel mit Kürzel.
+- Shop als Raster mit Symbolen, Kategorie-Reitern (Alles/Zutaten/Zusätze/Verpackung/Ausrüstung), Warenkorb mit ±, Summe, „Danach“-Kasse und einem Kaufen-Knopf. Der Kauf ist „alles oder nichts“ (`GameSession.buy_cart`): fehlt Geld oder Platz, wird nichts abgebucht.
+- Inventar, Lager und Hotbar zeigen Symbol, Menge, Qualitätsstufe und farbige Punkte je Wirkung; über der Hotbar steht der Name des gewählten Items.
+- Station: Vorschau „Rohware + Zusatz → Ergebnis“ mit Symbolen. Noch nicht entdeckte Mischungen erscheinen als „?“, bekannte mit Wirkungen und Wertfaktor (`Station.preview`). Großer Start-Knopf.
+- Handy-Kontakte als Beziehungsnetz: du in der Mitte, Kontakte drumherum, Empfehlungen weiter außen; Ring = Vertrauen, gesperrte Kontakte als „?“ mit Hinweis, wie man sie erreicht. Rechts Details (Vertrauen, aktueller Ort, Lieblingswirkungen, Statistik).
+- Toasts werden ausgeblendet, solange ein Menü offen ist (sie lagen vorher über den Fenstern).
+- Geprüft: 7 neue Tests (Warenkorb, Vorschau, Entdeckt-Abfrage), UI-Screenshot-Tour (`-- --ui-shots=DIR`, 7 Bilder) und die bisherige Tour (18 Bilder) unter Xvfb/OpenGL. Auf echter Grafikkarte/Windows **nicht getestet**.
+
 ## Letzter Testlauf
-- `tools/run_tests.sh`: 52/52 Unit-/Smoke-/Bot-Tests, E2E OK (M1- und M2-Teil), Weltlauf OK.
+- `tools/run_tests.sh`: 59/59 Unit-/Smoke-/Bot-Tests (Stand Bedien-Pass; vorher 52/52), E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.
 - Bot-Kennzahlen (Seed 4711, 10 Tage): Endkasse 3837 $, Rang 3, 65 Deals, Tagesgewinn ab Tag 5 ca. 190–590 $.
 

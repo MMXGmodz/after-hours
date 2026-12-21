@@ -44,6 +44,14 @@ static func theme() -> Theme:
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_disabled_color", "Button", Color(0.4, 0.4, 0.45))
 	t.set_color("font_color", "Label", TEXT)
+	var bar_bg := StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.08, 0.09, 0.14)
+	bar_bg.set_corner_radius_all(5)
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = ACCENT.darkened(0.15)
+	bar_fill.set_corner_radius_all(5)
+	t.set_stylebox("background", "ProgressBar", bar_bg)
+	t.set_stylebox("fill", "ProgressBar", bar_fill)
 	_theme = t
 	return t
 

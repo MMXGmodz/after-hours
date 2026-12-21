@@ -35,7 +35,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 |---|---|---|---|---|---|---|
 | First-Person-Bewegung | S1 | live | `Player` (CharacterBody3D), Sprint, Ducken | M0 | Bewegen, Springen, Kollision | M1-fertig |
 | Interaktion | S1 | live | Raycast + `Interactable`, Kontext-Prompt | M0 | Prompt erscheint, E löst aus | M1-fertig |
-| Hotbar + stapelbares Inventar | unverifiziert | unverifiziert | 9 Slots, Stapel nach Item+Qualität | M1 | Unit-Tests Inventar | M1-fertig |
+| Hotbar + stapelbares Inventar | unverifiziert | unverifiziert | 9 Slots, Stapel nach Item+Qualität; Symbole mit Menge, Stufe und Wirkungs-Punkten | M1 | Unit-Tests Inventar | M1-fertig (Symbole: Bedien-Pass) |
 | Geld (Bar/Bank) | AUF | unverifiziert | `Wallet` mit Bargeld, Konto, Ledger | M1/M3 | Unit-Tests Geld | teilweise (Bank in M3) |
 | Kleidung/Anpassung | unverifiziert | unverifiziert | Kleidungsladen, Farbe/Outfit | M4 | Outfit gespeichert | offen |
 | Tastatur/Maus + Controller | AUF | – | Laufzeit-Input-Map, Joypad-Achsen | M0 | Beide Geräte steuern Spieler und Menüs | teilweise (Tastatur getestet, Controller nicht an Hardware getestet) |
@@ -58,7 +58,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
-| Shops | S5 (neue Shops) | live | Kessler Supply (Zutaten + Geräte) | M1 | Kauf zieht Geld ab, legt Ware ins Inventar | M1-fertig |
+| Shops | S5 (neue Shops) | live | Kessler Supply (Zutaten + Geräte); Symbol-Raster mit Kategorien und Warenkorb | M1 | Kauf zieht Geld ab, legt Ware ins Inventar; Warenkorb alles-oder-nichts | M1-fertig (Raster + Warenkorb: Bedien-Pass, `test_shop_cart`) |
 | Lieferanten, Bestellungen, Abholpunkte | S1 („work with suppliers“) | live (Details unverifiziert) | Lieferant mit Vorbestellung + Dead-Drop | M2 | Bestellung kommt nach Frist an | erledigt (Vex + Abholfach, `test_m2_trade`, E2E) |
 | Individuelle Kunden (Vorlieben, Vertrauen, Budget, Nachfrage) | S1 („satisfy your customers“) | live (Details unverifiziert) | 3 Kunden mit Qualitätsschwelle, Budget, Preisanker, Vertrauen | M1 | Unit-Test Kunden/Deals | M1-fertig |
 | Akquise, Stammkunden, Ruf | unverifiziert | unverifiziert | Empfehlungen ab Vertrauen ≥ X, Ruf pro Viertel | M2 | Neuer Kunde nach Empfehlung | teilweise (Empfehlungen ja, Ruf pro Viertel → M3) |

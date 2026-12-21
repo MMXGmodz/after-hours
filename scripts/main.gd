@@ -8,6 +8,7 @@ var world: World
 var smoke_seconds: float = -1.0
 var screenshot_path: String = ""
 var shots_dir: String = ""
+var ui_only := false
 var _t: float = 0.0
 
 func _ready() -> void:
@@ -18,8 +19,14 @@ func _ready() -> void:
 			screenshot_path = a.split("=")[1]
 		elif a.begins_with("--shots="):
 			shots_dir = a.split("=")[1]
+		elif a.begins_with("--ui-shots="):
+			shots_dir = a.split("=")[1]
+			ui_only = true
 	if shots_dir != "":
-		_run_shots()
+		if ui_only:
+			_run_ui_shots()
+		else:
+			_run_shots()
 		return
 	if "--e2e" in OS.get_cmdline_user_args():
 		_run_e2e()
@@ -229,6 +236,62 @@ func _run_shots() -> void:
 	s.clock.total_minutes = s.clock.day() * 1440 + 22 * 60
 	await _wait(1.0)
 	await _shot("18_vat_night")
+	get_tree().paused = false
+	get_tree().quit()
+
+## Short tour of the menus only (UI pass): shop with cart, inventory with
+## variant dots, station preview, phone contacts.
+func _run_ui_shots() -> void:
+	Game.new_session("ci_ui_shots", 778)
+	_start_world()
+	var s := Game.session
+	s.add_xp(400)
+	s.wallet.earn(600, "debug", "shots")
+	s.advance_minutes(3 * 60)
+	await _wait(2.5)
+	# software rendering is slow: let the icon factory finish first
+	var f := IconFactory.instance()
+	var tries := 0
+	while f != null and (not f._queue.is_empty() or f._busy != "") and tries < 200:
+		await _wait(0.2)
+		tries += 1
+	world.ui.open_shop("kessler")
+	var shop := world.ui.current as ShopPanel
+	shop._add_to_cart("glowspore", 4)
+	shop._add_to_cart("resin", 2)
+	shop._add_to_cart("vial", 8)
+	await _shot("ui_01_shop")
+	shop.category = "additive"
+	shop.refresh()
+	await _shot("ui_02_shop_additives")
+	shop._checkout()
+	world.ui.current.close()
+	s.player_inv.add("raw_lumen", 3, 70)
+	s.player_inv.add("lumen_vial", 4, 80, "aurora+crisp")
+	s.player_inv.add("lumen_vial", 2, 55, "violet")
+	s.player_inv.add("nightberry", 3)
+	world.ui.open_container(s.player_inv, "Inventar")
+	await _shot("ui_03_inventory")
+	world.ui.current.close()
+	var vat: Station = s.stations["room_vat"]
+	vat.input.add("raw_lumen", 2, 60)
+	vat.input.add("static_dust", 1)
+	world.ui.open_station(vat)
+	await _shot("ui_04_station_preview")
+	world.ui.current.close()
+	s.customers["juno"].unlocked = true
+	s.customers["juno"].trust = 0.6
+	s.customers["otto"].trust = 0.8
+	world.ui.open_phone()
+	var ph := world.ui.current as PhonePanel
+	ph.tabs.current_tab = 2
+	ph.graph.select("otto")
+	await _shot("ui_05_phone_contacts")
+	ph.graph.select("pike")
+	await _shot("ui_05b_phone_locked")
+	world.ui.current.close()
+	await _wait(0.3)
+	await _shot("ui_06_hud")
 	get_tree().paused = false
 	get_tree().quit()
 

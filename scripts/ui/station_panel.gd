@@ -12,6 +12,9 @@ var collect_btn: Button
 var recipe_ids: Array = []
 var user_picked := false
 var game_box: VBoxContainer
+var preview_row: HBoxContainer
+var preview_fx: Label
+var _preview_key := ""
 var minigame: StirMinigame
 
 func setup(p_station: Station) -> void:
@@ -46,8 +49,16 @@ func setup(p_station: Station) -> void:
 		user_picked = true
 		refresh())
 	c3.add_child(recipe_pick)
-	info = UIKit.label(c3, "", 15, UIKit.TEXT, 320)
+	var pv := UIKit.panel(c3, Vector2(340, 0))
+	var pvb := UIKit.vbox(pv, 6)
+	UIKit.label(pvb, Loc.t("ui.preview"), 14, UIKit.DIM)
+	preview_row = UIKit.hbox(pvb, 4)
+	preview_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	preview_fx = UIKit.label(pvb, "", 16, UIKit.ACCENT, 320)
+	info = UIKit.label(c3, "", 15, UIKit.TEXT, 340)
 	start_btn = UIKit.button(c3, Loc.t("ui.start"), _on_start)
+	start_btn.custom_minimum_size = Vector2(340, 56)
+	start_btn.add_theme_font_size_override("font_size", 24)
 	progress = ProgressBar.new()
 	progress.custom_minimum_size.y = 22
 	progress.max_value = 1.0
@@ -84,15 +95,8 @@ func refresh() -> void:
 		return
 	_auto_pick()
 	var rid := _selected_recipe()
-	var r: Dictionary = Game.db.recipes.get(rid, {})
 	var lines: Array = []
-	var ins: Array = []
-	for k in r.get("inputs", {}):
-		ins.append("%d× %s" % [int(r["inputs"][k]), Game.db.item_name(k)])
-	var outs: Array = []
-	for k in r.get("outputs", {}):
-		outs.append("%d× %s" % [int(r["outputs"][k]), Game.db.item_name(k)])
-	lines.append(Loc.t("ui.recipe_line", {"in": ", ".join(ins), "out": ", ".join(outs)}))
+	_refresh_preview(rid)
 	var possible := station.possible_batches(rid)
 	lines.append(Loc.t("ui.batches_possible", {"n": possible, "max": int(station.definition().get("max_batches", 1))}))
 	var miss := station.missing_for(rid)
@@ -110,6 +114,66 @@ func refresh() -> void:
 		status.text = Loc.t("ui.working", {"min": int(station.job["remaining"])})
 	else:
 		status.text = Loc.t("ui.idle")
+
+## "raw + additive -> result" with icons. An effect blend the player has not
+## made yet shows as "?" instead of its effects.
+func _refresh_preview(rid: String) -> void:
+	var pv := station.preview(rid)
+	var key := JSON.stringify(pv)
+	if key == _preview_key:
+		return
+	_preview_key = key
+	UIKit.clear(preview_row)
+	if pv.is_empty():
+		preview_fx.text = ""
+		return
+	var first := true
+	for e in pv["inputs"]:
+		if not first:
+			UIKit.label(preview_row, "+", 26, UIKit.DIM)
+		first = false
+		_preview_slot(String(e["id"]), int(e["qty"]), String(e["variant"]), true)
+	UIKit.label(preview_row, "→", 30, UIKit.ACCENT)
+	var out_v := ""
+	var out_id := ""
+	for e in pv["outputs"]:
+		out_id = String(e["id"])
+		out_v = String(e["variant"])
+		var known := Game.session.is_discovered(out_id, out_v)
+		_preview_slot(out_id, int(e["qty"]), out_v if known else "", known)
+	if String(pv["effect"]) == "" and out_v == "":
+		preview_fx.text = ""
+	elif out_v == "":
+		preview_fx.text = Loc.t("ui.preview_plain")
+	elif Game.session.is_discovered(out_id, out_v):
+		preview_fx.text = Loc.t("ui.preview_known", {"fx": Effects.display(Game.db, out_v)}) + "   " + Loc.t("ui.preview_value", {"m": "%.2f" % Effects.value_mult(Game.db, out_v)})
+	else:
+		preview_fx.text = Loc.t("ui.preview_unknown")
+	preview_fx.add_theme_color_override("font_color", UIKit.ACCENT if not preview_fx.text.begins_with("?") else UIKit.ACCENT2)
+
+func _preview_slot(id: String, qty: int, variant: String, known: bool) -> void:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(60, 60)
+	preview_row.add_child(box)
+	if id == "":
+		var q := UIKit.label(box, "?", 30, UIKit.DIM)
+		q.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		return
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.add_child(c)
+	ItemIcon.make(c, id, 56.0, variant)
+	var n := UIKit.label(box, "%d×" % qty, 14)
+	n.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	n.add_theme_constant_override("outline_size", 4)
+	n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	if not known:
+		var q := UIKit.label(box, "?", 22, UIKit.ACCENT2)
+		q.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		q.add_theme_constant_override("outline_size", 5)
+		q.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		q.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	box.tooltip_text = Game.db.item_name(id)
 
 func _process(_d: float) -> void:
 	if station != null and station.is_busy():

@@ -41,6 +41,7 @@ Das führt aus:
 Einzelne Tests: `AH_TEST=test_deals godot --headless --path . --script res://tests/run_tests.gd`
 
 Screenshots-Tour (braucht ein Display oder `xvfb-run`): `godot --path . -- --shots=/tmp/shots`
+Nur die Menüs (Shop, Inventar, Station, Kontakte): `godot --path . -- --ui-shots=/tmp/ui-shots`
 
 ## Steuerung
 

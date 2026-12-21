@@ -7,6 +7,8 @@ var tabs: TabContainer
 var deals_box: VBoxContainer
 var msgs_box: VBoxContainer
 var contacts_box: VBoxContainer
+var graph: ContactsGraph
+var contact_detail: VBoxContainer
 var quests_box: VBoxContainer
 var finance_box: VBoxContainer
 var map_box: VBoxContainer
@@ -106,17 +108,7 @@ func refresh() -> void:
 		UIKit.label(msgs_box, "[%s %s] %s" % [Loc.t("day.short", {"d": t / 1440 + 1}), s._fmt_time(t), s.contact_name(String(m["from"]))], 14, UIKit.DIM)
 		UIKit.label(msgs_box, GameSession.message_text(m), 16, UIKit.TEXT, 880)
 	# --- contacts
-	UIKit.clear(contacts_box)
-	UIKit.label(contacts_box, "Mara — " + Loc.t("contact.mara.desc"), 16, UIKit.TEXT, 880)
-	for cid in s.customers:
-		var c: CustomerState = s.customers[cid]
-		if not c.unlocked:
-			continue
-		var d: Dictionary = Game.db.customers[cid]
-		UIKit.label(contacts_box, "%s — %s" % [String(d["name"]), Loc.t(String(d["bio_key"]))], 17, UIKit.ACCENT)
-		UIKit.label(contacts_box, Loc.t("phone.contact_stats", {"trust": int(c.trust * 100), "grade": Loc.t(DataDB.quality_grade(int(d["min_quality"]))),
-			"from": int(d["active_from"]), "to": int(d["active_to"]), "done": c.deals_done, "missed": c.deals_missed,
-			"branded": Loc.t("ui.yes") if bool(d.get("likes_branded", false)) else Loc.t("ui.no")}), 15, UIKit.TEXT, 880)
+	_refresh_contacts()
 	# --- quests
 	UIKit.clear(quests_box)
 	UIKit.label(quests_box, Loc.t("phone.main_track"), 17, UIKit.ACCENT2)
@@ -151,6 +143,73 @@ func refresh() -> void:
 	for cat in today:
 		UIKit.label(finance_box, "%s: %+d $" % [Loc.t("cat." + String(cat)), int(today[cat])], 15)
 	UIKit.label(finance_box, Loc.t("phone.fin_rent", {"rent": GameSession.RENT_PER_DAY}), 14, UIKit.DIM)
+
+func _refresh_contacts() -> void:
+	if graph == null:
+		UIKit.clear(contacts_box)
+		UIKit.label(contacts_box, Loc.t("phone.graph_help"), 14, UIKit.DIM, 900)
+		var row := UIKit.hbox(contacts_box, 12)
+		graph = ContactsGraph.new()
+		graph.custom_minimum_size = Vector2(560, 470)
+		row.add_child(graph)
+		var dp := UIKit.panel(row, Vector2(350, 470))
+		contact_detail = UIKit.vbox(dp, 8)
+		graph.selected.connect(func(_id: String) -> void: _show_contact())
+	graph._layout()
+	_show_contact()
+
+func _show_contact() -> void:
+	UIKit.clear(contact_detail)
+	var s := Game.session
+	var id := graph.current
+	var w := 320.0
+	var cs: CustomerState = s.customers.get(id)
+	if cs != null and not cs.unlocked:
+		UIKit.label(contact_detail, Loc.t("phone.locked_title"), 22, UIKit.DIM)
+		UIKit.label(contact_detail, _unlock_hint(id), 16, UIKit.TEXT, w)
+		return
+	UIKit.label(contact_detail, s.contact_name(id), 24, UIKit.ACCENT)
+	if cs == null:
+		UIKit.label(contact_detail, Loc.t("contact.%s.desc" % id), 16, UIKit.TEXT, w)
+		return
+	var d: Dictionary = Game.db.customers[id]
+	UIKit.label(contact_detail, Loc.t(String(d["bio_key"])), 15, UIKit.DIM, w)
+	var tr := UIKit.hbox(contact_detail, 8)
+	UIKit.label(tr, Loc.t("phone.trust"), 15)
+	var bar := ProgressBar.new()
+	bar.max_value = 1.0
+	bar.step = 0.01
+	bar.value = cs.trust
+	bar.custom_minimum_size = Vector2(200, 20)
+	bar.show_percentage = false
+	tr.add_child(bar)
+	UIKit.label(tr, "%d %%" % int(cs.trust * 100), 15, UIKit.ACCENT)
+	UIKit.label(contact_detail, Loc.t("phone.where_now", {"place": Loc.t("spot." + s.customer_place(id))}), 15, UIKit.TEXT, w)
+	var likes: Array = d.get("likes_effects", [])
+	if not likes.is_empty():
+		var lr := UIKit.hbox(contact_detail, 6)
+		UIKit.label(lr, Loc.t("phone.likes") + ":", 15)
+		for e in likes:
+			var fx: Dictionary = Game.db.effects.get(String(e), {})
+			var chip := UIKit.label(lr, Loc.t(String(fx.get("name_key", e))), 14, Color(String(fx.get("color", "#ffffff"))))
+			chip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+			chip.add_theme_constant_override("outline_size", 4)
+	UIKit.label(contact_detail, Loc.t("phone.contact_stats", {"trust": int(cs.trust * 100), "grade": Loc.t(DataDB.quality_grade(int(d["min_quality"]))),
+		"from": int(d["active_from"]), "to": int(d["active_to"]), "done": cs.deals_done, "missed": cs.deals_missed,
+		"branded": Loc.t("ui.yes") if bool(d.get("likes_branded", false)) else Loc.t("ui.no")}), 14, UIKit.DIM, w)
+
+func _unlock_hint(id: String) -> String:
+	var s := Game.session
+	var u := String(Game.db.customers[id].get("unlock", ""))
+	if u.begins_with("referral:"):
+		return Loc.t("phone.unlock.referral", {"name": s.contact_name(u.substr(9))})
+	if u.begins_with("rank_"):
+		return Loc.t("phone.unlock.rank", {"rank": Loc.t(String(Game.db.ranks[int(u.substr(5))]["name_key"]))})
+	if u.begins_with("equip_"):
+		var sid := u.substr(6) + "_basic"
+		var nm := Loc.t(String(Game.db.stations[sid]["name_key"])) if Game.db.stations.has(sid) else u.substr(6)
+		return Loc.t("phone.unlock.equip", {"name": nm})
+	return Loc.t("phone.unlock.quest", {"quest": Loc.t("quest." + u)})
 
 func _refresh_recipes() -> void:
 	var s := Game.session

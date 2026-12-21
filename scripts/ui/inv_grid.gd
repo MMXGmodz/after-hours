@@ -14,17 +14,23 @@ func setup(p_inv: Inventory, cols: int = 3) -> void:
 	inv.changed.connect(refresh)
 	refresh()
 
+const CELL := Vector2(92, 92)
+
 func refresh() -> void:
-	if get_child_count() == inv.size():
-		for i in inv.size():
-			(get_child(i) as Button).text = UIKit.stack_text(inv.get_slot(i))
-		return
+	if get_child_count() != inv.size():
+		_rebuild()
+	for i in inv.size():
+		var b := get_child(i) as Button
+		var st := inv.get_slot(i)
+		(b.get_child(0) as SlotView).set_stack(st)
+		b.tooltip_text = "" if st == null else UIKit.stack_text(st)
+
+func _rebuild() -> void:
 	UIKit.clear(self)
 	for i in inv.size():
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(130, 64)
-		b.text = UIKit.stack_text(inv.get_slot(i))
-		b.add_theme_font_size_override("font_size", 14)
+		b.custom_minimum_size = CELL
+		SlotView.make(b, 62.0)
 		var idx := i
 		b.pressed.connect(func() -> void: slot_clicked.emit(idx, false))
 		b.gui_input.connect(func(ev: InputEvent) -> void:

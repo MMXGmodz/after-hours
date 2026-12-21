@@ -9,6 +9,7 @@ var prompt_label: Label
 var target_label: Label
 var toast_box: VBoxContainer
 var hotbar: HBoxContainer
+var hand_label: Label
 var phone_hint: Label
 var crosshair: Label
 var player: Player
@@ -49,17 +50,27 @@ func build(p_player: Player) -> void:
 
 	toast_box.custom_minimum_size = Vector2(460, 0)
 	add_child(toast_box)
+	hand_label = Label.new()
+	hand_label.add_theme_font_size_override("font_size", 16)
+	hand_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	hand_label.add_theme_constant_override("outline_size", 5)
+	hand_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hand_label.custom_minimum_size = Vector2(600, 0)
+	add_child(hand_label)
 	hotbar = HBoxContainer.new()
 	hotbar.add_theme_constant_override("separation", 6)
 	add_child(hotbar)
 	for i in 9:
 		var p := PanelContainer.new()
 		p.theme = UIKit.theme()
-		p.custom_minimum_size = Vector2(126, 76)
-		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 13)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		p.add_child(l)
+		p.custom_minimum_size = Vector2(80, 80)
+		var sb := (UIKit.theme().get_stylebox("panel", "PanelContainer") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.set_content_margin_all(3)
+		p.add_theme_stylebox_override("panel", sb)
+		var holder := Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(holder)
+		SlotView.make(holder, 54.0, i + 1)
 		hotbar.add_child(p)
 	var s := Game.session
 	s.toast.connect(show_toast)
@@ -94,7 +105,13 @@ func _process(_d: float) -> void:
 	crosshair.position = vp / 2.0 - Vector2(6, 30)
 	prompt_label.position = Vector2(vp.x / 2.0 - 300, vp.y / 2.0 + 30)
 	toast_box.position = Vector2(16, vp.y * 0.38)
+	# menus cover the middle of the screen; toasts wait until they close
+	var root := get_parent() as UIRoot
+	toast_box.visible = root == null or not root.is_open()
 	hotbar.position = Vector2(vp.x / 2.0 - hotbar.size.x / 2.0, vp.y - hotbar.size.y - 16)
+	hand_label.position = Vector2(vp.x / 2.0 - 300, hotbar.position.y - 28)
+	var held := s.player_inv.get_slot(player.hotbar_index)
+	hand_label.text = "" if held == null else UIKit.stack_text(held).replace("\n", " · ")
 	clock_label.text = "%s  %s" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.time_string()] + "   " + Loc.t("day.short", {"d": s.clock.day() + 1})
 	cash_label.text = Loc.t("ui.cash", {"cash": s.wallet.cash}) + ("   " + Loc.t("hud.debt", {"debt": s.debt}) if s.debt > 0 else "") + "   " + Loc.t(String(Game.db.ranks[s.rank]["name_key"]))
 	phone_hint.text = Loc.t("hud.unread", {"n": unread, "key": InputSetup.key_name("phone")}) if unread > 0 else Loc.t("hud.phone", {"key": InputSetup.key_name("phone")})
@@ -104,7 +121,7 @@ func _process(_d: float) -> void:
 	for i in 9:
 		var p := hotbar.get_child(i) as PanelContainer
 		var st := s.player_inv.get_slot(i)
-		(p.get_child(0) as Label).text = "%d  %s" % [i + 1, UIKit.stack_text(st)]
+		(p.get_child(0).get_child(0) as SlotView).set_stack(st)
 		p.modulate = Color(1.3, 1.3, 1.3) if i == player.hotbar_index else Color(0.85, 0.85, 0.85)
 
 func _target_text() -> String:
