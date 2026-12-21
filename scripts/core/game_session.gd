@@ -191,7 +191,7 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 	if equipment.get(slot, "") == equip_id:
 		return _err("err.already_owned")
 	var cost := int(entry["price"])
-	if not wallet.spend(cost, "equipment", equip_id, clock.day(), clock.minute_of_day()):
+	if not wallet.spend_any(cost, "equipment", equip_id, clock.day(), clock.minute_of_day()):
 		return _err("err.no_money")
 	equipment[slot] = equip_id
 	match slot:
@@ -220,6 +220,30 @@ func station_uid_for_slot(slot: String) -> String:
 		return "room_" + slot
 	return "garage_" + slot
 
+# ---------------------------------------------------------------- bank
+## Cash from deals can only go into the bank slowly: a daily deposit limit
+## that grows with rank. Withdrawing is always possible.
+func deposit_limit() -> int:
+	return 300 + 250 * rank
+
+func deposited_today() -> int:
+	var d: Dictionary = flags.get("deposits", {})
+	return int(d.get("amount", 0)) if int(d.get("day", -1)) == clock.day() else 0
+
+func bank_deposit(amount: int) -> Dictionary:
+	if amount <= 0 or amount > wallet.cash:
+		return _err("err.no_money")
+	if deposited_today() + amount > deposit_limit():
+		return _err("err.deposit_limit")
+	wallet.deposit(amount)
+	flags["deposits"] = {"day": clock.day(), "amount": deposited_today() + amount}
+	return {"ok": true}
+
+func bank_withdraw(amount: int) -> Dictionary:
+	if not wallet.withdraw(amount):
+		return _err("err.no_bank_money")
+	return {"ok": true}
+
 # ---------------------------------------------------------------- property
 ## Rent a property: deposit now, daily rent every morning with the room rent.
 func rent_property(pid: String) -> Dictionary:
@@ -231,7 +255,7 @@ func rent_property(pid: String) -> Dictionary:
 	if rank < int(pd.get("min_rank", 0)):
 		return _err("err.rank_locked")
 	var cost := int(pd.get("deposit", 0))
-	if not wallet.spend(cost, "property", pid, clock.day(), clock.minute_of_day()):
+	if not wallet.spend_any(cost, "property", pid, clock.day(), clock.minute_of_day()):
 		return _err("err.no_money")
 	properties[pid] = {"since": clock.day()}
 	var sto := String(pd.get("storage", ""))
@@ -274,7 +298,7 @@ func place_order(supplier: String, items: Dictionary) -> Dictionary:
 		return _err("err.order_empty")
 	if cost < int(sd.get("min_order", 0)):
 		return _err("err.order_too_small")
-	if not wallet.spend(cost, "supplies", "order:" + supplier, clock.day(), clock.minute_of_day()):
+	if not wallet.spend_any(cost, "supplies", "order:" + supplier, clock.day(), clock.minute_of_day()):
 		return _err("err.no_money")
 	var o := {"id": next_order_id, "supplier": supplier, "items": clean, "cost": cost,
 		"ready_at": clock.total_minutes + int(sd.get("delivery_minutes", 120)), "status": "pending",

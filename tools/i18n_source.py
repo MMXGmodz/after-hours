@@ -179,6 +179,7 @@ T = {
 # --- HUD / UI
 "hud.task": ("AUFTRAG", "TASK"), "hud.free_play": ("Freies Spiel: bau dein Geschäft aus.", "Free play: grow your business."),
 "hud.phone": ("[{key}] Handy", "[{key}] Phone"), "hud.unread": ("[{key}] {n} neue Nachricht(en)", "[{key}] {n} new message(s)"),
+"hud.bank": ("  Konto: {bank} $", "  Bank: ${bank}"),
 "hud.debt": ("Schulden {debt} $", "Debt ${debt}"),
 "hud.target": ("➤ {name}: {qty}× an {spot} ({m} m, bis {until})", "➤ {name}: {qty}× at {spot} ({m} m, until {until})"),
 "day.short": ("Tag {d}", "Day {d}"),
@@ -296,6 +297,16 @@ T = {
 "quest.m3_garage": ("Miete die Werkhalle Nordost (ab Ruf 2)", "Rent the northeast workshop (rank 2)"),
 "quest.m3_sieve": ("Stell einen Siebtisch in die Werkhalle", "Put a sifting table in the workshop"),
 "quest.m3_hash": ("Presse 4 Hash", "Press 4 hash"),
+# --- bank
+"bank.title": ("Geldautomat · Vesper Savings", "Cash machine · Vesper Savings"),
+"bank.balances": ("Bargeld {cash} $   ·   Konto {bank} $", "Cash ${cash}   ·   Account ${bank}"),
+"bank.limit": ("Heute noch einzahlbar: {left} $ von {limit} $ (steigt mit dem Ruf)", "Can still deposit today: ${left} of ${limit} (grows with rank)"),
+"bank.deposit": ("Einzahlen", "Deposit"), "bank.withdraw": ("Abheben", "Withdraw"), "bank.all": ("Alles", "All"),
+"bank.help": ("Mit Karte (zuerst vom Konto) zahlst du Ausrüstung, Miete, Werkhalle, Fahrzeuge und Lieferanten. Im Laden und bei Deals zählt Bargeld.", "Card payments (account first) cover equipment, rent, the workshop, vehicles and suppliers. Shops and deals use cash."),
+"prompt.atm": ("Geldautomat benutzen", "Use cash machine"),
+"err.deposit_limit": ("Tageslimit für Einzahlungen erreicht.", "Daily deposit limit reached."),
+"err.no_bank_money": ("Nicht genug auf dem Konto.", "Not enough in the account."),
+"phone.bank_line": ("Konto: {bank} $ · heute noch einzahlbar {left} $", "Account: ${bank} · can deposit {left} more today"),
 # --- world signs
 "world.city_edge": ("SPERRZONE – Viertel folgt", "RESTRICTED – district coming"),
 "world.laundry_sign": ("WASCHSALON 24", "LAUNDRY 24"),

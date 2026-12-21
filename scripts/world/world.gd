@@ -258,6 +258,13 @@ func _build_room() -> void:
 	for i in 3:
 		Geo.box(locker, Vector3(0.9, 0.55, 0.04), Vector3(0, 0.35 + i * 0.6, 0.26), Color(0.45, 0.5, 0.55), false)
 	Geo.box(locker, Vector3(0.12, 0.12, 0.05), Vector3(0.35, 1.75, 0.27), UIKit.ACCENT, false, 2.0)
+	# cash machine on the laundromat wall
+	var atm := _interactable(Vector3(-11.9, 0, -8.2), Vector3(0.8, 1.8, 0.5), "prompt.atm", {})
+	Geo.box(atm, Vector3(0.8, 1.8, 0.45), Vector3(0, 0.9, 0), Color(0.22, 0.24, 0.28), false)
+	Geo.box(atm, Vector3(0.5, 0.35, 0.04), Vector3(0, 1.35, 0.24), Color(0.3, 0.75, 1.0), false, 1.4)
+	Geo.box(atm, Vector3(0.5, 0.2, 0.1), Vector3(0, 1.0, 0.27), Color(0.15, 0.15, 0.17), false)
+	Geo.label(atm, "ATM", Vector3(0, 1.95, 0.24), 56, UIKit.ACCENT)
+	atm.action_cb = func(_p: Node) -> void: ui.open_bank()
 	locker.action_cb = func(_p: Node) -> void:
 		var st: Dictionary = Game.session.storages["laundry_drop"]
 		ui.open_container(st["inv"], Loc.t("station.drop_locker"))

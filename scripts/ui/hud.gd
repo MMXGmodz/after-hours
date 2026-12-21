@@ -113,7 +113,7 @@ func _process(_d: float) -> void:
 	var held := s.player_inv.get_slot(player.hotbar_index)
 	hand_label.text = "" if held == null else UIKit.stack_text(held).replace("\n", " · ")
 	clock_label.text = "%s  %s" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.time_string()] + "   " + Loc.t("day.short", {"d": s.clock.day() + 1})
-	cash_label.text = Loc.t("ui.cash", {"cash": s.wallet.cash}) + ("   " + Loc.t("hud.debt", {"debt": s.debt}) if s.debt > 0 else "") + "   " + Loc.t(String(Game.db.ranks[s.rank]["name_key"]))
+	cash_label.text = Loc.t("ui.cash", {"cash": s.wallet.cash}) + (Loc.t("hud.bank", {"bank": s.wallet.bank}) if s.wallet.bank > 0 else "") + ("   " + Loc.t("hud.debt", {"debt": s.debt}) if s.debt > 0 else "") + "   " + Loc.t(String(Game.db.ranks[s.rank]["name_key"]))
 	phone_hint.text = Loc.t("hud.unread", {"n": unread, "key": InputSetup.key_name("phone")}) if unread > 0 else Loc.t("hud.phone", {"key": InputSetup.key_name("phone")})
 	var q := s.current_quest()
 	quest_label.text = Loc.t(String(q["text_key"])) if not q.is_empty() else Loc.t("hud.free_play")

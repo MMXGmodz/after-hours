@@ -136,6 +136,7 @@ func refresh() -> void:
 	UIKit.clear(finance_box)
 	var w := s.wallet
 	UIKit.label(finance_box, Loc.t("phone.fin_summary", {"cash": w.cash, "earned": w.total_earned, "spent": w.total_spent, "debt": s.debt}), 17, UIKit.TEXT, 880)
+	UIKit.label(finance_box, Loc.t("phone.bank_line", {"bank": w.bank, "left": maxi(0, s.deposit_limit() - s.deposited_today())}), 17, UIKit.ACCENT, 880)
 	UIKit.label(finance_box, Loc.t("phone.fin_today"), 17, UIKit.ACCENT)
 	var today := w.summary_by_category(s.clock.day())
 	if today.is_empty():

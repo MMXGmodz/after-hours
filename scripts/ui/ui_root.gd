@@ -61,6 +61,11 @@ func open_shop(shop_id: String) -> void:
 	open(p)
 	p.setup(shop_id)
 
+func open_bank() -> void:
+	var p := BankPanel.new()
+	open(p)
+	p.setup()
+
 func open_phone() -> void:
 	var p := PhonePanel.new()
 	open(p)
