@@ -38,6 +38,7 @@ var rank: int = 0
 var debt: int = 0
 var stats: Dictionary = {"produced": {}, "deals_done": 0, "sold_units": 0, "orders_received": 0, "refunds": 0}
 var flags: Dictionary = {}
+var properties: Dictionary = {}  # property id -> {"since": day}
 var last_favor_day: int = -10
 
 func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
@@ -95,7 +96,10 @@ func _on_minute(_t: int) -> void:
 	_check_quests()
 
 func _morning_tick() -> void:
-	var unpaid := wallet.charge(RENT_PER_DAY, "rent", "room", clock.day(), clock.minute_of_day())
+	var rent := RENT_PER_DAY
+	for pid in properties:
+		rent += int(db.properties.get(pid, {}).get("rent_per_day", 0))
+	var unpaid := wallet.charge(rent, "rent", "rent", clock.day(), clock.minute_of_day())
 	if unpaid > 0:
 		debt += unpaid
 		send_message("landlord", "msg.landlord.debt", {"debt": debt})
@@ -181,6 +185,9 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 	if rank < int(entry.get("min_rank", 0)):
 		return _err("err.rank_locked")
 	var slot := String(entry["slot"])
+	var needs := String(db.stations[equip_id].get("needs", ""))
+	if needs != "" and not properties.has(needs):
+		return _err("err.needs_" + needs)
 	if equipment.get(slot, "") == equip_id:
 		return _err("err.already_owned")
 	var cost := int(entry["price"])
@@ -193,15 +200,45 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 		"shelf":
 			storages["room_shelf"]["type"] = equip_id
 			(storages["room_shelf"]["inv"] as Inventory).resize(int(db.stations[equip_id].get("slots", 8)))
-		"desk":
-			if stations.has("room_desk"):
-				stations["room_desk"].upgrade_to(equip_id)
+		_:
+			var uid := station_uid_for_slot(slot)
+			if stations.has(uid):
+				stations[uid].upgrade_to(equip_id)
 			else:
-				stations["room_desk"] = Station.new("room_desk", equip_id, db)
+				stations[uid] = Station.new(uid, equip_id, db)
 				_connect_stations()
 	equipment_changed.emit(slot)
 	toast.emit(Loc.t("toast.upgrade", {"name": Loc.t(String(db.stations[equip_id]["name_key"]))}))
 	_apply_unlocks()
+	_check_quests()
+	return {"ok": true, "cost": cost}
+
+## Station uid for an equipment slot: the desk sits in the room, the
+## hash stations in the garage.
+func station_uid_for_slot(slot: String) -> String:
+	if slot in ["desk", "vat", "bench"]:
+		return "room_" + slot
+	return "garage_" + slot
+
+# ---------------------------------------------------------------- property
+## Rent a property: deposit now, daily rent every morning with the room rent.
+func rent_property(pid: String) -> Dictionary:
+	var pd: Dictionary = db.properties.get(pid, {})
+	if pd.is_empty():
+		return _err("err.not_sold")
+	if properties.has(pid):
+		return _err("err.already_owned")
+	if rank < int(pd.get("min_rank", 0)):
+		return _err("err.rank_locked")
+	var cost := int(pd.get("deposit", 0))
+	if not wallet.spend(cost, "property", pid, clock.day(), clock.minute_of_day()):
+		return _err("err.no_money")
+	properties[pid] = {"since": clock.day()}
+	var sto := String(pd.get("storage", ""))
+	if sto != "":
+		storages[pid + "_rack"] = {"type": sto, "inv": Inventory.new(int(db.stations[sto].get("slots", 16)), db)}
+	toast.emit(Loc.t("toast.rented", {"name": Loc.t(String(pd["name_key"]))}))
+	equipment_changed.emit("property")
 	_check_quests()
 	return {"ok": true, "cost": cost}
 
@@ -402,7 +439,10 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 	x.customer = cid
 	var fams: Array = d.get("families", ["lumen"])
 	x.family = String(fams[rng.randi_range(0, fams.size() - 1)])
+	x.product = _pick_product(d, x.family)
 	var price := float(d["price_anchor"]) * (0.9 + 0.25 * c.trust)
+	if x.product != "":
+		price *= float(db.item(x.product).get("deal_mult", 1.0))
 	# Sometimes customers ask for a specific (discovered) effect and pay more.
 	x.req_effect = forced_effect
 	if x.req_effect == "" and forced_qty < 0 and rng.randf() < float(d.get("effect_request_chance", 0.0)):
@@ -424,10 +464,34 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 	x.status = Deal.Status.OFFERED
 	deals.append(x)
 	var key := "msg.cust.request_fx" if x.req_effect != "" else "msg.cust.request"
-	send_message(cid, key, {"qty": x.qty, "price": x.price, "grade": Loc.t(DataDB.quality_grade(x.min_quality)),
-		"product": Loc.t("family." + x.family), "fx": _fx_name(x.req_effect)}, x.id)
+	send_message(cid, key, {"qty": x.qty, "price": x.price, "grade": db.grade_text(x.family, x.min_quality),
+		"product": deal_product_name(x), "fx": _fx_name(x.req_effect)}, x.id)
 	deals_changed.emit()
 	return x
+
+## Customers with a "wants" list ask for one specific product, but only for
+## products the player has made before (or the first one in the list), so
+## requests grow with what the player can actually produce.
+func _pick_product(d: Dictionary, family: String) -> String:
+	var wants: Array = d.get("wants", [])
+	var pool: Array = []
+	for id in wants:
+		if String(db.item(String(id)).get("family", "")) != family:
+			continue
+		if int(stats["produced"].get(String(id), 0)) > 0:
+			pool.append(String(id))
+	if pool.is_empty():
+		for id in wants:
+			if String(db.item(String(id)).get("family", "")) == family:
+				return String(id)
+		return ""
+	return String(pool[rng.randi_range(0, pool.size() - 1)])
+
+func deal_product_name(x: Deal) -> String:
+	return db.item_name(x.product) if x.product != "" else Loc.t("family." + x.family)
+
+func deal_ids(x: Deal) -> Array:
+	return [x.product] if x.product != "" else db.family_products(x.family)
 
 func _fx_name(e: String) -> String:
 	if e == "":
@@ -488,7 +552,7 @@ func decline_deal(deal_id: int) -> Dictionary:
 	return {"ok": true}
 
 func deliverable_units(x: Deal) -> int:
-	return player_inv.count_family(db.family_products(x.family), x.min_quality, x.req_effect)
+	return player_inv.count_family(deal_ids(x), x.min_quality, x.req_effect)
 
 ## Hand over goods at the meeting point. Caller checks the player is there.
 func deliver(deal_id: int) -> Dictionary:
@@ -501,7 +565,7 @@ func deliver(deal_id: int) -> Dictionary:
 		return _err("err.not_enough_product")
 	var d := customer_def(x.customer)
 	var c: CustomerState = customers[x.customer]
-	var order := family_products(x.family)
+	var order := family_products(x.family) if x.product == "" else [x.product]
 	if bool(d.get("likes_branded", false)):
 		order.reverse()
 	var given := player_inv.remove_any(order, x.qty, x.min_quality, x.req_effect)
@@ -720,6 +784,8 @@ func _goal_met(g: Dictionary) -> bool:
 			return false
 		"orders_received":
 			return int(stats.get("orders_received", 0)) >= int(g["qty"])
+		"property":
+			return properties.has(String(g["id"]))
 		"customers_unlocked":
 			var n := 0
 			for cid in customers:
@@ -869,7 +935,7 @@ func to_dict() -> Dictionary:
 		"messages": messages, "quests": quests, "discovered": discovered,
 		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
-		"last_favor_day": last_favor_day,
+		"last_favor_day": last_favor_day, "properties": properties,
 	}
 
 func load_dict(d: Dictionary) -> void:
@@ -929,3 +995,4 @@ func load_dict(d: Dictionary) -> void:
 			stats[k] = 0
 	flags = Dictionary(d.get("flags", {}))
 	last_favor_day = int(d.get("last_favor_day", -10))
+	properties = Dictionary(d.get("properties", {}))

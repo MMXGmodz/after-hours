@@ -148,6 +148,83 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				_m(n, _box(Vector3(0.02, 0.2, 0.18)), Vector3(sx, 0.1, 0), Color(0.25, 0.25, 0.25))
 			_m(n, _box(Vector3(0.12, 0.008, 0.08)), Vector3(-0.05, 0.215, 0), Color(0.1, 0.5, 0.25), 0.4)
 			_m(n, _cyl(0.01, 0.1), Vector3(0.1, 0.26, -0.04), Color(0.7, 0.35, 1.0), 2.0)
+		"haze_herb", "fresh_herb":
+			var fresh := id == "fresh_herb"
+			_m(n, _cyl(0.14, 0.05, 0.16), Vector3(0, 0.025, 0), Color(0.45, 0.35, 0.25) if not fresh else Color(0.75, 0.85, 0.95))
+			for p in [Vector3(-0.05, 0.1, 0), Vector3(0.05, 0.1, 0.03), Vector3(0, 0.1, -0.06), Vector3(0.01, 0.16, 0.01), Vector3(0.04, 0.09, 0.07)]:
+				_m(n, _sph(0.055), p, Color(0.35, 0.6, 0.25) if not fresh else Color(0.45, 0.8, 0.35), 0.0, Vector3.ZERO, Vector3(1, 1.25, 1))
+				_m(n, _sph(0.02), p + Vector3(0.02, 0.04, 0.02), Color(0.85, 0.6, 0.3))
+			if fresh:
+				for i in 3:
+					_m(n, _box(Vector3(0.05, 0.05, 0.05)), Vector3(-0.08 + i * 0.08, 0.2, 0.05), Color(0.85, 0.95, 1.0), 0.0, Vector3(0.4, i, 0), Vector3.ONE, 0.6)
+		"frost_pack":
+			_m(n, _box(Vector3(0.26, 0.06, 0.16)), Vector3(0, 0.03, 0), Color(0.35, 0.65, 0.95), 0.2)
+			_m(n, _box(Vector3(0.2, 0.01, 0.1)), Vector3(0, 0.065, 0), Color(0.9, 0.95, 1.0))
+		"cartridge":
+			_m(n, _cyl(0.035, 0.22), Vector3(0, 0.13, 0), Color(0.85, 0.95, 1.0), 0.0, Vector3.ZERO, Vector3.ONE, 0.35)
+			_m(n, _cyl(0.04, 0.04), Vector3(0, 0.02, 0), Color(0.75, 0.75, 0.78))
+			_m(n, _cyl(0.02, 0.05, 0.012), Vector3(0, 0.265, 0), Color(0.12, 0.12, 0.14))
+		"haze_oil":
+			_m(n, _cyl(0.03, 0.18), Vector3(0, 0.12, 0), Color(0.95, 0.7, 0.2), 0.4)
+			_m(n, _cyl(0.035, 0.22), Vector3(0, 0.13, 0), Color(0.85, 0.95, 1.0), 0.0, Vector3.ZERO, Vector3.ONE, 0.35)
+			_m(n, _cyl(0.04, 0.04), Vector3(0, 0.02, 0), Color(0.75, 0.75, 0.78))
+			_m(n, _cyl(0.02, 0.05, 0.012), Vector3(0, 0.265, 0), Color(0.12, 0.12, 0.14))
+		"haze_sift", "haze_premium", "frost_sift", "static_sift":
+			var col: Color = {"haze_sift": Color(0.72, 0.6, 0.35), "haze_premium": Color(0.85, 0.75, 0.45), "frost_sift": Color(0.8, 0.78, 0.6), "static_sift": Color(0.95, 0.9, 0.7)}[id]
+			_m(n, _cyl(0.15, 0.03), Vector3(0, 0.015, 0), Color(0.92, 0.92, 0.95))
+			_m(n, _cyl(0.11, 0.07, 0.02), Vector3(0, 0.065, 0), col, 0.15 if id == "static_sift" else 0.0)
+			if id == "frost_sift":
+				_m(n, _cyl(0.155, 0.005), Vector3(0, 0.032, 0), Color(0.6, 0.85, 1.0), 0.5)
+			if id == "static_sift":
+				for i in 5:
+					var a := i * 1.25
+					_m(n, _sph(0.012), Vector3(cos(a) * 0.08, 0.06, sin(a) * 0.08), Color(1, 1, 0.85), 2.0)
+		"haze_block":
+			_m(n, _box(Vector3(0.22, 0.06, 0.14)), Vector3(0, 0.03, 0), Color(0.38, 0.27, 0.16))
+			_m(n, _box(Vector3(0.2, 0.004, 0.12)), Vector3(0, 0.062, 0), Color(0.45, 0.33, 0.2))
+			_m(n, _box(Vector3(0.24, 0.002, 0.16)), Vector3(0, 0.001, 0), Color(0.9, 0.9, 0.85))
+		"fresh_frost":
+			_m(n, _cyl(0.1, 0.12), Vector3(0, 0.06, 0), Color(0.85, 0.95, 1.0), 0.0, Vector3.ZERO, Vector3.ONE, 0.4)
+			_m(n, _cyl(0.085, 0.08), Vector3(0, 0.045, 0), Color(0.92, 0.85, 0.55), 0.1)
+			_m(n, _cyl(0.105, 0.03), Vector3(0, 0.13, 0), Color(0.35, 0.65, 0.95))
+		"haze_mousse":
+			_m(n, _cyl(0.1, 0.06), Vector3(0, 0.03, 0), Color(0.2, 0.2, 0.22))
+			for p in [Vector3(-0.03, 0.08, 0), Vector3(0.04, 0.08, 0.02), Vector3(0, 0.1, -0.03)]:
+				_m(n, _sph(0.05), p, Color(0.78, 0.62, 0.4), 0.0, Vector3.ZERO, Vector3(1.2, 0.8, 1.2))
+		"haze_wax":
+			_m(n, _cyl(0.1, 0.06), Vector3(0, 0.03, 0), Color(0.2, 0.2, 0.22))
+			_m(n, _sph(0.075), Vector3(0, 0.07, 0), Color(0.95, 0.75, 0.25), 0.3, Vector3.ZERO, Vector3(1.1, 0.45, 1.0))
+		"frost_mint":
+			for i in 6:
+				var a := i * TAU / 6
+				_m(n, _sph(0.05), Vector3(cos(a) * 0.06, 0.08 + (i % 2) * 0.05, sin(a) * 0.06), Color(0.35, 0.8, 0.6), 0.0, Vector3(0, a, 0), Vector3(1.4, 0.3, 0.8))
+			_m(n, _sph(0.03), Vector3(0, 0.16, 0), Color(0.8, 0.95, 1.0), 0.8)
+		"amber_honey":
+			_jar(n, Color(1.0, 0.65, 0.1), 0.4, 0.8)
+		"ember_pepper":
+			for p in [Vector3(-0.05, 0.03, 0), Vector3(0.05, 0.03, 0.03), Vector3(0, 0.03, -0.05)]:
+				_m(n, _cyl(0.025, 0.14, 0.005), p, Color(0.9, 0.2, 0.1), 0.5, Vector3(PI / 2, p.x * 10, 0))
+		"sieve_basic", "sieve_pro":
+			var pro := id == "sieve_pro"
+			_m(n, _box(Vector3(0.36, 0.02, 0.22)), Vector3(0, 0.2, 0), Color(0.55, 0.5, 0.45))
+			for sx in [-0.16, 0.16]:
+				for sz in [-0.09, 0.09]:
+					_m(n, _box(Vector3(0.02, 0.2, 0.02)), Vector3(sx, 0.1, sz), Color(0.25, 0.25, 0.27))
+			_m(n, _box(Vector3(0.28, 0.03, 0.16)), Vector3(0, 0.23, 0), Color(0.35, 0.35, 0.38))
+			_m(n, _box(Vector3(0.26, 0.005, 0.14)), Vector3(0, 0.25, 0), Color(0.75, 0.75, 0.7) if not pro else Color(0.6, 0.85, 1.0), 0.3 if pro else 0.0)
+			_m(n, _box(Vector3(0.1, 0.015, 0.08)), Vector3(0.05, 0.215, 0), Color(0.85, 0.72, 0.4))
+		"freezer_basic":
+			_m(n, _box(Vector3(0.34, 0.22, 0.2)), Vector3(0, 0.11, 0), Color(0.9, 0.92, 0.95))
+			_m(n, _box(Vector3(0.35, 0.02, 0.21)), Vector3(0, 0.225, 0), Color(0.75, 0.8, 0.85))
+			_m(n, _box(Vector3(0.08, 0.02, 0.005)), Vector3(0.1, 0.16, 0.101), Color(0.3, 0.7, 1.0), 2.0)
+		"press_basic":
+			_m(n, _box(Vector3(0.24, 0.04, 0.18)), Vector3(0, 0.02, 0), Color(0.25, 0.25, 0.28))
+			for sx in [-0.1, 0.1]:
+				_m(n, _box(Vector3(0.025, 0.36, 0.025)), Vector3(sx, 0.2, 0), Color(0.3, 0.3, 0.33))
+			_m(n, _box(Vector3(0.24, 0.03, 0.08)), Vector3(0, 0.38, 0), Color(0.3, 0.3, 0.33))
+			_m(n, _box(Vector3(0.16, 0.03, 0.12)), Vector3(0, 0.08, 0), Color(0.75, 0.75, 0.78))
+			_m(n, _box(Vector3(0.16, 0.03, 0.12)), Vector3(0, 0.2, 0), Color(0.75, 0.75, 0.78))
+			_m(n, _box(Vector3(0.22, 0.018, 0.018)), Vector3(0.08, 0.42, 0), Color(0.85, 0.2, 0.15), 0.0, Vector3(0, 0, 0.5))
 		_:
 			_m(n, _box(Vector3(0.26, 0.2, 0.2)), Vector3(0, 0.1, 0), Color(0.7, 0.52, 0.28))
 	return n

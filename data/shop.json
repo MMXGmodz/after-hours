@@ -53,6 +53,41 @@
         "item": "chip_case",
         "price": 2,
         "min_rank": 1
+      },
+      {
+        "item": "haze_herb",
+        "price": 5,
+        "min_rank": 2
+      },
+      {
+        "item": "frost_pack",
+        "price": 3,
+        "min_rank": 2
+      },
+      {
+        "item": "fresh_herb",
+        "price": 8,
+        "min_rank": 3
+      },
+      {
+        "item": "cartridge",
+        "price": 2,
+        "min_rank": 3
+      },
+      {
+        "item": "frost_mint",
+        "price": 5,
+        "min_rank": 2
+      },
+      {
+        "item": "amber_honey",
+        "price": 6,
+        "min_rank": 2
+      },
+      {
+        "item": "ember_pepper",
+        "price": 7,
+        "min_rank": 3
       }
     ],
     "equipment": [
@@ -72,6 +107,30 @@
         "price": 220,
         "slot": "desk",
         "min_rank": 1
+      },
+      {
+        "id": "sieve_basic",
+        "price": 260,
+        "slot": "sieve",
+        "min_rank": 2
+      },
+      {
+        "id": "press_basic",
+        "price": 220,
+        "slot": "press",
+        "min_rank": 2
+      },
+      {
+        "id": "freezer_basic",
+        "price": 340,
+        "slot": "freezer",
+        "min_rank": 2
+      },
+      {
+        "id": "sieve_pro",
+        "price": 520,
+        "slot": "sieve",
+        "min_rank": 3
       }
     ]
   },
@@ -113,6 +172,21 @@
         "item": "static_dust",
         "price": 5,
         "min_rank": 2
+      },
+      {
+        "item": "haze_herb",
+        "price": 4,
+        "min_rank": 2
+      },
+      {
+        "item": "frost_pack",
+        "price": 2,
+        "min_rank": 2
+      },
+      {
+        "item": "fresh_herb",
+        "price": 7,
+        "min_rank": 3
       }
     ]
   }

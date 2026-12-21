@@ -95,6 +95,31 @@
         "type": "customers_unlocked",
         "qty": 5
       }
+    },
+    {
+      "id": "m3_garage",
+      "text_key": "quest.m3_garage",
+      "goal": {
+        "type": "property",
+        "id": "garage"
+      }
+    },
+    {
+      "id": "m3_sieve",
+      "text_key": "quest.m3_sieve",
+      "goal": {
+        "type": "equipment",
+        "id": "sieve_basic"
+      }
+    },
+    {
+      "id": "m3_hash",
+      "text_key": "quest.m3_hash",
+      "goal": {
+        "type": "produced",
+        "item": "haze_block",
+        "qty": 4
+      }
     }
   ],
   "side": [

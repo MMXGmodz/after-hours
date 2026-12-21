@@ -78,11 +78,11 @@ func refresh() -> void:
 	for x in open:
 		var p := UIKit.panel(deals_box)
 		var v := UIKit.vbox(p, 4)
-		var what := Loc.t("family." + x.family)
+		var what := s.deal_product_name(x)
 		if x.req_effect != "":
 			what += " · " + Effects.display(Game.db, x.req_effect)
 		UIKit.label(v, "%s — %d× %s @ $%d = $%d" % [s.contact_name(x.customer), x.qty, what, x.price, x.total()], 18, UIKit.ACCENT, 880)
-		UIKit.label(v, Loc.t("phone.deal_detail", {"grade": Loc.t(DataDB.quality_grade(x.min_quality)), "q": x.min_quality,
+		UIKit.label(v, Loc.t("phone.deal_detail", {"grade": Game.db.grade_text(x.product if x.product != "" else x.family, x.min_quality), "q": x.min_quality,
 			"spot": Loc.t("spot." + x.spot), "from": s._fmt_time(x.window_start), "to": s._fmt_time(x.window_end),
 			"have": s.deliverable_units(x)}), 15, UIKit.TEXT, 860)
 		var row := UIKit.hbox(v)
@@ -194,7 +194,7 @@ func _show_contact() -> void:
 			var chip := UIKit.label(lr, Loc.t(String(fx.get("name_key", e))), 14, Color(String(fx.get("color", "#ffffff"))))
 			chip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 			chip.add_theme_constant_override("outline_size", 4)
-	UIKit.label(contact_detail, Loc.t("phone.contact_stats", {"trust": int(cs.trust * 100), "grade": Loc.t(DataDB.quality_grade(int(d["min_quality"]))),
+	UIKit.label(contact_detail, Loc.t("phone.contact_stats", {"trust": int(cs.trust * 100), "grade": Game.db.grade_text(String((d.get("families", ["lumen"]) as Array)[0]), int(d["min_quality"])),
 		"from": int(d["active_from"]), "to": int(d["active_to"]), "done": cs.deals_done, "missed": cs.deals_missed,
 		"branded": Loc.t("ui.yes") if bool(d.get("likes_branded", false)) else Loc.t("ui.no")}), 14, UIKit.DIM, w)
 

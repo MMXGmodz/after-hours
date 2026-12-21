@@ -51,5 +51,55 @@
     "kind": "storage",
     "name_key": "station.drop_locker",
     "slots": 10
+  },
+  "sieve_basic": {
+    "kind": "sieve",
+    "name_key": "station.sieve_basic",
+    "max_batches": 3,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "garage"
+  },
+  "sieve_pro": {
+    "kind": "sieve",
+    "name_key": "station.sieve_pro",
+    "max_batches": 5,
+    "speed": 1.6,
+    "quality_bonus": 10,
+    "input_slots": 6,
+    "output_slots": 6,
+    "tier": 2,
+    "upgrade_of": "sieve_basic",
+    "needs": "garage"
+  },
+  "freezer_basic": {
+    "kind": "freezer",
+    "name_key": "station.freezer_basic",
+    "max_batches": 3,
+    "speed": 1.0,
+    "quality_bonus": 5,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "garage"
+  },
+  "press_basic": {
+    "kind": "press",
+    "name_key": "station.press_basic",
+    "max_batches": 4,
+    "speed": 1.0,
+    "quality_bonus": 5,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "garage"
+  },
+  "garage_rack": {
+    "kind": "storage",
+    "name_key": "station.garage_rack",
+    "slots": 20
   }
 }

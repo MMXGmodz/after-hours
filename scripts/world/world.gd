@@ -23,6 +23,7 @@ var vat_glow: MeshInstance3D
 var desk_light: OmniLight3D
 var _fx_t := 0.0
 var nav: NavGraph
+var garage: Garage
 var passersby: Array = []
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
 var map_rects: Array = []
@@ -37,6 +38,9 @@ func _ready() -> void:
 	_build_city()
 	_build_room()
 	_build_shop()
+	garage = Garage.new()
+	add_child(garage)
+	garage.build(self)
 	_build_spots()
 	player = Player.new()
 	add_child(player)
@@ -143,6 +147,10 @@ func _build_city() -> void:
 	_bld(Vector3(20, 10, 10), Vector3(-31, 5, 16), Color(0.14, 0.12, 0.2))
 	_bld(Vector3(22, 7, 6), Vector3(4, 3.5, 15), Color(0.2, 0.2, 0.22))
 	_bld(Vector3(6, 12, 6), Vector3(18, 6, 15), Color(0.18, 0.2, 0.25))
+	# Dima's flat beside the mural block
+	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(13.6, 1.15, 11.95), Color(0.3, 0.6, 0.4), false, 0.6)
+	# Noor's door in the north-east block
+	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(32, 1.15, -7.95), Color(0.85, 0.85, 0.95), false, 0.6)
 	# crosswalks
 	for cx in [-44, -20, 8, 28]:
 		for i in 6:

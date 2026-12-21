@@ -327,5 +327,128 @@
       "lids": 0.25,
       "glasses": true
     }
+  },
+  "dima": {
+    "name": "Dima Rook",
+    "bio_key": "cust.dima.bio",
+    "min_quality": 35,
+    "price_anchor": 34,
+    "budget": 260,
+    "qty_min": 2,
+    "qty_max": 5,
+    "trust": 0.2,
+    "active_from": 16,
+    "active_to": 2,
+    "interval_hours": 4,
+    "spot": "pier",
+    "home": "dima_home",
+    "likes_branded": false,
+    "unlock": "equip_sieve",
+    "families": [
+      "haze"
+    ],
+    "wants": [
+      "haze_block",
+      "haze_sift",
+      "frost_sift",
+      "haze_premium",
+      "static_sift"
+    ],
+    "schedule": [
+      [
+        0,
+        "pier"
+      ],
+      [
+        3,
+        "dima_home"
+      ],
+      [
+        15,
+        "park"
+      ],
+      [
+        17,
+        "pier"
+      ]
+    ],
+    "likes_effects": [
+      "ember",
+      "steam"
+    ],
+    "effect_request_chance": 0.25,
+    "look": {
+      "skin": "#d9a77c",
+      "shirt": "#3d5a7a",
+      "pants": "#2b2b30",
+      "hair": "#5a3a22",
+      "hair_style": "cap",
+      "cap": "#c0392b",
+      "height": 1.84,
+      "lids": 0.25,
+      "beard": true
+    }
+  },
+  "noor": {
+    "name": "Noor Vale",
+    "bio_key": "cust.noor.bio",
+    "min_quality": 55,
+    "price_anchor": 44,
+    "budget": 380,
+    "qty_min": 2,
+    "qty_max": 4,
+    "trust": 0.15,
+    "active_from": 20,
+    "active_to": 4,
+    "interval_hours": 5,
+    "spot": "club_door",
+    "home": "noor_home",
+    "likes_branded": false,
+    "unlock": "referral:dima",
+    "families": [
+      "haze"
+    ],
+    "wants": [
+      "haze_wax",
+      "haze_oil",
+      "fresh_frost",
+      "haze_mousse",
+      "haze_premium",
+      "static_sift"
+    ],
+    "schedule": [
+      [
+        0,
+        "club_door"
+      ],
+      [
+        5,
+        "noor_home"
+      ],
+      [
+        18,
+        "mural_wall"
+      ],
+      [
+        21,
+        "club_door"
+      ]
+    ],
+    "likes_effects": [
+      "chill",
+      "glacier",
+      "nebula"
+    ],
+    "effect_request_chance": 0.35,
+    "look": {
+      "skin": "#8a5a3c",
+      "shirt": "#1a1a22",
+      "pants": "#3a2a4a",
+      "hair": "#e8e8f0",
+      "hair_style": "mohawk",
+      "height": 1.72,
+      "lids": 0.2,
+      "glasses": true
+    }
   }
 }

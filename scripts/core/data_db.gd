@@ -8,6 +8,7 @@ var stations: Dictionary = {}
 var shops: Dictionary = {}
 var customers: Dictionary = {}
 var quests: Dictionary = {}
+var properties: Dictionary = {}
 var ranks: Array = []
 var effects: Dictionary = {}
 var effect_reactions: Array = []
@@ -20,6 +21,7 @@ func load_all(base: String = "res://data") -> bool:
 	shops = _load(base + "/shop.json")
 	customers = _load(base + "/customers.json")
 	quests = _load(base + "/quests.json")
+	properties = _load(base + "/properties.json")
 	ranks = _load(base + "/ranks.json").get("ranks", [])
 	var fx := _load(base + "/effects.json")
 	effects = fx.get("effects", {})
@@ -87,3 +89,15 @@ static func quality_grade(q: int) -> String:
 	if q >= 40:
 		return "grade.clear"
 	return "grade.murky"
+
+## Hash & extracts use a star scale (1★–6★) instead of the glow grades.
+static func star_count(q: int) -> int:
+	return clampi(1 + (q - 5) / 15, 1, 6)
+
+func grade_text(item_or_family: String, q: int) -> String:
+	var fam := item_or_family
+	if items.has(item_or_family):
+		fam = String(items[item_or_family].get("family", ""))
+	if fam == "haze":
+		return "★".repeat(star_count(q))
+	return Loc.t(quality_grade(q))

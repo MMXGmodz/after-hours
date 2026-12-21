@@ -34,6 +34,41 @@
       "name_key": "fx.prism",
       "mult": 1.6,
       "color": "#ff5cd6"
+    },
+    "chill": {
+      "name_key": "fx.chill",
+      "mult": 1.1,
+      "color": "#8fe3ff"
+    },
+    "amber": {
+      "name_key": "fx.amber",
+      "mult": 1.12,
+      "color": "#ffb030"
+    },
+    "ember": {
+      "name_key": "fx.ember",
+      "mult": 1.12,
+      "color": "#ff5a3a"
+    },
+    "steam": {
+      "name_key": "fx.steam",
+      "mult": 1.4,
+      "color": "#d8e8f0"
+    },
+    "dusk": {
+      "name_key": "fx.dusk",
+      "mult": 1.45,
+      "color": "#c0508a"
+    },
+    "glacier": {
+      "name_key": "fx.glacier",
+      "mult": 1.4,
+      "color": "#5ab8ff"
+    },
+    "nebula": {
+      "name_key": "fx.nebula",
+      "mult": 1.75,
+      "color": "#9a6cff"
     }
   },
   "reactions": [
@@ -51,6 +86,26 @@
       "a": "aurora",
       "b": "crisp",
       "result": "prism"
+    },
+    {
+      "a": "ember",
+      "b": "chill",
+      "result": "steam"
+    },
+    {
+      "a": "amber",
+      "b": "violet",
+      "result": "dusk"
+    },
+    {
+      "a": "chill",
+      "b": "crisp",
+      "result": "glacier"
+    },
+    {
+      "a": "steam",
+      "b": "amber",
+      "result": "nebula"
     }
   ],
   "max_tags": 3

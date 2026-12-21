@@ -109,5 +109,131 @@
     "category": "product",
     "has_quality": true,
     "family": "pulse"
+  },
+  "haze_herb": {
+    "name_key": "item.haze_herb",
+    "max_stack": 30,
+    "base_value": 5,
+    "category": "ingredient"
+  },
+  "fresh_herb": {
+    "name_key": "item.fresh_herb",
+    "max_stack": 30,
+    "base_value": 7,
+    "category": "ingredient"
+  },
+  "frost_pack": {
+    "name_key": "item.frost_pack",
+    "max_stack": 20,
+    "base_value": 3,
+    "category": "packaging"
+  },
+  "cartridge": {
+    "name_key": "item.cartridge",
+    "max_stack": 40,
+    "base_value": 2,
+    "category": "packaging"
+  },
+  "haze_sift": {
+    "name_key": "item.haze_sift",
+    "max_stack": 20,
+    "base_value": 16,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 0.85
+  },
+  "haze_block": {
+    "name_key": "item.haze_block",
+    "max_stack": 20,
+    "base_value": 20,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.0
+  },
+  "haze_premium": {
+    "name_key": "item.haze_premium",
+    "max_stack": 20,
+    "base_value": 30,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.4
+  },
+  "frost_sift": {
+    "name_key": "item.frost_sift",
+    "max_stack": 20,
+    "base_value": 28,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.3
+  },
+  "static_sift": {
+    "name_key": "item.static_sift",
+    "max_stack": 20,
+    "base_value": 40,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.8
+  },
+  "fresh_frost": {
+    "name_key": "item.fresh_frost",
+    "max_stack": 20,
+    "base_value": 32,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.5
+  },
+  "haze_wax": {
+    "name_key": "item.haze_wax",
+    "max_stack": 20,
+    "base_value": 42,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.9
+  },
+  "haze_oil": {
+    "name_key": "item.haze_oil",
+    "max_stack": 20,
+    "base_value": 24,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.15
+  },
+  "frost_mint": {
+    "name_key": "item.frost_mint",
+    "max_stack": 30,
+    "base_value": 5,
+    "category": "additive",
+    "effect": "chill"
+  },
+  "amber_honey": {
+    "name_key": "item.amber_honey",
+    "max_stack": 30,
+    "base_value": 5,
+    "category": "additive",
+    "effect": "amber"
+  },
+  "ember_pepper": {
+    "name_key": "item.ember_pepper",
+    "max_stack": 30,
+    "base_value": 5,
+    "category": "additive",
+    "effect": "ember"
+  },
+  "haze_mousse": {
+    "name_key": "item.haze_mousse",
+    "max_stack": 20,
+    "base_value": 38,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.7
   }
 }
