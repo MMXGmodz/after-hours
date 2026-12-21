@@ -44,6 +44,13 @@ Stand: 2026-12-21 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
 | 12 | Speicherformat v3 mit Migration v2 → v3, Texte DE/EN vollständig | `test_save`, `test_i18n` | ✅ |
 | 13 | Dritte Produktfamilie (in der Roadmap als Beispiel „Haze“ genannt) | – | ❌ offen |
 
+## Optik-Pass (nach M2, eigener PR)
+- Stilisierte Cartoon-Figuren aus Grundkörpern (`scripts/world/character.gd`): großer ovaler Kopf, Augen mit Lidern, Haare/Kappen, Kleidung; jeder Kunde mit eigenem Look in `data/customers.json`, Passanten zufällig.
+- Zimmer und Shop: Holzdielen, Bretterwände, Fenster, Deckenbalken, Hängelampen mit Schatten, gefüllte Regale, Kisten, Poster, detaillierter Kessel mit Glut beim Laufen, violettes Licht am Lötplatz.
+- Straße: beleuchtete Fenster an den Fassaden. Umgebungsverdeckung (SSAO), dunklerer Grundton, leicht kräftigere Farben.
+- Nebenbei behoben: Station wählt automatisch das Rezept, das die eingelegten Zutaten herstellen können (vorher stand „Veredeln“ zuerst).
+- Geprüft: Screenshot-Tour (18 Bilder) unter Xvfb/OpenGL. Auf echter Grafikkarte/Windows **nicht getestet** – Leistung mit SSAO und Schatten dort offen.
+
 ## Letzter Testlauf
 - `tools/run_tests.sh`: 52/52 Unit-/Smoke-/Bot-Tests, E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.

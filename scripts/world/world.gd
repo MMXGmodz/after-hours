@@ -18,6 +18,10 @@ var markers: Dictionary = {}
 var vat_mesh: Node3D
 var shelf_mesh: Node3D
 var desk_node: Interactable
+var vat_light: OmniLight3D
+var vat_glow: MeshInstance3D
+var desk_light: OmniLight3D
+var _fx_t := 0.0
 var nav: NavGraph
 var passersby: Array = []
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
@@ -62,6 +66,7 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		s.update(delta)
 	_update_lighting()
+	_update_station_fx(delta)
 	_update_markers()
 
 # ------------------------------------------------------------------ environment
@@ -78,6 +83,12 @@ func _build_environment() -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.9
 	env.glow_bloom = 0.15
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 2.2
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.06
 	env.fog_enabled = true
 	env.fog_density = 0.008
 	we.environment = env
@@ -98,7 +109,7 @@ func _update_lighting() -> void:
 	sky_mat.sky_top_color = Color(0.02, 0.02, 0.07).lerp(Color(0.25, 0.45, 0.8), day)
 	sky_mat.sky_horizon_color = Color(0.12, 0.05, 0.18).lerp(Color(0.7, 0.75, 0.85), day)
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-	env.ambient_light_energy = 0.35 + day * 0.6
+	env.ambient_light_energy = 0.18 + day * 0.55
 	env.fog_light_color = sky_mat.sky_horizon_color
 	var night := Game.session.clock.hour() >= 19 or Game.session.clock.hour() < 7
 	for l in street_lights:
@@ -160,7 +171,26 @@ func _build_city() -> void:
 
 func _bld(size: Vector3, pos: Vector3, color: Color) -> void:
 	Geo.box(self, size, pos, color)
+	_facade_windows(size, pos)
 	map_rects.append([Rect2(pos.x - size.x / 2, pos.z - size.z / 2, size.x, size.z), color.lightened(0.15)])
+
+## Window grid on the street-facing side; some windows are lit warm, some cool.
+func _facade_windows(size: Vector3, pos: Vector3) -> void:
+	var face_z := pos.z - size.z / 2 - 0.03 if pos.z > 0 else pos.z + size.z / 2 + 0.03
+	var seed_v := int(absf(pos.x) * 13 + absf(pos.z) * 7)
+	var cols := int((size.x - 1.0) / 2.4)
+	var rows := int((size.y - 3.0) / 2.8)
+	for r in rows:
+		for c in cols:
+			var x := pos.x - (cols - 1) * 1.2 + c * 2.4
+			var y := 3.6 + r * 2.8
+			var h := (seed_v + r * 5 + c * 3) % 7
+			var col := Color(1.0, 0.75, 0.45) if h < 2 else (Color(0.5, 0.8, 1.0) if h == 2 else Color(0.08, 0.09, 0.12))
+			Geo.box(self, Vector3(1.1, 1.4, 0.04), Vector3(x, y, face_z), col, false, 1.4 if h <= 2 else 0.0)
+			Geo.box(self, Vector3(1.3, 0.08, 0.14), Vector3(x, y - 0.74, face_z), color_sill(), false)
+
+func color_sill() -> Color:
+	return Color(0.55, 0.53, 0.5)
 
 func _build_park() -> void:
 	var c := Vector3(-48.5, 0, 14)
@@ -175,14 +205,9 @@ func _build_park() -> void:
 
 # ------------------------------------------------------------------ player room
 func _build_room() -> void:
-	Geo.room(self, ROOM, 9.0, 7.0, 3.2, Color(0.32, 0.28, 0.34), Color(0.22, 0.18, 0.16), "south")
+	Geo.room(self, ROOM, 9.0, 7.0, 3.2, Decor.WOOD_DARK, Decor.FLOOR_B, "south")
+	_decorate_room()
 	Geo.label(self, Loc.t("world.laundry_sign"), ROOM + Vector3(0, 3.6, 3.62), 90, UIKit.ACCENT)
-	var lamp := OmniLight3D.new()
-	lamp.position = ROOM + Vector3(0, 2.8, 0)
-	lamp.light_color = Color(1.0, 0.85, 0.7)
-	lamp.light_energy = 1.4
-	lamp.omni_range = 8.0
-	add_child(lamp)
 	# Vat
 	var vat := _interactable(ROOM + Vector3(-3.0, 0, -2.4), Vector3(1.2, 1.2, 1.2), "prompt.use_station", {"name": ""})
 	vat.action_cb = func(_p: Node) -> void: ui.open_station(Game.session.stations["room_vat"])
@@ -207,7 +232,7 @@ func _build_room() -> void:
 	Geo.box(bed, Vector3(0.5, 0.15, 1.0), Vector3(-0.7, 0.57, 0), Color(0.85, 0.85, 0.9), false)
 	bed.action_cb = func(_p: Node) -> void: _sleep()
 	# Wall note for orientation
-	Geo.label(self, Loc.t("world.room_note"), ROOM + Vector3(0, 2.0, -3.38), 40, Color(1, 0.95, 0.8))
+	Geo.label(self, Loc.t("world.room_note"), ROOM + Vector3(0, 2.25, -3.33), 40, Color(1, 0.95, 0.8))
 	map_rects.append([Rect2(ROOM.x - 4.5, ROOM.z - 3.5, 9, 7), Color(0.55, 0.45, 0.65)])
 	# Soldering desk (only present once bought)
 	desk_node = _interactable(ROOM + Vector3(3.3, 0, 1.9), Vector3(1.6, 1.0, 0.9), "prompt.use_station", {"name": Loc.t("station.desk_basic")})
@@ -229,20 +254,90 @@ func _build_room() -> void:
 		var st: Dictionary = Game.session.storages["laundry_drop"]
 		ui.open_container(st["inv"], Loc.t("station.drop_locker"))
 
+func _decorate_room() -> void:
+	Decor.planks_floor(self, ROOM, 9.0, 7.0)
+	Decor.planks_walls(self, ROOM, 9.0, 7.0, 3.2)
+	for wz in [-0.6, 1.9]:
+		Decor.window(self, ROOM + Vector3(-4.36, 1.85, wz), true)
+	Decor.window(self, ROOM + Vector3(4.36, 1.85, 0.4), true)
+	Decor.hanging_lamp(self, ROOM + Vector3(-0.6, 2.55, -0.6), 3.2, Color(1.0, 0.72, 0.42), 2.4, 9.0, true)
+	Decor.rug(self, ROOM + Vector3(0.2, 0, 0.9), Vector2(2.6, 1.7), Color(0.45, 0.16, 0.14))
+	Decor.filled_shelf(self, ROOM + Vector3(2.2, 0, -3.1), 1.4, 1.9, 0.4, 0.0, 77)
+	Decor.crate(self, ROOM + Vector3(-1.6, 0, 2.95), Vector3(0.6, 0.5, 0.5))
+	Decor.crate(self, ROOM + Vector3(-1.6, 0.5, 2.95), Vector3(0.5, 0.35, 0.45), Color(0.7, 0.52, 0.28))
+	Geo.cylinder(self, 0.22, 0.6, ROOM + Vector3(1.6, 0.33, 3.0), Decor.METAL_DARK)
+	Decor.poster(self, ROOM + Vector3(-3.6, 2.15, -3.34), 0.0, Color(0.15, 0.55, 0.6), "LANTERN ROW")
+	Decor.poster(self, ROOM + Vector3(4.34, 1.75, -2.95), -PI / 2, Color(0.6, 0.2, 0.45), "THE HUM")
+	# bench clutter: glowing jars, a scale, a tray
+	for j in 3:
+		Decor.jar(self, ROOM + Vector3(0.45 + j * 0.18, 0.9, -3.05), Color(0.3, 1.0, 0.9), 1.2, 0.16)
+	Geo.box(self, Vector3(0.3, 0.06, 0.25), ROOM + Vector3(-0.8, 0.93, -2.8), Decor.METAL, false)
+	Geo.box(self, Vector3(0.2, 0.02, 0.14), ROOM + Vector3(-0.8, 0.97, -2.88), Color(0.4, 1.0, 0.6), false, 1.0)
+	# bedside lamp
+	Geo.box(self, Vector3(0.45, 0.5, 0.45), ROOM + Vector3(-3.95, 0.25, 0.6), Decor.WOOD_MID)
+	Geo.cylinder(self, 0.1, 0.22, ROOM + Vector3(-3.95, 0.62, 0.6), Color(1.0, 0.8, 0.55), 1.5)
+	var bl := OmniLight3D.new()
+	bl.position = ROOM + Vector3(-3.95, 0.9, 0.6)
+	bl.light_color = Color(1.0, 0.7, 0.4)
+	bl.light_energy = 0.8
+	bl.omni_range = 3.0
+	add_child(bl)
+	# accent lights: Lumen glow from the vat, violet desk lamp
+	vat_light = OmniLight3D.new()
+	vat_light.position = ROOM + Vector3(-3.0, 1.6, -2.4)
+	vat_light.light_color = Color(0.3, 1.0, 0.9)
+	vat_light.light_energy = 0.0
+	vat_light.omni_range = 4.5
+	add_child(vat_light)
+	desk_light = OmniLight3D.new()
+	desk_light.position = ROOM + Vector3(3.3, 1.4, 1.9)
+	desk_light.light_color = Color(0.7, 0.35, 1.0)
+	desk_light.light_energy = 0.6
+	desk_light.omni_range = 2.2
+	add_child(desk_light)
+
+func _update_station_fx(delta: float) -> void:
+	_fx_t += delta
+	var vat: Station = Game.session.stations.get("room_vat")
+	var busy := vat != null and vat.is_busy()
+	var target := 2.6 + sin(_fx_t * 3.0) * 0.5 if busy else 0.15
+	vat_light.light_energy = lerpf(vat_light.light_energy, target, 0.08)
+	if vat_glow != null:
+		vat_glow.visible = busy
+	desk_light.visible = Game.session.stations.has("room_desk")
+
 func _refresh_equipment() -> void:
 	UIKit.clear(vat_mesh)
 	var pro: bool = Game.session.equipment.get("vat", "") == "vat_pro"
 	var c := Color(0.75, 0.55, 1.0) if pro else Color(0.4, 0.6, 0.5)
-	Geo.cylinder(vat_mesh, 0.55 if pro else 0.45, 1.1 if pro else 0.9, Vector3(0, 0.55, 0), c.darkened(0.4))
-	Geo.cylinder(vat_mesh, 0.5 if pro else 0.4, 0.05, Vector3(0, 1.12 if pro else 0.92, 0), c, 1.5)
+	var r := 0.55 if pro else 0.45
+	var vh := 0.75 if pro else 0.6
+	var base := 0.45
+	# frame with four legs and a ring, burner glow under the pot
+	for a in 4:
+		var ang := a * PI / 2 + PI / 4
+		Geo.box(vat_mesh, Vector3(0.06, base, 0.06), Vector3(cos(ang) * (r + 0.12), base / 2, sin(ang) * (r + 0.12)), Decor.METAL_DARK, false)
+	Geo.cylinder(vat_mesh, r + 0.16, 0.06, Vector3(0, base, 0), Decor.METAL_DARK)
+	vat_glow = Geo.cylinder(vat_mesh, r + 0.025, 0.07, Vector3(0, base + 0.08, 0), Color(1.0, 0.45, 0.1), 5.0)
+	Geo.cylinder(vat_mesh, r, vh, Vector3(0, base + vh / 2 + 0.03, 0), Color(0.18, 0.18, 0.2))
+	Geo.cylinder(vat_mesh, r + 0.03, 0.05, Vector3(0, base + vh + 0.03, 0), Decor.METAL)
+	Geo.cylinder(vat_mesh, r - 0.04, 0.02, Vector3(0, base + vh - 0.02, 0), c, 2.0)
+	# side shelf with a tray, like a small work ledge
+	Geo.box(vat_mesh, Vector3(0.5, 0.04, 0.4), Vector3(r + 0.4, 0.8, 0), Decor.METAL, false)
+	Geo.box(vat_mesh, Vector3(0.04, 0.8, 0.04), Vector3(r + 0.6, 0.4, 0), Decor.METAL_DARK, false)
 	var vat_node := vat_mesh.get_parent() as Interactable
 	vat_node.prompt_args = {"name": Loc.t("station." + String(Game.session.equipment.get("vat", "vat_basic")))}
 	UIKit.clear(shelf_mesh)
 	var large: bool = Game.session.equipment.get("shelf", "") == "shelf_large"
 	var h := 2.0 if large else 1.4
-	Geo.box(shelf_mesh, Vector3(0.6, h, 1.8), Vector3(0, h / 2, 0), Color(0.35, 0.3, 0.25), false)
+	for sy in [-0.85, 0.85]:
+		for sx in [-0.25, 0.25]:
+			Geo.box(shelf_mesh, Vector3(0.04, h, 0.04), Vector3(sx, h / 2, sy), Decor.METAL_DARK, false)
 	for i in (4 if large else 3):
-		Geo.box(shelf_mesh, Vector3(0.62, 0.05, 1.82), Vector3(0, 0.3 + i * 0.5, 0), Color(0.5, 0.42, 0.3), false)
+		var y := 0.3 + i * 0.5
+		Geo.box(shelf_mesh, Vector3(0.6, 0.04, 1.8), Vector3(0, y, 0), Color(0.6, 0.45, 0.3), false)
+		for j in 3:
+			Decor.crate(shelf_mesh, Vector3(0, y + 0.02, -0.55 + j * 0.55), Vector3(0.4, 0.18 + 0.06 * ((i + j) % 2), 0.38), Color(0.72, 0.52, 0.28).darkened(0.08 * ((i * 3 + j) % 3)))
 	(shelf_mesh.get_parent() as Interactable).prompt_args = {"name": Loc.t("station." + String(Game.session.equipment.get("shelf", "shelf_small")))}
 	var has_desk: bool = Game.session.stations.has("room_desk")
 	desk_node.visible = has_desk
@@ -262,26 +357,24 @@ func _sleep() -> void:
 
 # ------------------------------------------------------------------ shop
 func _build_shop() -> void:
-	Geo.room(self, SHOP, 10.0, 8.0, 3.4, Color(0.3, 0.33, 0.3), Color(0.25, 0.25, 0.24), "south", 2.2)
+	Geo.room(self, SHOP, 10.0, 8.0, 3.4, Color(0.34, 0.36, 0.32), Color(0.5, 0.5, 0.47), "south", 2.2)
 	Geo.label(self, "KESSLER SUPPLY", SHOP + Vector3(0, 3.9, 4.12), 110, Color(0.5, 1.0, 0.5))
-	var lamp := OmniLight3D.new()
-	lamp.position = SHOP + Vector3(0, 3.0, 0)
-	lamp.light_energy = 1.6
-	lamp.omni_range = 9.0
-	add_child(lamp)
-	Geo.box(self, Vector3(5.0, 1.0, 0.8), SHOP + Vector3(0, 0.5, -1.5), Color(0.4, 0.3, 0.2))
+	for lx in [-2.5, 2.5]:
+		Decor.hanging_lamp(self, SHOP + Vector3(lx, 2.75, -0.5), 3.4, Color(1.0, 0.92, 0.75), 2.0, 8.0, lx < 0)
+	Geo.box(self, Vector3(5.0, 1.0, 0.8), SHOP + Vector3(0, 0.5, -1.5), Color(0.45, 0.32, 0.2))
+	Geo.box(self, Vector3(5.1, 0.06, 0.9), SHOP + Vector3(0, 1.03, -1.5), Color(0.36, 0.35, 0.33), false)
+	Geo.box(self, Vector3(0.45, 0.3, 0.35), SHOP + Vector3(1.6, 1.21, -1.5), Decor.METAL_DARK, false)
+	Geo.box(self, Vector3(0.3, 0.12, 0.02), SHOP + Vector3(1.6, 1.3, -1.32), Color(0.3, 1.0, 0.5), false, 1.5)
+	for j in 4:
+		Decor.jar(self, SHOP + Vector3(-1.8 + j * 0.2, 1.06, -1.45), [Color(0.5, 0.3, 0.6), Color(0.95, 0.95, 0.9), Color(0.9, 0.85, 0.3), Color(0.5, 0.45, 0.4)][j], 0.15)
 	for i in 3:
-		Geo.box(self, Vector3(1.6, 2.2, 0.6), SHOP + Vector3(-3 + i * 3, 1.1, -3.5), Color(0.3, 0.3, 0.35))
+		Decor.filled_shelf(self, SHOP + Vector3(-3 + i * 3, 0, -3.5), 1.8, 2.3, 0.5, 0.0, 300 + i)
+	Decor.filled_shelf(self, SHOP + Vector3(-4.6, 0, 1.2), 2.0, 2.0, 0.5, PI / 2, 310)
+	Decor.crate(self, SHOP + Vector3(4.0, 0, 2.6), Vector3(0.7, 0.6, 0.7), Color(0.62, 0.45, 0.25), true)
+	Decor.crate(self, SHOP + Vector3(4.0, 0.6, 2.6), Vector3(0.6, 0.45, 0.6), Color(0.7, 0.5, 0.28))
 	var keeper := _interactable(SHOP + Vector3(0, 0, -2.4), Vector3(0.8, 1.8, 0.6), "prompt.shop", {})
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.3
-	cap.height = 1.7
-	body.mesh = cap
-	body.position.y = 0.85
-	body.material_override = Geo.mat(Color(0.3, 0.5, 0.3))
-	keeper.add_child(body)
-	Geo.label(keeper, "Kessler", Vector3(0, 2.2, 0), 48, Color(0.8, 1, 0.8), true)
+	Character.build(keeper, {"skin": "#e8c090", "shirt": "#3a7a4a", "pants": "#2a2a2a", "hair": "#888888", "hair_style": "short", "height": 1.78, "lids": 0.3, "glasses": true, "vest": "#4a5a3a"}).rotation.y = PI
+	Geo.label(keeper, "Kessler", Vector3(0, 2.3, 0), 48, Color(0.8, 1, 0.8), true)
 	keeper.action_cb = func(_p: Node) -> void:
 		if not Game.session.shop_open():
 			Game.session.toast.emit(Loc.t("err.shop_closed"))

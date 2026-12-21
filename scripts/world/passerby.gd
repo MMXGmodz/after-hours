@@ -11,10 +11,13 @@ var pause := 0.0
 var active_from := 7
 var active_to := 23
 
-func build(seed_value: int, color: Color) -> void:
+var body: Node3D
+var _t := 0.0
+
+func build(seed_value: int, _color: Color) -> void:
 	rng.seed = seed_value
 	speed = rng.randf_range(1.1, 1.8)
-	Walker.body_mesh(self, color, rng.randf_range(1.55, 1.8))
+	body = Character.build(self, Character.random_look(rng))
 	global_position = nav.random_sidewalk_point(rng)
 	active_from = rng.randi_range(6, 10)
 	active_to = rng.randi_range(20, 26) % 24
@@ -28,8 +31,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if path.is_empty():
 		pause -= delta
+		_t += delta
+		Character.animate(body, false, _t)
 		if pause <= 0.0:
 			path = nav.path_between(global_position, nav.random_sidewalk_point(rng))
 			pause = rng.randf_range(0.5, 4.0)
 		return
 	path = Walker.follow(self, path, speed, delta)
+	_t += delta
+	Character.animate(body, not path.is_empty(), _t)

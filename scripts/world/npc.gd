@@ -12,12 +12,14 @@ var path: PackedVector3Array = PackedVector3Array()
 var speed: float = 2.4
 var name_label: Label3D
 var color: Color = Color(0.8, 0.6, 0.3)
+var body: Node3D
+var _t := 0.0
 
 func build() -> void:
 	setup_shape(Vector3(0.7, 1.8, 0.7))
 	(get_child(0) as CollisionShape3D).position.y = 0.9
-	Walker.body_mesh(self, color)
-	name_label = Geo.label(self, String(Game.db.customers[customer_id]["name"]), Vector3(0, 2.25, 0), 48, Color(0.9, 1, 1), true)
+	body = Character.build(self, Game.db.customers[customer_id].get("look", {"shirt": color}))
+	name_label = Geo.label(self, String(Game.db.customers[customer_id]["name"]), Vector3(0, 2.3, 0), 34, Color(0.9, 1, 1), true)
 	place = Game.session.customer_place(customer_id)
 	global_position = nav.place_pos(place) if nav.has_place(place) else home_pos
 
@@ -37,6 +39,8 @@ func _physics_process(delta: float) -> void:
 		place = want
 		path = nav.path_to_place(global_position, place)
 	path = Walker.follow(self, path, speed * maxf(1.0, Game.session.clock.minutes_per_second), delta)
+	_t += delta
+	Character.animate(body, not path.is_empty(), _t)
 	var at_home := path.is_empty() and global_position.distance_to(home_pos) < 0.6
 	visible = c.unlocked and not at_home
 	collision_layer = (1 | 2) if visible else 0
