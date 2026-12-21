@@ -41,6 +41,8 @@ var flags: Dictionary = {}
 var properties: Dictionary = {}  # property id -> {"since": day}
 ## Hired staff: id -> {"station": uid, "recipe": id, "storage": uid, "status": key, "next": minute}
 var staff: Dictionary = {}
+## Owned vehicles: id -> {} (rides) or {"pos": [x, z], "yaw": float} (car)
+var vehicles: Dictionary = {}
 var last_favor_day: int = -10
 
 func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
@@ -367,6 +369,42 @@ func _pay_wages() -> void:
 		if not wallet.spend_any(wage, "wages", wid, clock.day(), clock.minute_of_day()):
 			staff.erase(wid)
 			send_message("mara", "msg.mara.quit", {"name": String(db.workers[wid]["name"])})
+
+# ---------------------------------------------------------------- vehicles
+func buy_vehicle(vid: String) -> Dictionary:
+	var vd: Dictionary = db.vehicles.get(vid, {})
+	if vd.is_empty():
+		return _err("err.not_sold")
+	if vehicles.has(vid):
+		return _err("err.already_owned")
+	if rank < int(vd.get("min_rank", 0)):
+		return _err("err.rank_locked")
+	var cost := int(vd["price"])
+	if not wallet.spend_any(cost, "vehicles", vid, clock.day(), clock.minute_of_day()):
+		return _err("err.no_money")
+	var state := {}
+	if String(vd.get("kind", "")) == "car":
+		var park: Array = vd.get("park", [0, 0])
+		state = {"pos": [float(park[0]), float(park[1])], "yaw": 0.0}
+		storages["car_trunk"] = {"type": "car_trunk", "inv": Inventory.new(int(vd.get("trunk_slots", 12)), db)}
+	vehicles[vid] = state
+	toast.emit(Loc.t("toast.vehicle", {"name": Loc.t(String(vd["name_key"]))}))
+	equipment_changed.emit("vehicle")
+	_check_quests()
+	return {"ok": true, "cost": cost}
+
+## The fastest ride the player owns ("" if none).
+func best_ride() -> String:
+	var best := ""
+	for vid in vehicles:
+		var vd: Dictionary = db.vehicles[vid]
+		if String(vd.get("kind", "")) == "ride" and (best == "" or float(vd["speed"]) > float(db.vehicles[best]["speed"])):
+			best = vid
+	return best
+
+func park_car(x: float, z: float, yaw: float) -> void:
+	if vehicles.has("car"):
+		vehicles["car"] = {"pos": [x, z], "yaw": yaw}
 
 # ---------------------------------------------------------------- property
 ## Rent a property: deposit now, daily rent every morning with the room rent.
@@ -936,6 +974,8 @@ func _goal_met(g: Dictionary) -> bool:
 			return properties.has(String(g["id"]))
 		"staff":
 			return staff.size() >= int(g["qty"])
+		"vehicle_owned":
+			return vehicles.size() >= int(g["qty"])
 		"customers_unlocked":
 			var n := 0
 			for cid in customers:
@@ -1085,7 +1125,7 @@ func to_dict() -> Dictionary:
 		"messages": messages, "quests": quests, "discovered": discovered,
 		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
-		"last_favor_day": last_favor_day, "properties": properties, "staff": staff,
+		"last_favor_day": last_favor_day, "properties": properties, "staff": staff, "vehicles": vehicles,
 	}
 
 func load_dict(d: Dictionary) -> void:
@@ -1147,3 +1187,4 @@ func load_dict(d: Dictionary) -> void:
 	last_favor_day = int(d.get("last_favor_day", -10))
 	properties = Dictionary(d.get("properties", {}))
 	staff = Dictionary(d.get("staff", {}))
+	vehicles = Dictionary(d.get("vehicles", {}))

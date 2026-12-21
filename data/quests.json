@@ -183,6 +183,19 @@
         "cash": 150,
         "xp": 80
       }
+    },
+    {
+      "id": "side_wheels",
+      "text_key": "quest.side_wheels",
+      "min_rank": 0,
+      "goal": {
+        "type": "vehicle_owned",
+        "qty": 1
+      },
+      "reward": {
+        "cash": 30,
+        "xp": 20
+      }
     }
   ]
 }

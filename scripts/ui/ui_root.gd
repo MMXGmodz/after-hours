@@ -16,7 +16,7 @@ func build(p_player: Player, p_world: Node) -> void:
 		var icons := IconFactory.new()
 		icons.name = "IconFactory"
 		add_child(icons)
-		icons.warm_up(Game.db.items.keys() + Game.db.stations.keys())
+		icons.warm_up(Game.db.items.keys() + Game.db.stations.keys() + Game.db.vehicles.keys())
 	hud = HUD.new()
 	add_child(hud)
 	hud.build(player)
@@ -68,6 +68,11 @@ func open_bag() -> void:
 
 func open_bank() -> void:
 	var p := BankPanel.new()
+	open(p)
+	p.setup()
+
+func open_vehicles() -> void:
+	var p := VehiclePanel.new()
 	open(p)
 	p.setup()
 

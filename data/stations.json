@@ -134,5 +134,10 @@
     "tier": 2,
     "upgrade_of": "press_basic",
     "needs": "garage"
+  },
+  "car_trunk": {
+    "kind": "storage",
+    "name_key": "station.car_trunk",
+    "slots": 16
   }
 }

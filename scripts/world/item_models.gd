@@ -247,6 +247,35 @@ static func build(parent: Node3D, id: String) -> Node3D:
 					_m(n, _cyl(0.012, 0.15), Vector3(-0.14 + i * 0.07, 0.2, 0), Color(0.6, 0.6, 0.65), 0.0, Vector3(PI / 2, 0, 0))
 			for i in 3:
 				_vial_small(n, Vector3(-0.1 + i * 0.1, 0.2, 0))
+		# vehicles: length along Z (front = -Z), 0.4 units long; the world
+		# scales them up (skateboard x2, e-scooter x3, car x10)
+		"skateboard":
+			_m(n, _box(Vector3(0.11, 0.012, 0.4)), Vector3(0, 0.04, 0), Color(0.85, 0.35, 0.2))
+			_m(n, _box(Vector3(0.1, 0.004, 0.36)), Vector3(0, 0.048, 0), Color(0.12, 0.12, 0.12))
+			for z in [-0.14, 0.14]:
+				_m(n, _box(Vector3(0.08, 0.012, 0.02)), Vector3(0, 0.028, z), Color(0.7, 0.7, 0.72))
+				for x in [-0.045, 0.045]:
+					_m(n, _cyl(0.018, 0.02), Vector3(x, 0.018, z), Color(0.95, 0.9, 0.6), 0.0, Vector3(0, 0, PI / 2))
+		"escooter":
+			_m(n, _box(Vector3(0.07, 0.016, 0.3)), Vector3(0, 0.03, 0.02), Color(0.2, 0.22, 0.25))
+			_m(n, _box(Vector3(0.06, 0.004, 0.26)), Vector3(0, 0.04, 0.02), Color(0.1, 0.1, 0.1))
+			for z in [-0.15, 0.17]:
+				_m(n, _cyl(0.03, 0.02), Vector3(0, 0.03, z), Color(0.12, 0.12, 0.12), 0.0, Vector3(0, 0, PI / 2))
+			_m(n, _cyl(0.008, 0.34), Vector3(0, 0.2, -0.15), Color(0.6, 0.62, 0.66), 0.0, Vector3(-0.15, 0, 0))
+			_m(n, _box(Vector3(0.16, 0.012, 0.012)), Vector3(0, 0.37, -0.175), Color(0.15, 0.15, 0.15))
+			_m(n, _box(Vector3(0.03, 0.02, 0.01)), Vector3(0, 0.33, -0.18), Color(0.3, 0.8, 1.0), 2.0)
+		"car":
+			var body := Color(0.18, 0.32, 0.42)
+			_m(n, _box(Vector3(0.18, 0.06, 0.4)), Vector3(0, 0.05, 0), body)
+			_m(n, _box(Vector3(0.16, 0.05, 0.2)), Vector3(0, 0.105, 0.03), body.lightened(0.05))
+			_m(n, _box(Vector3(0.162, 0.035, 0.12)), Vector3(0, 0.11, 0.03), Color(0.1, 0.13, 0.16), 0.0, Vector3.ZERO, Vector3.ONE)
+			_m(n, _box(Vector3(0.15, 0.035, 0.01)), Vector3(0, 0.105, -0.072), Color(0.12, 0.16, 0.2), 0.0, Vector3(-0.5, 0, 0))
+			for x in [-0.09, 0.09]:
+				for z in [-0.13, 0.13]:
+					_m(n, _cyl(0.032, 0.03), Vector3(x, 0.032, z), Color(0.08, 0.08, 0.08), 0.0, Vector3(0, 0, PI / 2))
+			for x in [-0.06, 0.06]:
+				_m(n, _box(Vector3(0.035, 0.014, 0.004)), Vector3(x, 0.06, -0.201), Color(1.0, 0.95, 0.8), 2.5)
+				_m(n, _box(Vector3(0.035, 0.014, 0.004)), Vector3(x, 0.065, 0.201), Color(1.0, 0.15, 0.1), 2.0)
 		_:
 			_m(n, _box(Vector3(0.26, 0.2, 0.2)), Vector3(0, 0.1, 0), Color(0.7, 0.52, 0.28))
 	return n

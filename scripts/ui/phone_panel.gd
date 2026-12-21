@@ -252,9 +252,9 @@ func _refresh_staff() -> void:
 		st_pick.item_selected.connect(func(_i: int) -> void: apply.call())
 		rc_pick.item_selected.connect(func(_i: int) -> void: apply.call())
 		so_pick.item_selected.connect(func(_i: int) -> void: apply.call())
-		UIKit.button(row, Loc.t("phone.staff_fire"), func() -> void:
+		UIKit.button(v, Loc.t("phone.staff_fire"), func() -> void:
 			_res(s.fire(id))
-			refresh(), 120)
+			refresh(), 140).size_flags_horizontal = Control.SIZE_SHRINK_END
 	UIKit.label(staff_box, Loc.t("phone.staff_candidates"), 18, UIKit.ACCENT2)
 	for wid in Game.db.workers:
 		if s.staff.has(wid):
@@ -267,7 +267,7 @@ func _refresh_staff() -> void:
 		face.draw.connect(func() -> void: _draw_face(face, wd.get("look", {})))
 		var v := UIKit.vbox(row, 2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIKit.label(v, String(wd["name"]) + " — " + Loc.t(String(wd["bio_key"])), 16, UIKit.TEXT, 650)
+		UIKit.label(v, String(wd["name"]) + " — " + Loc.t(String(wd["bio_key"])), 16, UIKit.TEXT, 560)
 		UIKit.label(v, Loc.t("phone.staff_line", {"wage": int(wd["wage"]), "q": int(wd["quality_bonus"]), "i": int(wd["interval"])}), 14, UIKit.DIM)
 		var id := String(wid)
 		if s.rank < int(wd.get("min_rank", 0)):
@@ -280,7 +280,8 @@ func _refresh_staff() -> void:
 func _pick(parent: Node, caption: String, options: Array, current: String) -> OptionButton:
 	UIKit.label(parent, caption, 14, UIKit.DIM)
 	var ob := OptionButton.new()
-	ob.custom_minimum_size = Vector2(170, 0)
+	ob.custom_minimum_size = Vector2(160, 0)
+	ob.clip_text = true
 	ob.add_theme_font_size_override("font_size", 14)
 	for i in options.size():
 		ob.add_item(String(options[i][1]))

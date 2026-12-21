@@ -32,7 +32,7 @@ static func make(parent: Node, id: String, px: float = 64.0, variant: String = "
 	return ic
 
 static func category_of(id: String) -> String:
-	if Game.db.stations.has(id):
+	if Game.db.stations.has(id) or Game.db.vehicles.has(id):
 		return "equipment"
 	return String(Game.db.item(id).get("category", "ingredient"))
 
@@ -56,7 +56,11 @@ func _ready() -> void:
 	_apply(IconFactory.get_icon(item_id))
 
 func _initials() -> String:
-	var n := Game.db.item_name(item_id) if not Game.db.stations.has(item_id) else Loc.t(String(Game.db.stations[item_id]["name_key"]))
+	var n := Game.db.item_name(item_id)
+	if Game.db.stations.has(item_id):
+		n = Loc.t(String(Game.db.stations[item_id]["name_key"]))
+	elif Game.db.vehicles.has(item_id):
+		n = Loc.t(String(Game.db.vehicles[item_id]["name_key"]))
 	var parts := n.split(" ", false)
 	var s := ""
 	for p in parts:
