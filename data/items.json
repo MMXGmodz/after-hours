@@ -28,7 +28,8 @@
     "max_stack": 20,
     "base_value": 7,
     "category": "intermediate",
-    "has_quality": true
+    "has_quality": true,
+    "family": "lumen"
   },
   "lumen_vial": {
     "name_key": "item.lumen_vial",
@@ -98,7 +99,8 @@
     "max_stack": 20,
     "base_value": 10,
     "category": "intermediate",
-    "has_quality": true
+    "has_quality": true,
+    "family": "pulse"
   },
   "pulse_chip": {
     "name_key": "item.pulse_chip",

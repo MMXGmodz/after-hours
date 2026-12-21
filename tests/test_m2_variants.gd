@@ -61,7 +61,7 @@ func test_discovery_recorded_once() -> void:
 	s.station_start("room_vat", "infuse_lumen")
 	s.advance_minutes(30)
 	s.collect_output("room_vat")
-	t.eq(s.variants_discovered_count(), 0, "intermediates are not discoveries")
+	t.eq(s.discovered.get("lumen", []), ["flicker"], "infusing already records the blend")
 	var bench: Station = s.stations["room_bench"]
 	for i in s.player_inv.size():
 		if s.player_inv.get_slot(i) != null:
@@ -70,5 +70,5 @@ func test_discovery_recorded_once() -> void:
 	s.station_start("room_bench", "bottle_lumen")
 	s.advance_minutes(10)
 	s.collect_output("room_bench")
-	t.eq(s.discovered.get("lumen", []), ["flicker"], "flicker lumen discovered")
+	t.eq(s.discovered.get("lumen", []), ["flicker"], "bottling the same blend adds nothing")
 	t.eq(s.variants_discovered_count(), 1, "count 1")

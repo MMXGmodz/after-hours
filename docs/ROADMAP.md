@@ -9,13 +9,13 @@ Godot 4.8 Projekt, Testszene (Block „Lantern Row“), First-Person-Bewegung, I
 Ein Block, ein Zimmer, ein Shop, eine Produktfamilie (Lumen), zwei Stationen (Mischkessel, Abfüllbank), drei Kunden, Lieferaufträge mit Zeitfenster.
 Start → Einkauf → Herstellung (Minispiel, Qualität) → Verpackung (Phiole, Etikett) → Verkauf (Angebot/Gegenangebot/Übergabe) → Gewinn → Upgrade → Speichern → Neu laden.
 
-## M2 – Tiefe des Kernloops
-- NPC-Tagesabläufe mit Wegpunkten statt Luftlinie; Navigationsmesh.
+## M2 – Tiefe des Kernloops (12/13, dritte Produktfamilie offen)
+- NPC-Tagesabläufe mit Wegpunkten statt Luftlinie (Wegpunkt-Graph statt Navmesh).
 - Handy: Karte mit Markern, Rezeptbuch, Shop-App (Bestellung mit Lieferung).
 - Zweite und dritte Produktfamilie (z. B. „Pulse“-Chips mit Lötstation, „Haze“-Kerzen mit Gießform) mit eigenen Stationen und Wartezeiten.
 - Mischen mit Additiven → entdeckbare Varianten mit Effekt-Tags; Kunden mit Effekt-Vorlieben.
 - Lieferant mit Vorbestellung + Dead-Drop-Abholpunkt.
-- Akquise: Empfehlungen ab Vertrauen, Ruf pro Viertel, Reklamationen mit Teilrückerstattung.
+- Akquise: Empfehlungen ab Vertrauen, Reklamationen mit Teilrückerstattung. (Ruf pro Viertel → M3, braucht ein zweites Viertel.)
 - Balancing-Tabellen + automatisierter Wirtschafts-Simulator (Bot spielt 10 Tage, Kennzahlen).
 
 ## M3 – Expansion & Automatisierung
@@ -23,7 +23,7 @@ Start → Einkauf → Herstellung (Minispiel, Qualität) → Verpackung (Phiole,
 - Mitarbeiter: Produktion, Transport, Reinigung; Löhne, Schichten, Stationszuweisung, Ein-/Ausgabelager, Routen, Prioritäten, Fehleranzeigen.
 - Provisionshändler mit eigenem Bestand und Kundenzuordnung.
 - Bankkonto, Tarnbetriebe (abstrakt), Buchhaltung mit Gewinnübersicht.
-- Zweites Viertel, Skateboard, erstes Fahrzeug.
+- Zweites Viertel mit Ruf pro Viertel, Skateboard, erstes Fahrzeug.
 
 ## M4 – Gegenspieler & Polish
 - „Curfew Wardens“: Hitze-Stufen, Kontrollen, Verfolgungen, Konsequenzen (Beschlagnahme, Geldstrafe – kein Save-Verlust).

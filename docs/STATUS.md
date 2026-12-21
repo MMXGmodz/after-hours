@@ -1,6 +1,6 @@
 # Status
 
-Stand: 2026-12-20 · Engine: Godot 4.8 stable · Build: `0.1.0-m1`
+Stand: 2026-12-21 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
 
 ## M0 – Projektstart: 6/6 geprüft
 | # | Abnahmekriterium | Nachweis | Ergebnis |
@@ -10,7 +10,7 @@ Stand: 2026-12-20 · Engine: Godot 4.8 stable · Build: `0.1.0-m1`
 | 3 | Interaktion per Raycast + Prompt | E2E (NPC-Übergabe), Screenshots | ✅ |
 | 4 | Eingaben Tastatur + Controller zur Laufzeit registriert | Code + E2E (Tastatur-Aktion) | ✅ (Controller nicht an Hardware getestet) |
 | 5 | Debug-Overlay + Logger | F3, Screenshot-Tour | ✅ |
-| 6 | Datenformate JSON + Testrunner | 29 Tests | ✅ |
+| 6 | Datenformate JSON + Testrunner | Testrunner (aktuell 52 Tests) | ✅ |
 
 ## M1 – Kernloop-Demo: 10/11 geprüft
 | # | Abnahmekriterium | Nachweis | Ergebnis |
@@ -27,15 +27,36 @@ Stand: 2026-12-20 · Engine: Godot 4.8 stable · Build: `0.1.0-m1`
 | 10 | Texte DE/EN vollständig | `test_i18n` | ✅ |
 | 11 | Windows-Build startet auf Windows | Export erzeugt `AfterHours.exe`; exportiertes Paket läuft E2E unter Linux | ⚠️ **auf Windows nicht getestet** |
 
+## M2 – Tiefe des Kernloops: 12/13 geprüft
+| # | Abnahmekriterium | Nachweis | Ergebnis |
+|---|---|---|---|
+| 1 | NPC-Tagesabläufe: Kunden folgen Stundenplan über Gehweg-Wegpunkte und Zebrastreifen | `test_nav` (alle Orte erreichbar, Straße nur am Zebrastreifen), E2E: Juno läuft um 9 Uhr zu Kessler | ✅ |
+| 2 | Passanten beleben die Straße (tageszeitabhängig) | Screenshot-Tour, Weltlauf | ✅ (nur Optik, keine Logik) |
+| 3 | Handy-Karte mit Spieler, Treffpunkten und Kontakten | E2E baut alle 8 Handy-Tabs, Screenshot `11_phone_map` | ✅ |
+| 4 | Rezeptbuch: Zusätze, entdeckte Mischungen mit Wertfaktor | `test_m2_variants`, Screenshot `12_phone_recipes` | ✅ |
+| 5 | Zweite Produktfamilie „Pulse“ mit eigener Station (Lötplatz) und Kette Löten → Tunen → Gehäuse | `test_m2_trade`, Balancing-Bot, E2E (Lötplatz erscheint im Zimmer) | ✅ |
+| 6 | Zusätze → Effekt-Tags, Reaktionen (z. B. Flackern + Violett → Aurora), max. 3 Tags, Entdeckung gespeichert | `test_m2_variants`, `test_save` | ✅ |
+| 7 | Kundenpräferenzen: Familie, Lieblingseffekte, Effekt-Wünsche mit Aufpreis | `test_m2_trade` | ✅ |
+| 8 | Lieferant „Vex“: Vorkasse, Mindestbestellwert, Lieferung ins Abholfach am Waschsalon, wartet bei vollem Fach ohne Verlust | `test_m2_trade`, E2E über die Lieferanten-App | ✅ |
+| 9 | Reklamation mit Teilrückerstattung oder Ignorieren; Empfehlungen schalten neue Kunden frei | `test_m2_trade` | ✅ |
+| 10 | Haupt- und Nebenaufträge aus JSON mit Belohnungen | `test_m2_trade`, `test_smoke_loop` | ✅ |
+| 11 | Balancing: Bot spielt 10 Tage, Profit, Rang ≥ 2, Pulse verkauft, Tagesgewinn in festem Band | `test_economy_bot` | ✅ |
+| 12 | Speicherformat v3 mit Migration v2 → v3, Texte DE/EN vollständig | `test_save`, `test_i18n` | ✅ |
+| 13 | Dritte Produktfamilie (in der Roadmap als Beispiel „Haze“ genannt) | – | ❌ offen |
+
 ## Letzter Testlauf
-- `tools/run_tests.sh`: 29/29 Unit-/Smoke-Tests, E2E OK, Weltlauf OK.
-- Visuelle Prüfung: Screenshot-Tour (Zimmer, Straße Tag/Nacht, Shop, Station, Minispiel, Handy, Pause) unter Xvfb/OpenGL gerendert.
+- `tools/run_tests.sh`: 52/52 Unit-/Smoke-/Bot-Tests, E2E OK (M1- und M2-Teil), Weltlauf OK.
+- Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.
+- Bot-Kennzahlen (Seed 4711, 10 Tage): Endkasse 3837 $, Rang 3, 65 Deals, Tagesgewinn ab Tag 5 ca. 190–590 $.
 
 ## Bekannte Lücken / offen
 - Controller und Audio auf echter Hardware nicht getestet (Container ohne Gamepad/Soundkarte).
-- NPCs gehen in Luftlinie (kein Navmesh); Handy hat noch keine Karte – Ziel steht im HUD + Lichtsäule am Treffpunkt.
+- NPCs nutzen einen Wegpunkt-Graphen (Gehwege + Zebrastreifen), kein Navmesh; sie weichen dem Spieler nicht aktiv aus.
+- „Ruf pro Viertel“ ist nach M3 verschoben, weil es erst ein Viertel gibt.
+- Der Bot findet in 10 Tagen nur 2 Mischungen; die Hauptaufgabe „3 Mischungen entdecken“ braucht gezieltes Ausprobieren.
 - Keine Musik (nur prozedurale Effekte). Grafik ist bewusst prozedurale Low-Poly-Platzhaltergeometrie.
 - Bank, Mitarbeiter, Immobilienkauf, Polizei, Rivalen, Fahrzeuge: noch nicht begonnen (M2–M4).
 
 ## Nächster Schritt
-M2 beginnen: NPC-Wegpunkte + Handy-Karte, dann zweite Produktfamilie mit Mischen/Varianten und Rezeptbuch.
+M2 abschließen mit einer dritten Produktfamilie, dann M3 (Immobilien, Mitarbeiter, Händler, zweites Viertel).
+Offen aus M1: Windows-Build auf echter Hardware starten.

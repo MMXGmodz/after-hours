@@ -107,6 +107,8 @@ static func stack_text(st: ItemStack) -> String:
 	var s := "%s ×%d" % [Game.db.item_name(st.id), st.qty]
 	if bool(Game.db.item(st.id).get("has_quality", false)):
 		s += "\n%s %d" % [Loc.t(DataDB.quality_grade(st.quality)), st.quality]
+	if st.variant != "":
+		s += "\n" + Effects.display(Game.db, st.variant)
 	return s
 
 static func focus_first(node: Node) -> void:

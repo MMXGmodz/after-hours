@@ -45,6 +45,8 @@ func max_stack(id: String) -> int:
 	return int(item(id).get("max_stack", 20))
 
 func item_name(id: String) -> String:
+	if id == "@additive":
+		return Loc.t("item.any_additive")
 	var key := String(item(id).get("name_key", id))
 	return Loc.t(key)
 
