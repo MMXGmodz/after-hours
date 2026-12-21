@@ -201,6 +201,8 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 	match slot:
 		"vat":
 			stations["room_vat"].upgrade_to(equip_id)
+		"bag":
+			player_inv.resize(9 + int(db.stations[equip_id].get("slots", 0)))
 		"shelf":
 			storages["room_shelf"]["type"] = equip_id
 			(storages["room_shelf"]["inv"] as Inventory).resize(int(db.stations[equip_id].get("slots", 8)))

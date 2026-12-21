@@ -234,7 +234,7 @@ T = {
 "menu.subtitle": ("Port Vesper schläft nicht. Es darf nur nicht leuchten.", "Port Vesper never sleeps. It just isn't allowed to glow."),
 "menu.continue": ("Weiterspielen", "Continue"), "menu.delete": ("Löschen", "Delete"),
 "menu.new_profile": ("Neues Profil", "New profile"), "menu.new_game": ("Neues Spiel", "New game"),
-"menu.controls": ("WASD bewegen · Maus umsehen · E interagieren · Tab Handy · Esc Pause · 1–9 Hotbar · Shift Sprint · F5/F9 Schnellspeichern/-laden · F3 Debug\nController: Sticks · X interagieren · A springen · Back Handy · Start Pause · LB/RB Hotbar", "WASD move · mouse look · E interact · Tab phone · Esc pause · 1–9 hotbar · Shift sprint · F5/F9 quick save/load · F3 debug\nController: sticks · X interact · A jump · Back phone · Start pause · LB/RB hotbar"),
+"menu.controls": ("WASD bewegen · Maus umsehen · E interagieren · Tab Handy · I Tasche · F Fahrzeug · Esc Pause · 1–9 Hotbar · Shift Sprint · F5/F9 Schnellspeichern/-laden · F3 Debug\nController: Sticks · X interagieren · A springen · Back Handy · Y Tasche · B Fahrzeug · Start Pause · LB/RB Hotbar", "WASD move · mouse look · E interact · Tab phone · I bag · F vehicle · Esc pause · 1–9 hotbar · Shift sprint · F5/F9 quick save/load · F3 debug\nController: sticks · X interact · A jump · Back phone · Y bag · B vehicle · Start pause · LB/RB hotbar"),
 # --- UI pass
 "err.cart_empty": ("Warenkorb ist leer.", "Cart is empty."),
 "cat.all": ("Alles", "All"), "cat.ingredient": ("Zutaten", "Ingredients"), "cat.additive": ("Zusätze", "Additives"),
@@ -314,6 +314,15 @@ T = {
 "msg.mara.quit": ("{name} hat gekündigt – der Lohn kam nicht.", "{name} quit – the wages didn't come."),
 "err.station_taken": ("An dieser Station arbeitet schon jemand.", "Someone already works that station."),
 "storage.room_shelf": ("Regal im Zimmer", "Room shelf"), "storage.garage_rack": ("Hallenregal", "Workshop rack"), "storage.laundry_drop": ("Abholfach", "Drop locker"),
+# --- bag + upgrades
+"station.bag_small": ("Umhängetasche", "Shoulder bag"), "station.bag_small.desc": ("+6 Plätze im Inventar (Taste I).", "+6 inventory slots (key I)."),
+"station.bag_large": ("Großer Rucksack", "Big backpack"), "station.bag_large.desc": ("+12 Plätze im Inventar (Taste I).", "+12 inventory slots (key I)."),
+"station.bench_pro": ("Abfüllstraße", "Filling line"), "station.bench_pro.desc": ("16 Chargen, doppelt so schnell.", "16 batches, twice as fast."),
+"station.press_pro": ("Hydraulikpresse", "Hydraulic press"), "station.press_pro.desc": ("6 Chargen, schneller, +12 Qualität. Steht in der Werkhalle.", "6 batches, faster, +12 quality. Goes in the workshop."),
+"station.bench_basic.desc": ("8 Chargen, normale Geschwindigkeit.", "8 batches, normal speed."),
+"bag.title": ("Inventar & Tasche", "Inventory & bag"),
+"bag.help": ("Obere Reihe = Hotbar. Klick auf ein Feld tauscht es mit dem gewählten Hotbar-Platz ({slot}). Mehr Platz gibt es bei Kessler (Taschen).", "Top row = hotbar. Click a slot to swap it with the selected hotbar slot ({slot}). More space: bags at Kessler."),
+"action.inventory": ("Inventar", "Inventory"), "action.vehicle": ("Fahrzeug auf/ab", "Vehicle on/off"),
 # --- bank
 "bank.title": ("Geldautomat · Vesper Savings", "Cash machine · Vesper Savings"),
 "bank.balances": ("Bargeld {cash} $   ·   Konto {bank} $", "Cash ${cash}   ·   Account ${bank}"),

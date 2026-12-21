@@ -61,6 +61,11 @@ func open_shop(shop_id: String) -> void:
 	open(p)
 	p.setup(shop_id)
 
+func open_bag() -> void:
+	var p := BagPanel.new()
+	open(p)
+	p.setup(player)
+
 func open_bank() -> void:
 	var p := BankPanel.new()
 	open(p)
@@ -101,6 +106,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("phone"):
 		get_viewport().set_input_as_handled()
 		open_phone()
+	elif event.is_action_pressed("inventory"):
+		get_viewport().set_input_as_handled()
+		open_bag()
 	elif event.is_action_pressed("quick_save"):
 		Game.save_game()
 		Game.session.toast.emit(Loc.t("toast.saved"))

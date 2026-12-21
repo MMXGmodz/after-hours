@@ -125,6 +125,15 @@ func remove(item_id: String, qty: int, min_quality: int = -1, prefer_high: bool 
 	changed.emit()
 	return removed
 
+## Swaps two slots (moving items inside the bag / hotbar).
+func swap(i: int, j: int) -> void:
+	if i == j or i < 0 or j < 0 or i >= slots.size() or j >= slots.size():
+		return
+	var a = slots[i]
+	slots[i] = slots[j]
+	slots[j] = a
+	changed.emit()
+
 ## Takes up to qty from a slot. Returns the taken stack (or null).
 func take_from_slot(i: int, qty: int = -1) -> ItemStack:
 	var s := get_slot(i)

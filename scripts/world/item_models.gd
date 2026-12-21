@@ -62,6 +62,9 @@ static func _bag(n: Node3D, color: Color, print_color: Color) -> void:
 	_m(n, _box(Vector3(0.2, 0.04, 0.1)), Vector3(0, 0.32, 0), color.darkened(0.2))
 	_m(n, _box(Vector3(0.18, 0.12, 0.01)), Vector3(0, 0.17, 0.065), print_color, 0.3)
 
+static func _vial_small(n: Node3D, p: Vector3) -> void:
+	_m(n, _cyl(0.02, 0.08), p + Vector3(0, 0.04, 0), Color(0.25, 0.95, 0.85), 1.0)
+
 ## Builds the model for an item or station id. Unknown ids get a crate.
 static func build(parent: Node3D, id: String) -> Node3D:
 	var n := Node3D.new()
@@ -217,7 +220,7 @@ static func build(parent: Node3D, id: String) -> Node3D:
 			_m(n, _box(Vector3(0.34, 0.22, 0.2)), Vector3(0, 0.11, 0), Color(0.9, 0.92, 0.95))
 			_m(n, _box(Vector3(0.35, 0.02, 0.21)), Vector3(0, 0.225, 0), Color(0.75, 0.8, 0.85))
 			_m(n, _box(Vector3(0.08, 0.02, 0.005)), Vector3(0.1, 0.16, 0.101), Color(0.3, 0.7, 1.0), 2.0)
-		"press_basic":
+		"press_basic", "press_pro":
 			_m(n, _box(Vector3(0.24, 0.04, 0.18)), Vector3(0, 0.02, 0), Color(0.25, 0.25, 0.28))
 			for sx in [-0.1, 0.1]:
 				_m(n, _box(Vector3(0.025, 0.36, 0.025)), Vector3(sx, 0.2, 0), Color(0.3, 0.3, 0.33))
@@ -225,6 +228,25 @@ static func build(parent: Node3D, id: String) -> Node3D:
 			_m(n, _box(Vector3(0.16, 0.03, 0.12)), Vector3(0, 0.08, 0), Color(0.75, 0.75, 0.78))
 			_m(n, _box(Vector3(0.16, 0.03, 0.12)), Vector3(0, 0.2, 0), Color(0.75, 0.75, 0.78))
 			_m(n, _box(Vector3(0.22, 0.018, 0.018)), Vector3(0.08, 0.42, 0), Color(0.85, 0.2, 0.15), 0.0, Vector3(0, 0, 0.5))
+			if id == "press_pro":
+				_m(n, _cyl(0.04, 0.14), Vector3(0, 0.3, 0), Color(0.9, 0.75, 0.2), 0.3)
+		"bag_small", "bag_large":
+			var big := id == "bag_large"
+			var c := Color(0.25, 0.4, 0.55) if big else Color(0.55, 0.4, 0.25)
+			_m(n, _box(Vector3(0.24, 0.3 if big else 0.2, 0.12)), Vector3(0, 0.15 if big else 0.1, 0), c)
+			_m(n, _box(Vector3(0.18, 0.1, 0.04)), Vector3(0, 0.08, 0.07), c.darkened(0.2))
+			_m(n, _box(Vector3(0.24, 0.04, 0.13)), Vector3(0, 0.3 if big else 0.2, 0), c.lightened(0.15))
+			for sx in [-0.08, 0.08]:
+				_m(n, _box(Vector3(0.03, 0.26 if big else 0.18, 0.02)), Vector3(sx, 0.14 if big else 0.1, -0.07), Color(0.15, 0.15, 0.15))
+		"bench_basic", "bench_pro":
+			_m(n, _box(Vector3(0.38, 0.02, 0.16)), Vector3(0, 0.18, 0), Color(0.45, 0.33, 0.22) if id == "bench_basic" else Color(0.3, 0.32, 0.36))
+			for sx in [-0.17, 0.17]:
+				_m(n, _box(Vector3(0.02, 0.18, 0.14)), Vector3(sx, 0.09, 0), Color(0.25, 0.25, 0.27))
+			if id == "bench_pro":
+				for i in 5:
+					_m(n, _cyl(0.012, 0.15), Vector3(-0.14 + i * 0.07, 0.2, 0), Color(0.6, 0.6, 0.65), 0.0, Vector3(PI / 2, 0, 0))
+			for i in 3:
+				_vial_small(n, Vector3(-0.1 + i * 0.1, 0.2, 0))
 		_:
 			_m(n, _box(Vector3(0.26, 0.2, 0.2)), Vector3(0, 0.1, 0), Color(0.7, 0.52, 0.28))
 	return n

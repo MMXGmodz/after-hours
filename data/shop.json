@@ -131,6 +131,29 @@
         "price": 520,
         "slot": "sieve",
         "min_rank": 3
+      },
+      {
+        "id": "bag_small",
+        "price": 120,
+        "slot": "bag"
+      },
+      {
+        "id": "bag_large",
+        "price": 300,
+        "slot": "bag",
+        "min_rank": 2
+      },
+      {
+        "id": "bench_pro",
+        "price": 260,
+        "slot": "bench",
+        "min_rank": 2
+      },
+      {
+        "id": "press_pro",
+        "price": 380,
+        "slot": "press",
+        "min_rank": 3
       }
     ]
   },
