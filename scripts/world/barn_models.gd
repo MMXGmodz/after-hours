@@ -6,7 +6,8 @@ extends RefCounted
 
 const IDS := ["spore_syringe", "substrate", "fresh_shrooms", "shrooms", "coca_leaf", "lab_reagent", "coca_paste",
 	"cocaine", "coke_brick", "crystal_base", "catalyst", "meth", "meth_brick", "glow_gel", "grave_moss", "eye_drops",
-	"shrink_salt", "mushroom_bed", "drying_rack", "brick_press", "lab_table", "reactor", "mix_station", "barn_storage"]
+	"shrink_salt", "mushroom_bed", "drying_rack", "brick_press", "lab_table", "reactor", "mix_station", "barn_storage",
+	"glimmer_oil", "mist_salt", "prism_powder", "press_powder", "mdma", "ketamine", "c2b", "pill_press"]
 
 const CAP := Color(0.95, 0.62, 0.16)
 const STEM := Color(0.93, 0.88, 0.76)
@@ -101,6 +102,34 @@ static func build(n: Node3D, id: String) -> void:
 		"shrink_salt":
 			_m(n, ItemModels._cyl(0.08, 0.22), Vector3(0, 0.11, 0), Color(1.0, 0.6, 0.85))
 			_m(n, ItemModels._cyl(0.082, 0.05, 0.06), Vector3(0, 0.245, 0), Color(0.85, 0.85, 0.88))
+		"glimmer_oil":
+			_bottle(n, Color(0.95, 0.7, 0.25), Color(0.25, 0.2, 0.18), 0.7)
+			_m(n, ItemModels._cyl(0.072, 0.06), Vector3(0, 0.1, 0), Color(0.98, 0.94, 0.85))
+		"mist_salt":
+			_m(n, ItemModels._cyl(0.12, 0.18, 0.1), Vector3(0, 0.09, 0), Color(0.75, 0.88, 0.95), 0.0, Vector3.ZERO, Vector3.ONE, 0.45)
+			_m(n, ItemModels._cyl(0.1, 0.1, 0.09), Vector3(0, 0.06, 0), Color(0.92, 0.97, 1.0), 0.3)
+			_m(n, ItemModels._cyl(0.105, 0.04), Vector3(0, 0.2, 0), Color(0.3, 0.45, 0.6))
+		"prism_powder":
+			for i in 4:
+				_m(n, ItemModels._cyl(0.14 - i * 0.032, 0.05, 0.115 - i * 0.032), Vector3(0, 0.025 + i * 0.05, 0), Color.from_hsv(0.82 + i * 0.05, 0.5, 1.0), 0.5)
+		"press_powder":
+			ItemModels._bag(n, Color(0.93, 0.93, 0.9), Color(0.55, 0.36, 0.9))
+		"mdma":
+			_baggie(n, Color(0.93, 0.82, 0.68), 0.15)
+			for i in 5:
+				_m(n, ItemModels._box(Vector3(0.035, 0.05, 0.035)), Vector3(-0.07 + i * 0.035, 0.03, 0.06 + (i % 2) * 0.03), Color(0.95, 0.85, 0.72), 0.2, Vector3(0.6 * i, i, 0.4))
+		"ketamine":
+			_baggie(n, Color(0.9, 0.96, 1.0), 0.35)
+			for i in 6:
+				_m(n, ItemModels._box(Vector3(0.012, 0.09, 0.012)), Vector3(-0.08 + i * 0.032, 0.03, 0.06 + (i % 3) * 0.02), Color(0.88, 0.95, 1.0), 0.4, Vector3(1.2, i * 0.8, 0))
+		"c2b":
+			_baggie(n, Color(1.0, 0.62, 0.8), 0.4)
+		"pill_press":
+			_m(n, ItemModels._box(Vector3(0.26, 0.18, 0.2)), Vector3(0, 0.09, 0), Color(0.36, 0.3, 0.55))
+			_m(n, ItemModels._cyl(0.1, 0.05), Vector3(0, 0.205, 0), Color(0.75, 0.77, 0.82))
+			_m(n, ItemModels._cyl(0.02, 0.12, 0.07), Vector3(0, 0.31, 0), Color(1.0, 0.6, 0.8), 0.3)
+			for i in 3:
+				_m(n, ItemModels._cyl(0.025, 0.014), Vector3(-0.07 + i * 0.06, 0.01, 0.15), Color.from_hsv(0.9 - i * 0.25, 0.5, 1.0), 0.2)
 		"mushroom_bed":
 			_m(n, ItemModels._box(Vector3(0.38, 0.12, 0.28)), Vector3(0, 0.12, 0), Color(0.6, 0.62, 0.66))
 			_m(n, ItemModels._box(Vector3(0.34, 0.02, 0.24)), Vector3(0, 0.18, 0), Color(0.35, 0.24, 0.15))

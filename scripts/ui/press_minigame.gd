@@ -21,13 +21,19 @@ var hint: Label
 var btn: Button
 var rng := RandomNumberGenerator.new()
 
-func start(p_max: int, source: String) -> void:
+## source: what is pressed; product: a tablet id for the tablet press.
+func start(p_max: int, source: String, product: String = "") -> void:
 	max_bonus = p_max
 	rng.randomize()
 	UIKit.label(self, Loc.t("ui.press_title"), 17, UIKit.ACCENT2, 320)
 	view = PressView.new()
 	view.game = self
 	view.powder = Color(0.97, 0.97, 0.98) if source == "cocaine" else Color(0.45, 0.75, 0.95)
+	if PillDesign.is_pill(product):
+		var d := PillDesign.decode(product)
+		view.powder = PillDesign.color(int(d["c1"]))
+		view.pill = ImageTexture.create_from_image(PillModels.image(d))
+		view.ring = PillModels.outline(String(d["shape"]))
 	view.custom_minimum_size = Vector2(320, 190)
 	add_child(view)
 	hint = UIKit.label(self, "", 15)
@@ -89,6 +95,8 @@ func _input(event: InputEvent) -> void:
 class PressView extends Control:
 	var game: PressMinigame
 	var powder := Color.WHITE
+	var pill: Texture2D
+	var ring := PackedVector2Array()
 
 	func _draw() -> void:
 		var steel := Color(0.72, 0.74, 0.78)
@@ -104,8 +112,17 @@ class PressView extends Control:
 		if not game.running:
 			ram = 44.0
 		var squeeze := maxf(0.0, ram - (168.0 - h) + 6.0) if game.holding else 0.0
-		draw_rect(Rect2(74, 168 - h + squeeze, 112, h - squeeze), powder)
-		if not game.running:
+		if game.running or pill == null:
+			draw_rect(Rect2(74, 168 - h + squeeze, 112, h - squeeze), powder)
+		if not game.running and pill != null:
+			# finished: the stamped tablet
+			var pts := PackedVector2Array()
+			var uv := PackedVector2Array()
+			for p in ring:
+				pts.append(Vector2(130, 118) + p * 42.0)
+				uv.append((p / 1.16 + Vector2.ONE) / 2.0)
+			draw_polygon(pts, PackedColorArray([Color.WHITE]), uv, pill)
+		elif not game.running:
 			# finished: a sharp edged brick with a tape band
 			draw_rect(Rect2(74, 168 - h, 112, h), Color(0.92, 0.9, 0.84))
 			draw_rect(Rect2(122, 168 - h, 16, h), Color(0.85, 0.2, 0.25))

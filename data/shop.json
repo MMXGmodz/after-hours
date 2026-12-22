@@ -132,6 +132,11 @@
       {
         "item": "filter_tip",
         "price": 1
+      },
+      {
+        "item": "press_powder",
+        "price": 2,
+        "min_rank": 3
       }
     ],
     "equipment": [
@@ -214,6 +219,12 @@
         "id": "roll_table",
         "price": 90,
         "slot": "roller"
+      },
+      {
+        "id": "pill_press",
+        "price": 850,
+        "slot": "pill",
+        "min_rank": 3
       }
     ]
   },
@@ -299,10 +310,30 @@
       {
         "item": "catalyst",
         "price": 6,
-        "min_rank": 4
+        "min_rank": 3
       },
       {
         "item": "baggie",
+        "price": 1,
+        "min_rank": 3
+      },
+      {
+        "item": "glimmer_oil",
+        "price": 8,
+        "min_rank": 3
+      },
+      {
+        "item": "mist_salt",
+        "price": 6,
+        "min_rank": 3
+      },
+      {
+        "item": "prism_powder",
+        "price": 9,
+        "min_rank": 4
+      },
+      {
+        "item": "press_powder",
         "price": 1,
         "min_rank": 3
       }

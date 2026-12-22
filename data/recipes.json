@@ -568,5 +568,134 @@
     "per_batch_time": false,
     "minigame": "roll",
     "hand_max": 10
+  },
+  "make_mdma": {
+    "name_key": "recipe.make_mdma",
+    "station_kind": "reactor",
+    "inputs": {
+      "glimmer_oil": 2,
+      "catalyst": 1
+    },
+    "outputs": {
+      "mdma": 4
+    },
+    "minutes": 110,
+    "base_quality": 46,
+    "minigame": "stir"
+  },
+  "mix_mdma": {
+    "name_key": "recipe.mix_mdma",
+    "station_kind": "mixstation",
+    "inputs": {
+      "mdma": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "mdma": 2
+    },
+    "minutes": 20,
+    "quality_from": "mdma",
+    "per_batch_time": false
+  },
+  "pack_mdma": {
+    "name_key": "recipe.pack_mdma",
+    "station_kind": "pack",
+    "inputs": {
+      "mdma": 5,
+      "baggie": 5
+    },
+    "outputs": {
+      "mdma": 5
+    },
+    "minutes": 15,
+    "quality_from": "mdma",
+    "quality_add": 8,
+    "per_batch_time": false
+  },
+  "make_ketamine": {
+    "name_key": "recipe.make_ketamine",
+    "station_kind": "reactor",
+    "inputs": {
+      "mist_salt": 2,
+      "catalyst": 1
+    },
+    "outputs": {
+      "ketamine": 4
+    },
+    "minutes": 110,
+    "base_quality": 46,
+    "minigame": "stir"
+  },
+  "mix_ketamine": {
+    "name_key": "recipe.mix_ketamine",
+    "station_kind": "mixstation",
+    "inputs": {
+      "ketamine": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "ketamine": 2
+    },
+    "minutes": 20,
+    "quality_from": "ketamine",
+    "per_batch_time": false
+  },
+  "pack_ketamine": {
+    "name_key": "recipe.pack_ketamine",
+    "station_kind": "pack",
+    "inputs": {
+      "ketamine": 5,
+      "baggie": 5
+    },
+    "outputs": {
+      "ketamine": 5
+    },
+    "minutes": 15,
+    "quality_from": "ketamine",
+    "quality_add": 8,
+    "per_batch_time": false
+  },
+  "make_c2b": {
+    "name_key": "recipe.make_c2b",
+    "station_kind": "reactor",
+    "inputs": {
+      "prism_powder": 2,
+      "catalyst": 1
+    },
+    "outputs": {
+      "c2b": 4
+    },
+    "minutes": 110,
+    "base_quality": 46,
+    "minigame": "stir"
+  },
+  "mix_c2b": {
+    "name_key": "recipe.mix_c2b",
+    "station_kind": "mixstation",
+    "inputs": {
+      "c2b": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "c2b": 2
+    },
+    "minutes": 20,
+    "quality_from": "c2b",
+    "per_batch_time": false
+  },
+  "pack_c2b": {
+    "name_key": "recipe.pack_c2b",
+    "station_kind": "pack",
+    "inputs": {
+      "c2b": 5,
+      "baggie": 5
+    },
+    "outputs": {
+      "c2b": 5
+    },
+    "minutes": 15,
+    "quality_from": "c2b",
+    "quality_add": 8,
+    "per_batch_time": false
   }
 }

@@ -165,7 +165,11 @@
       "height": 1.74,
       "lids": 0.5,
       "glasses": true
-    }
+    },
+    "also": [
+      "@xtc",
+      "mdma"
+    ]
   },
   "pike": {
     "name": "Pike Malloy",
@@ -336,7 +340,9 @@
       "shades": true
     },
     "also": [
-      "joint"
+      "joint",
+      "@pill",
+      "ketamine"
     ]
   },
   "dima": {
@@ -530,7 +536,10 @@
       "height": 1.66,
       "lids": 0.15,
       "glasses": false
-    }
+    },
+    "also": [
+      "@xtc"
+    ]
   },
   "milo": {
     "name": "Milo Fennick",
@@ -617,7 +626,10 @@
       "lids": 0.2,
       "glasses": true
     },
-    "sample": true
+    "sample": true,
+    "also": [
+      "@xtc"
+    ]
   },
   "rudi": {
     "name": "Rudi Plaschke",
@@ -663,7 +675,8 @@
     "sample": true,
     "also": [
       "cigarette",
-      "kokarette"
+      "kokarette",
+      "ketamine"
     ]
   },
   "bea": {
@@ -747,7 +760,8 @@
       "jacket": "#1a3040"
     },
     "also": [
-      "joint"
+      "joint",
+      "@xtc"
     ]
   },
   "hask": {
@@ -835,7 +849,93 @@
     },
     "also": [
       "cigarette",
-      "kokarette"
+      "kokarette",
+      "ketamine",
+      "c2b"
+    ]
+  },
+  "kiki": {
+    "name": "Kiki Amsel",
+    "bio_key": "cust.kiki.bio",
+    "min_quality": 35,
+    "price_anchor": 32,
+    "budget": 450,
+    "qty_min": 3,
+    "qty_max": 8,
+    "trust": 0.2,
+    "active_from": 19,
+    "active_to": 5,
+    "interval_hours": 5,
+    "spot": "club_door",
+    "home": "kiki_home",
+    "likes_branded": true,
+    "unlock": "rank_3",
+    "sample": true,
+    "families": [
+      "xtc"
+    ],
+    "likes_effects": [
+      "neon",
+      "glowing",
+      "aurora"
+    ],
+    "effect_request_chance": 0.3,
+    "look": {
+      "skin": "#f0c8a0",
+      "shirt": "#ff5fb0",
+      "pants": "#2a2440",
+      "hair": "#39d6c8",
+      "hair_style": "bun",
+      "height": 1.67,
+      "lids": 0.2,
+      "glasses": true
+    },
+    "also": [
+      "mdma",
+      "@pill"
+    ]
+  },
+  "jonte": {
+    "name": "Jonte Riff",
+    "bio_key": "cust.jonte.bio",
+    "district": "saltwick",
+    "min_quality": 40,
+    "price_anchor": 54,
+    "budget": 600,
+    "qty_min": 2,
+    "qty_max": 6,
+    "trust": 0.2,
+    "active_from": 15,
+    "active_to": 3,
+    "interval_hours": 6,
+    "spot": "dock_market",
+    "home": "jonte_home",
+    "likes_branded": false,
+    "unlock": "rank_3",
+    "sample": true,
+    "families": [
+      "c2b",
+      "keta"
+    ],
+    "likes_effects": [
+      "cyclops",
+      "tiny",
+      "aurora"
+    ],
+    "effect_request_chance": 0.3,
+    "look": {
+      "skin": "#7a4e34",
+      "shirt": "#ffd23f",
+      "pants": "#24303a",
+      "hair": "#141414",
+      "hair_style": "mohawk",
+      "height": 1.81,
+      "lids": 0.35,
+      "jacket": "#3a2a5a"
+    },
+    "also": [
+      "@pill",
+      "mdma"
     ]
   }
 }

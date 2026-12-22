@@ -207,6 +207,20 @@
     -7.4
    ],
    "kind": "home"
+  },
+  "kiki_home": {
+   "pos": [
+    30,
+    -7.4
+   ],
+   "kind": "home"
+  },
+  "jonte_home": {
+   "pos": [
+    97,
+    -7.4
+   ],
+   "kind": "home"
   }
  }
 }

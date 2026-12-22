@@ -128,7 +128,15 @@ Leons „Mach weiter“: die letzten drei M3-Punkte.
 - **Kunden:** Gruppen auf der Straße kaufen die neuen Sachen. Stammkunden fragen erst danach, wenn man sie einmal hergestellt hat. Zigaretten sind legal: keine Fahndung, werden nicht beschlagnahmt.
 - Geprüft: `test_rolling.gd` (6), `test_desk_fine`, `test_release_pass`, E2E mit Festnahme und Weg durchs Revier, Touren `--police-shots` (15 Bilder) und `--roll-shots` (11 Bilder). **Nicht getestet:** Windows/echte Grafikkarte, Spielgefühl in Echtzeit, Minispiele von Hand mit Maus oder Controller.
 
+## Tabletten und neue Stoffe (gleicher PR wie M3-Rest)
+- **MDMA, Ecstasy, 2C-B, Ketamin** mit eigenen Zutaten (Glimmeröl, Nebelsalz, Prismapulver) und den vorhandenen Stationen; Herstellung abstrakt (Station + Zutaten).
+- **Tablettenpresse** (850 $, Rang 3, braucht die Scheune) mit **Tabletten-Designer**: 12 Formen, 16 Farben, 5 Muster, Prägung aus 12 Vorlagen oder selbst auf 12×12 gezeichnet, Haupt- und Zweitinhalt, Zusatz mit Effekt, eigener Name. Bis zu 16 eigene Tabletten.
+- **Marke:** verkaufte Stückzahl je Tablette hebt den Preis um bis zu 25 % (ab 200 Stück).
+- Neue Kunden Kiki (Ecstasy) und Jonte (2C-B, Ketamin); Gruppen kaufen ebenfalls.
+- Geprüft: `test_pills.gd` (5), Tour `--pill-shots` (8 Bilder). **Nicht getestet:** Windows/echte Grafikkarte, Zeichnen von Hand mit der Maus, Spielgefühl in Echtzeit.
+
 ## Letzter Testlauf
+- `tools/run_tests.sh` (Tabletten): 137/137 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (Polizei + Drehtisch): 132/132 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (Figuren + Casino): 124/124 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - Vorher `tools/run_tests.sh` (M3-Rest): 118/118 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.

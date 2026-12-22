@@ -92,6 +92,8 @@ func preview(recipe_id: String) -> Dictionary:
 		if real_id == "@additive":
 			real_id = additive
 			effect = db.additive_effect(additive)
+		elif db.is_additive(real_id):
+			effect = db.additive_effect(real_id)
 		elif real_id == src:
 			v = src_variant
 		ins.append({"id": real_id, "qty": int(r["inputs"][item_id]), "variant": v})
@@ -144,6 +146,8 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 		var real_id: String = additive if item_id == "@additive" else item_id
 		if item_id == "@additive":
 			effect = db.additive_effect(additive)
+		elif db.is_additive(real_id):
+			effect = db.additive_effect(real_id)
 		# variants: take lowest quality first so better units are kept
 		var removed: Array = input.remove(real_id, int(r["inputs"][item_id]) * batches)
 		assert(not removed.is_empty())

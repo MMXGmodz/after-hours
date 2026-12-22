@@ -506,5 +506,56 @@
     "has_quality": true,
     "family": "coke",
     "deal_mult": 0.75
+  },
+  "glimmer_oil": {
+    "name_key": "item.glimmer_oil",
+    "max_stack": 30,
+    "base_value": 10,
+    "category": "ingredient"
+  },
+  "mist_salt": {
+    "name_key": "item.mist_salt",
+    "max_stack": 30,
+    "base_value": 8,
+    "category": "ingredient"
+  },
+  "prism_powder": {
+    "name_key": "item.prism_powder",
+    "max_stack": 30,
+    "base_value": 11,
+    "category": "ingredient"
+  },
+  "press_powder": {
+    "name_key": "item.press_powder",
+    "max_stack": 60,
+    "base_value": 2,
+    "category": "ingredient"
+  },
+  "mdma": {
+    "name_key": "item.mdma",
+    "max_stack": 20,
+    "base_value": 46,
+    "category": "product",
+    "has_quality": true,
+    "family": "mdma",
+    "deal_mult": 1.0
+  },
+  "ketamine": {
+    "name_key": "item.ketamine",
+    "max_stack": 20,
+    "base_value": 38,
+    "category": "product",
+    "has_quality": true,
+    "family": "keta",
+    "deal_mult": 1.0
+  },
+  "c2b": {
+    "name_key": "item.c2b",
+    "max_stack": 20,
+    "base_value": 52,
+    "category": "product",
+    "has_quality": true,
+    "family": "c2b",
+    "deal_mult": 1.0
   }
 }

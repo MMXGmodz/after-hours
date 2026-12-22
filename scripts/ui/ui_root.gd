@@ -48,10 +48,15 @@ func _close_current() -> void:
 	get_tree().paused = false
 	player.set_input_enabled(true)
 
-func open_station(st: Station) -> void:
+func open_station(st: Station, recipe: String = "") -> void:
 	var p := StationPanel.new()
 	open(p)
-	p.setup(st)
+	p.setup(st, recipe)
+
+func open_pill_designer(st: Station, recipe: String = "") -> void:
+	var p := PillDesignerPanel.new()
+	open(p)
+	p.setup(st, recipe.trim_prefix("press."))
 
 func open_container(inv: Inventory, title_text: String) -> void:
 	var p := ContainerPanel.new()

@@ -334,7 +334,7 @@ static func consume(parent: Node3D, item_id: String) -> void:
 	var tw := holder.create_tween()
 	tw.tween_interval(1.2)
 	tw.tween_callback(func() -> void:
-		for i in 6:
+		for i in (0 if PillDesign.is_pill(item_id) else 6):
 			var puff := MeshInstance3D.new()
 			var sm := SphereMesh.new()
 			sm.radius = 0.06

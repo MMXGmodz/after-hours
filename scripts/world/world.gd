@@ -759,7 +759,7 @@ func _setup_placement() -> void:
 	placement.add_fixed("garage", Rect2(gc.x - 0.4, gc.z - 0.4, 0.8, 0.8))
 	var b := south.barn
 	var bsz := {"bed": Vector2(3.0, 2.2), "rack": Vector2(1.9, 0.7), "barn_lab": Vector2(2.4, 1.0), "barn_reactor": Vector2(1.4, 1.4),
-		"barn_mix": Vector2(1.4, 1.4), "barn_press": Vector2(1.6, 1.2), "barn_pack": Vector2(2.6, 1.0), "store": Vector2(0.9, 3.4), "barn_safe": Vector2(1.1, 0.9)}
+		"barn_mix": Vector2(1.4, 1.4), "barn_press": Vector2(1.6, 1.2), "barn_pack": Vector2(2.6, 1.0), "barn_pill": Vector2(1.8, 1.0), "store": Vector2(0.9, 3.4), "barn_safe": Vector2(1.1, 0.9)}
 	for uid in b.items:
 		var k := String(uid)
 		var sz: Vector2 = bsz.get(k, Vector2(1, 1))
@@ -875,7 +875,7 @@ func _base_stand_pos(uid: String) -> Vector3:
 		"garage_sieve": return Garage.CENTER + Vector3(-3.0, 0, -2.0)
 		"garage_freezer": return Garage.CENTER + Vector3(0, 0, -2.4)
 		"garage_press": return Garage.CENTER + Vector3(3.0, 0, -2.0)
-	if uid.begins_with("barn_bed") or uid.begins_with("barn_rack") or uid in ["barn_lab", "barn_reactor", "barn_mix", "barn_press", "barn_pack"]:
+	if uid.begins_with("barn_bed") or uid.begins_with("barn_rack") or uid in ["barn_lab", "barn_reactor", "barn_mix", "barn_press", "barn_pack", "barn_pill"]:
 		return Barn.stand_pos(uid)
 	return Vector3.INF
 

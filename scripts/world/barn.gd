@@ -38,6 +38,7 @@ static func spot(uid: String) -> Vector3:
 		"barn_store2": return CENTER + Vector3(10.2, 0, 0.2)
 		"barn_store3": return CENTER + Vector3(10.2, 0, 4.2)
 		"barn_safe": return CENTER + Vector3(-9.8, 0, 5.6)
+		"barn_pill": return CENTER + Vector3(0.0, 0, 1.2)
 		"barn_pack": return CENTER + Vector3(6.0, 0, 5.9)
 	return Vector3.INF
 
@@ -65,6 +66,7 @@ func build(p_world: Node) -> void:
 	_station_item("barn_reactor", Vector3(1.4, 1.9, 1.4), _reactor_mesh)
 	_station_item("barn_mix", Vector3(1.4, 1.4, 1.4), _mix_mesh)
 	_station_item("barn_press", Vector3(1.6, 2.4, 1.2), _press_mesh)
+	_station_item("barn_pill", Vector3(1.8, 1.9, 1.0), _pill_mesh)
 	_station_item("barn_pack", Vector3(2.6, 1.0, 1.0), _pack_mesh)
 	for uid in ["barn_store1", "barn_store2", "barn_store3"]:
 		var it := _it(spot(uid), Vector3(0.9, 2.5, 3.4), "prompt.open", {"name": Loc.t("station.barn_storage")})
@@ -182,7 +184,7 @@ func _it(pos: Vector3, size: Vector3, key: String, args: Dictionary) -> Interact
 	return it
 
 func _station_item(uid: String, size: Vector3, mesh_fn: Callable) -> void:
-	var type := String(Game.db.properties["barn"]["stations"][uid])
+	var type := String(Game.db.properties["barn"]["stations"].get(uid, "pill_press"))
 	var it := _it(spot(uid), size, "prompt.use_station", {"name": Loc.t("station." + type)})
 	mesh_fn.call(it)
 	var show := Node3D.new()
@@ -318,8 +320,10 @@ func refresh() -> void:
 	sign_it.collision_layer = 0 if rented else (1 | 2)
 	for uid in items:
 		var it: Interactable = items[uid]
-		it.visible = true
-		it.collision_layer = (1 | 2) if rented else 0
+		# the tablet press is bought separately
+		var here: bool = uid != "barn_pill" or Game.session.stations.has(uid)
+		it.visible = here
+		it.collision_layer = (1 | 2) if rented and here else 0
 	_last.clear()
 
 func _process(delta: float) -> void:
@@ -344,6 +348,8 @@ func _process(delta: float) -> void:
 			_show_bed(show, s.stations.get(uid))
 		elif uid.begins_with("barn_rack"):
 			_show_rack(show, s.stations.get(uid))
+		elif uid == "barn_pill":
+			_show_pills(show, s.stations.get(uid))
 		elif uid == "barn_press":
 			_show_press(show, s.stations.get(uid))
 		elif uid.begins_with("barn_store"):
@@ -365,6 +371,64 @@ func _inv_count(inv: Inventory) -> int:
 		if st != null:
 			n += st.qty
 	return n
+
+## Rotary tablet press: cabinet, steel turret, hopper and a tray in front.
+func _pill_mesh(it: Node3D) -> void:
+	var body := Color(0.36, 0.3, 0.55)
+	var steel := Color(0.74, 0.76, 0.8)
+	Geo.box(it, Vector3(1.0, 0.95, 0.85), Vector3(0.3, 0.475, 0.05), body, false)
+	Geo.box(it, Vector3(1.04, 0.06, 0.89), Vector3(0.3, 0.97, 0.05), body.lightened(0.25), false)
+	Geo.box(it, Vector3(0.5, 0.3, 0.03), Vector3(0.3, 0.6, -0.385), Color(0.1, 0.1, 0.14), false)
+	for i in 3:
+		Geo.cylinder(it, 0.045, 0.04, Vector3(0.15 + i * 0.15, 0.6, -0.41), [Color(0.3, 0.9, 0.4), Color(1.0, 0.8, 0.2), Color(1.0, 0.3, 0.25)][i], 1.0).rotation.x = PI / 2
+	Geo.cylinder(it, 0.36, 0.14, Vector3(0.3, 1.07, 0.05), steel)
+	Geo.cylinder(it, 0.36, 0.08, Vector3(0.3, 1.42, 0.05), steel.darkened(0.15))
+	for i in 10:
+		var a := TAU * i / 10.0
+		Geo.cylinder(it, 0.028, 0.3, Vector3(0.3 + cos(a) * 0.3, 1.26, 0.05 + sin(a) * 0.3), steel.lightened(0.2))
+	Geo.cylinder(it, 0.05, 0.75, Vector3(0.3, 1.35, 0.05), steel.darkened(0.3))
+	# chute and side table with the tray
+	Geo.box(it, Vector3(0.34, 0.03, 0.2), Vector3(-0.26, 0.98, -0.1), steel, false).rotation.z = 0.35
+	Geo.box(it, Vector3(0.62, 0.05, 0.85), Vector3(-0.56, 0.8, 0.05), body.lightened(0.1), false)
+	for sz in [-0.3, 0.4]:
+		Geo.box(it, Vector3(0.05, 0.8, 0.05), Vector3(-0.82, 0.4, sz), steel.darkened(0.4), false)
+	Geo.box(it, Vector3(0.54, 0.02, 0.74), Vector3(-0.56, 0.835, 0.05), Color(0.12, 0.13, 0.16), false)
+	for sz in [-0.33, 0.43]:
+		Geo.box(it, Vector3(0.56, 0.06, 0.02), Vector3(-0.56, 0.86, sz), steel, false)
+
+## Powder in the hopper has the colour of the running design, finished
+## tablets lie in the tray.
+func _show_pills(show: Node3D, st: Station) -> void:
+	if st == null:
+		return
+	var powder := Color(0.9, 0.9, 0.92)
+	if st.is_busy():
+		var d := PillDesign.decode(String(st.job["outputs"][0]["id"]))
+		if not d.is_empty():
+			powder = PillDesign.color(int(d["c1"]))
+	var hop := CylinderMesh.new()
+	hop.top_radius = 0.3
+	hop.bottom_radius = 0.07
+	hop.height = 0.42
+	var mi := MeshInstance3D.new()
+	mi.mesh = hop
+	mi.position = Vector3(0.3, 1.88, 0.05)
+	mi.material_override = Geo.mat(powder if st.is_busy() else Color(0.55, 0.58, 0.64), 0.15 if st.is_busy() else 0.0)
+	show.add_child(mi)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var k := 0
+	for i in st.output.size():
+		var o := st.output.get_slot(i)
+		if o == null:
+			continue
+		for j in o.qty:
+			if k >= 60:
+				return
+			var m := PillModels.pill(show, o.id, 0.042)
+			m.position = Vector3(-0.77 + (k % 5) * 0.105 + rng.randf_range(-0.01, 0.01), 0.86 + (k / 35) * 0.026, -0.25 + ((k / 5) % 7) * 0.1 + rng.randf_range(-0.01, 0.01))
+			m.rotation.y = PI + rng.randf_range(-0.5, 0.5)
+			k += 1
 
 ## The ram comes down on the powder while a job runs; finished bricks are
 ## stacked beside the mould.

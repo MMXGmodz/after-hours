@@ -19,7 +19,7 @@ var preview_fx: Label
 var _preview_key := ""
 var minigame: Control  # StirMinigame or PressMinigame
 
-func setup(p_station: Station) -> void:
+func setup(p_station: Station, pick: String = "") -> void:
 	station = p_station
 	build_frame(Loc.t(String(station.definition().get("name_key", ""))), Vector2(1180, 620))
 	UIKit.label(body, Loc.t("ui.station_help"), 15, UIKit.DIM, 1100)
@@ -51,6 +51,12 @@ func setup(p_station: Station) -> void:
 		user_picked = true
 		refresh())
 	c3.add_child(recipe_pick)
+	if pick in recipe_ids:
+		recipe_pick.select(recipe_ids.find(pick))
+		user_picked = true
+	if station.kind() == "pillpress":
+		UIKit.button(c3, Loc.t("pill.open_designer"), func() -> void:
+			(root_ui as UIRoot).open_pill_designer(station, _selected_recipe()), 340)
 	var pv := UIKit.panel(c3, Vector2(340, 0))
 	var pvb := UIKit.vbox(pv, 6)
 	UIKit.label(pvb, Loc.t("ui.preview"), 14, UIKit.DIM)
@@ -211,7 +217,7 @@ func _on_start() -> void:
 			minigame = pm
 			game_box.add_child(pm)
 			pm.finished.connect(on_done)
-			pm.start(top, String(r["quality_from"]))
+			pm.start(top, String(r["quality_from"]), String((r["outputs"] as Dictionary).keys()[0]))
 		else:
 			var sm := StirMinigame.new()
 			minigame = sm

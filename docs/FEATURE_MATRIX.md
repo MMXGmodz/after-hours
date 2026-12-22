@@ -173,6 +173,13 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Bricks pressen | Leons Wunsch | – | Hebel-Minispiel, sichtbare Bricks | M3 | `test_press_bonus_on_brick`, Screenshots `r_05`–`r_09` | fertig |
 | Joints, Zigaretten, Kokaretten | Leons Wunsch | – | Drehtisch mit Handarbeit, neue Käufer | M3 | `test_rolling.gd`, Screenshots `r_01`–`r_04` | fertig |
 
+## P. Tabletten
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| MDMA, Ecstasy, 2C-B, Ketamin | Leons Wunsch | – | Eigene Ketten, 2 neue Kunden | M3 | `test_pills.gd` | fertig |
+| Eigene Tabletten | Leons Wunsch | – | Designer (Form, Farbe, Muster, Prägung, Inhalt, Effekt, Name), Presse, Bekanntheit | M3 | `test_pills.gd`, Screenshots `t_01`–`t_08` | fertig |
+
 ## Bewusste Abweichungen
 
 - Pilze, Kokain und Meth tragen echte Namen (Leons Wunsch), werden aber wie alles andere abstrakt hergestellt (Station + Zutaten). Der „Farbwechsel“-Effekt färbt Figuren in Fantasiefarben (Regenbogen, Kosmos-Violett), nicht in andere Hautfarben.

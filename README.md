@@ -49,7 +49,7 @@ Scheunen-Welle (Scheune, Ernte, Mix, Dealer, Gratisprobe, Südstraße, 3. Person
 
 Casino (am Ostende von Saltwick), Geldautomaten, Karte, Figuren: `godot --path . -- --casino-shots=/tmp/casino-shots` (Ordner muss existieren)
 
-Polizei: `-- --police-shots=DIR` · Drehtisch und Brick-Presse: `-- --roll-shots=DIR` (Ordner muss existieren)
+Polizei: `-- --police-shots=DIR` · Drehtisch und Brick-Presse: `-- --roll-shots=DIR` · Tabletten-Designer: `-- --pill-shots=DIR` (Ordner muss existieren)
 Alle Kunden-Figuren nebeneinander: `godot --path . res://tools/char_shots.tscn -- --out=/tmp/chars` (Ordner muss existieren)
 
 ## Steuerung

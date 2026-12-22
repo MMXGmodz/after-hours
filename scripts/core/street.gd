@@ -71,7 +71,7 @@ func unwanted_units(gid: String, offer: Inventory) -> int:
 	var n := 0
 	for i in offer.size():
 		var st := offer.get_slot(i)
-		if st != null and not (st.id in buys):
+		if st != null and not s.db.matches(st.id, buys):
 			n += st.qty
 	return n
 
@@ -132,6 +132,7 @@ func walkup_offer(gid: String, offer: Inventory, price: int, ctx: Dictionary = {
 		return {"ok": false, "err": "err.walkup_refused", "chance": chance}
 	var units := offer.total_items()
 	var illegal := 0
+	s.count_pills(offer)
 	for i in offer.size():
 		var st := offer.get_slot(i)
 		if st != null and not s.db.is_legal(st.id):
@@ -162,6 +163,7 @@ func unit_price(gid: String, item_id: String, quality: int, variant: String, par
 	var q := 0.6 + float(quality) / 100.0
 	var p := base * q * float(group(gid).get("price_mult", 1.0)) * Effects.value_mult(s.db, variant)
 	p *= float(s.db.parties.get(party, {}).get("price_mult", 1.0))
+	p *= s.pill_fame(item_id)
 	return maxi(1, int(round(p)))
 
 func to_dict() -> Dictionary:

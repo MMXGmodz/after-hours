@@ -56,7 +56,27 @@ func _load(path: String) -> Dictionary:
 	push_error("DataDB: invalid JSON in " + path)
 	return {}
 
+## Player-designed tablets become normal items plus a recipe.
+func register_pill(id: String, pill_name: String, with_recipe: bool = true) -> void:
+	var d := PillDesign.decode(id)
+	if d.is_empty():
+		return
+	items[id] = PillDesign.item_def(d, pill_name, self)
+	if with_recipe:
+		recipes[PillDesign.recipe_id(id)] = PillDesign.recipe_def(id, d, pill_name)
+	else:
+		recipes.erase(PillDesign.recipe_id(id))
+
+## A new game starts without the tablets of the last one.
+func clear_pills() -> void:
+	for id in items.keys():
+		if PillDesign.is_pill(id):
+			items.erase(id)
+			recipes.erase(PillDesign.recipe_id(id))
+
 func item(id: String) -> Dictionary:
+	if PillDesign.is_pill(id) and not items.has(id):
+		register_pill(id, Loc.t("pill.unnamed"), false)
 	return items.get(id, {})
 
 func max_stack(id: String) -> int:
@@ -83,6 +103,11 @@ func family_products(family: String) -> Array:
 			out.append(id)
 	out.sort()
 	return out
+
+## Does `id` match an entry of a wish list? Entries are item ids or
+## "@family" for everything of one family.
+func matches(id: String, wishes: Array) -> bool:
+	return id in wishes or ("@" + String(item(id).get("family", ""))) in wishes
 
 ## Legal goods (cigarettes): no heat when sold, not taken by the Wardens.
 func is_legal(id: String) -> bool:
@@ -133,6 +158,6 @@ func grade_text(item_or_family: String, q: int) -> String:
 	var fam := item_or_family
 	if items.has(item_or_family):
 		fam = String(items[item_or_family].get("family", ""))
-	if fam in ["haze", "vape", "shroom", "coke", "meth", "smoke"]:
+	if fam in ["haze", "vape", "shroom", "coke", "meth", "smoke", "mdma", "xtc", "keta", "c2b", "pill"]:
 		return "★".repeat(star_count(q))
 	return Loc.t(quality_grade(q))

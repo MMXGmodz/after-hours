@@ -14,6 +14,7 @@ var police_only := false
 var m3_only := false
 var content_only := false
 var roll_only := false
+var pill_only := false
 var street_only := false
 var ui_only := false
 var _t: float = 0.0
@@ -41,6 +42,9 @@ func _ready() -> void:
 		elif a.begins_with("--roll-shots="):
 			shots_dir = a.split("=")[1]
 			roll_only = true
+		elif a.begins_with("--pill-shots="):
+			shots_dir = a.split("=")[1]
+			pill_only = true
 		elif a.begins_with("--police-shots="):
 			shots_dir = a.split("=")[1]
 			police_only = true
@@ -57,6 +61,8 @@ func _ready() -> void:
 			_run_barn_shots()
 		elif roll_only:
 			_run_roll_shots()
+		elif pill_only:
+			_run_pill_shots()
 		elif police_only:
 			_run_police_shots()
 		elif casino_only:
@@ -1057,6 +1063,100 @@ func _e2e_police(s: GameSession) -> Array:
 	return fails
 
 ## Police tour: uniforms, patrol car, station inside and out, map.
+func _icons_done() -> void:
+	var f := IconFactory.instance()
+	while f != null and (not f._queue.is_empty() or f._busy != ""):
+		await _wait(0.2)
+
+## Tablet designer, tablet press and the new substances.
+func _run_pill_shots() -> void:
+	Game.new_session("ci_pill_shots", 786)
+	_start_world()
+	var s := Game.session
+	s.wallet.earn(20000, "debug", "shots")
+	s.add_xp(3000)
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	s.rent_property("barn")
+	s.buy_equipment("pill_press")
+	var ids: Array = [String(s.pills[0]["id"])]
+	for e in [["heart", 3, 0, "speckle", "smile", "mdma", "Herzklopfen"], ["star", 5, 4, "ring", "bolt", "c2b", "Nordstern"], ["hexagon", 8, 9, "split", "crown", "ketamine", "Kronjuwel"],
+			["flower", 11, 2, "stripes", "eye", "mdma", "Pfauenauge"], ["shield", 9, 0, "split", "lantern", "c2b", "Hafenlicht"], ["triangle", 6, 7, "speckle", "mushroom", "ketamine", "Waldgeist"],
+			["capsule", 10, 0, "split", "none", "cocaine", "Express"], ["drop", 12, 1, "ring", "moon", "mdma", "Mondtropfen"], ["square", 14, 15, "solid", "wave", "meth", "Brandung"]]:
+		var d := PillDesign.default_design()
+		d.merge({"shape": e[0], "c1": e[1], "c2": e[2], "pattern": e[3], "motif": PillDesign.motif_hex(PillDesign.MOTIFS[e[4]]), "main": e[5]}, true)
+		ids.append(String(s.create_pill(d, e[6])["id"]))
+	for id in ids.slice(0, 5) + ["mdma", "ketamine", "c2b"]:
+		s.player_inv.add(id, 6, 70)
+	await _wait(3.0)
+	var press: Station = s.stations["barn_pill"]
+	world.ui.open_pill_designer(press, PillDesign.recipe_id(ids[1]))
+	await _wait(1.0)
+	await _icons_done()
+	await _wait(0.6)
+	await _shot("t_01_designer")
+	var dp := world.ui.current as PillDesignerPanel
+	dp._set_field("shape", "star")
+	dp._set_field("c1", 5)
+	dp._set_field("pattern", "ring")
+	dp._set_field("second", "ketamine")
+	dp._set_field("additive", "glow_gel")
+	dp._set_motif(PillDesign.motif_hex(PillDesign.MOTIFS["none"]))
+	for i in 10:
+		dp.paint(Vector2i(1 + i, 1 + i), true)
+		dp.paint(Vector2i(10 - i, 1 + i), true)
+		dp.paint(Vector2i(1 + i, 1), true)
+		dp.paint(Vector2i(1 + i, 10), true)
+	dp.name_edit.text = "Sanduhr"
+	await _wait(0.8)
+	await _shot("t_02_own_drawing")
+	dp._save()
+	press.input.add("mdma", 6, 65)
+	press.input.add("ketamine", 6, 65)
+	press.input.add("glow_gel", 6)
+	press.input.add("press_powder", 6)
+	await _wait(1.0)
+	await _icons_done()
+	await _wait(0.5)
+	await _shot("t_03_press_panel")
+	var pn := world.ui.current as StationPanel
+	pn._on_start()
+	for k in 3:
+		var pm := pn.minigame as PressMinigame
+		pm.hold()
+		while pm.holding and pm.pressure < pm.zone_center:
+			await get_tree().process_frame
+		pm.release()
+	await _wait(0.1)
+	await _shot("t_04_stamped")
+	while pn.minigame != null:
+		await _wait(0.1)
+	print("press job: ", press.job)
+	world.ui.current.close()
+	for id in ids.slice(0, 5):
+		press.output.add(id, 9, 70)
+	_aim(Barn.CENTER + Vector3(-0.2, 0.1, -1.0), Barn.CENTER + Vector3(0.0, 1.1, 1.2))
+	await _wait(1.2)
+	await _shot("t_05_press_barn")
+	_aim(Barn.CENTER + Vector3(-0.5, 0.1, 0.25), Barn.CENTER + Vector3(-0.56, 0.8, 1.15))
+	await _wait(0.5)
+	await _shot("t_06_tray")
+	var show := Node3D.new()
+	world.add_child(show)
+	for i in ids.size():
+		var m := PillModels.pill(show, ids[i], 0.16)
+		m.position = Vector3(-40.95 + (i % 5) * 0.42, 1.85 - (i / 5) * 0.42, 31.6)
+		m.rotation = Vector3(-PI / 2 + 0.25, 0.25, 0)
+		m.rotation.y = PI
+	_aim(Vector3(-40.1, 0.1, 30.2), Vector3(-40.1, 1.62, 31.6))
+	await _wait(0.5)
+	await _shot("t_07_designs")
+	world.ui.open_bag()
+	await _wait(1.0)
+	await _icons_done()
+	await _shot("t_08_bag")
+	world.ui.current.close()
+	get_tree().quit(0)
+
 ## Rolling table, joints, cigarettes, kokarettes and the hand press.
 func _run_roll_shots() -> void:
 	Game.new_session("ci_roll_shots", 785)

@@ -25,6 +25,7 @@ scripts/
     deal, customer Deal-Zustände (angeboten/angenommen/erledigt/verpasst/abgelehnt/abgelaufen), Kundenzustand
     save_system    Profile, atomares Schreiben, .bak-Fallback, Versionsmigration
     casino         Regeln und Quoten für Automat, Karten, Roulette (reine Logik)
+    pill_design    Tabletten-Entwurf als Item-ID („pill.…“), daraus Item und Rezept; DataDB registriert sie zur Laufzeit
     data_db        lädt data/*.json
     loc            Texte aus i18n/<lang>.json, Platzhalter {name}
     log            Logger + Ringpuffer für das Debug-Overlay

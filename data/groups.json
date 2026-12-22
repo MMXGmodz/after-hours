@@ -27,7 +27,12 @@
       "coke_brick",
       "cigarette",
       "joint",
-      "kokarette"
+      "kokarette",
+      "mdma",
+      "ketamine",
+      "c2b",
+      "@xtc",
+      "@pill"
     ],
     "price_mult": 1.35,
     "accept": 0.45,
@@ -84,7 +89,11 @@
       "cocaine",
       "cigarette",
       "joint",
-      "kokarette"
+      "kokarette",
+      "mdma",
+      "@xtc",
+      "@pill",
+      "ketamine"
     ],
     "price_mult": 0.85,
     "accept": 0.7,
@@ -141,7 +150,9 @@
       "meth_brick",
       "cigarette",
       "joint",
-      "kokarette"
+      "kokarette",
+      "ketamine",
+      "@pill"
     ],
     "price_mult": 1.1,
     "accept": 0.55,
@@ -201,7 +212,11 @@
       "lumen_vial",
       "haze_mousse",
       "shrooms",
-      "joint"
+      "joint",
+      "c2b",
+      "mdma",
+      "@xtc",
+      "@pill"
     ],
     "price_mult": 1.0,
     "accept": 0.65,

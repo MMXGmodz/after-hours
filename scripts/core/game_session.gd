@@ -73,6 +73,8 @@ var player_district: String = "lantern"
 
 func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	db = p_db
+	if db != null:
+		db.clear_pills()
 	seed_value = p_seed
 	rng.seed = p_seed
 	player_inv = Inventory.new(9, db)
@@ -252,6 +254,8 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 			else:
 				stations[uid] = Station.new(uid, equip_id, db)
 				_connect_stations()
+	if slot == "pill" and pills.is_empty():
+		create_pill(PillDesign.default_design(), "Ecstasy")
 	equipment_changed.emit(slot)
 	toast.emit(Loc.t("toast.upgrade", {"name": Loc.t(String(db.stations[equip_id]["name_key"]))}))
 	_apply_unlocks()
@@ -263,6 +267,8 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 func station_uid_for_slot(slot: String) -> String:
 	if slot in ["desk", "vat", "bench", "mixer", "roller"]:
 		return "room_" + slot
+	if slot == "pill":
+		return "barn_pill"
 	return "garage_" + slot
 
 # ---------------------------------------------------------------- bank
@@ -782,7 +788,7 @@ func _dealer_sell(did: String, cid: String) -> bool:
 	fams.shuffle()
 	var offers: Array = fams.map(func(f): return family_products(String(f)))
 	for id in d.get("also", []):
-		offers.append([String(id)])
+		offers.append(db.family_products(String(id).substr(1)) if String(id).begins_with("@") else [String(id)])
 	for ids in offers:
 		var minq := int(d["min_quality"])
 		var have := inv.count_family(ids, minq, "")
@@ -795,7 +801,7 @@ func _dealer_sell(did: String, cid: String) -> bool:
 		var units := 0
 		var spent := 0.0
 		for st in given:
-			var each := unit * _anchor_price(d, st.id) * (1.0 + (Effects.value_mult(db, st.variant) - 1.0) * 0.5)
+			var each := unit * _anchor_price(d, st.id) * pill_fame(st.id) * (1.0 + (Effects.value_mult(db, st.variant) - 1.0) * 0.5)
 			for k in st.qty:
 				if spent + each > float(d["budget"]) and units > 0:
 					inv.add(st.id, 1, st.quality, st.variant)  # over budget: back to stock
@@ -803,6 +809,7 @@ func _dealer_sell(did: String, cid: String) -> bool:
 				spent += each
 				total += each
 				units += 1
+				_count_pill(st.id, 1)
 		var cut := float(db.dealers[did].get("cut", 0.2))
 		dealers[did]["cash"] = int(dealers[did]["cash"]) + int(round(total * (1.0 - cut)))
 		c.trust = clampf(c.trust + 0.02, 0.0, 1.0)
@@ -839,6 +846,63 @@ const MIX_WORDS_B := {
 	"de": ["Komet", "Nebel", "Fuchs", "Donner", "Mond", "Funke", "Pirat", "Kobold", "Taifun", "Rabe", "Wal", "Blitz"],
 	"en": ["Comet", "Fog", "Fox", "Thunder", "Moon", "Spark", "Pirate", "Goblin", "Typhoon", "Raven", "Whale", "Bolt"],
 }
+
+# ---------------------------------------------------------------- tablets
+## The player's tablet designs: [{id, name, retired}]. The id holds the
+## whole design (see PillDesign), so stock survives even a retired design.
+var pills: Array = []
+var pill_sold: Dictionary = {}  # id -> units sold, makes a brand famous
+
+func active_pills() -> Array:
+	return pills.filter(func(p): return not bool(p.get("retired", false)))
+
+## Save a design. The same look and content again only renames it.
+func create_pill(design: Dictionary, pill_name: String) -> Dictionary:
+	var n := pill_name.strip_edges().replace("{", "").replace("}", "").left(24)
+	if n == "":
+		return _err("err.name_empty")
+	if not PillDesign.valid(design):
+		return _err("err.pill_invalid")
+	var additive := String(design.get("additive", ""))
+	if additive != "" and (not db.is_additive(additive) or bool(db.item(additive).get("flavor", false))):
+		return _err("err.pill_invalid")
+	var id := PillDesign.encode(design)
+	var entry: Dictionary = {}
+	for p in pills:
+		if String(p["id"]) == id:
+			entry = p
+		elif String(p["name"]) == n and not bool(p.get("retired", false)):
+			return _err("err.pill_name_taken")
+	if (entry.is_empty() or bool(entry.get("retired", false))) and active_pills().size() >= PillDesign.MAX_DESIGNS:
+		return _err("err.pill_full")
+	if entry.is_empty():
+		entry = {"id": id}
+		pills.append(entry)
+	entry["name"] = n
+	entry["retired"] = false
+	db.register_pill(id, n)
+	return {"ok": true, "id": id}
+
+## Take a design off the press. Tablets already made keep their name.
+func retire_pill(id: String) -> void:
+	for p in pills:
+		if String(p["id"]) == id:
+			p["retired"] = true
+			db.register_pill(id, String(p["name"]), false)
+
+## A known brand sells for up to 25 % more (full fame after 200 sold).
+func pill_fame(id: String) -> float:
+	return 1.0 + 0.25 * clampf(float(pill_sold.get(id, 0)) / 200.0, 0.0, 1.0)
+
+func count_pills(inv: Inventory) -> void:
+	for i in inv.size():
+		var st := inv.get_slot(i)
+		if st != null:
+			_count_pill(st.id, st.qty)
+
+func _count_pill(id: String, qty: int) -> void:
+	if PillDesign.is_pill(id):
+		pill_sold[id] = int(pill_sold.get(id, 0)) + qty
 
 func mix_key(item_id: String, variant: String) -> String:
 	return String(db.item(item_id).get("family", "")) + "|" + variant
@@ -1124,13 +1188,16 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 	x.family = String(fams[rng.randi_range(0, fams.size() - 1)])
 	x.product = _pick_product(d, x.family)
 	var extras := _side_products(d)
+	var side := false
 	if forced_qty < 0 and forced_effect == "" and not extras.is_empty() and rng.randf() < SIDE_CHANCE:
-		x.product = String(extras[rng.randi_range(0, extras.size() - 1)])
-		x.family = String(db.item(x.product)["family"])
-	var price := _anchor_price(d, x.product) * (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
+		side = true
+		var pick := String(extras[rng.randi_range(0, extras.size() - 1)])
+		x.product = "" if pick.begins_with("@") else pick
+		x.family = pick.substr(1) if x.product == "" else String(db.item(pick)["family"])
+	var price := (_family_price(x.family) if side and x.product == "" else _anchor_price(d, x.product)) * (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
 	# Sometimes customers ask for a specific (discovered) effect and pay more.
 	x.req_effect = forced_effect
-	if x.req_effect == "" and forced_qty < 0 and not (x.product in extras) and rng.randf() < float(d.get("effect_request_chance", 0.0)):
+	if x.req_effect == "" and forced_qty < 0 and not side and rng.randf() < float(d.get("effect_request_chance", 0.0)):
 		var liked: Array = d.get("likes_effects", [])
 		if not liked.is_empty():
 			x.req_effect = String(liked[rng.randi_range(0, liked.size() - 1)])
@@ -1159,14 +1226,28 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 const SIDE_CHANCE := 0.35
 
 func _side_products(d: Dictionary) -> Array:
-	return (d.get("also", []) as Array).filter(func(id): return int(stats["produced"].get(String(id), 0)) > 0)
+	return (d.get("also", []) as Array).filter(func(e): return not _produced_of(String(e)).is_empty())
+
+## Items the player has made that match a wish ("cigarette" or "@xtc").
+func _produced_of(wish: String) -> Array:
+	if not wish.begins_with("@"):
+		return [wish] if int(stats["produced"].get(wish, 0)) > 0 else []
+	return db.family_products(wish.substr(1)).filter(func(id): return int(stats["produced"].get(String(id), 0)) > 0)
+
+## Asking price for "anything of this family": the average of what you make.
+func _family_price(family: String) -> float:
+	var ids := _produced_of("@" + family)
+	var sum := 0.0
+	for id in ids:
+		sum += float(db.item(String(id)).get("base_value", 1))
+	return sum / maxf(1.0, ids.size()) * 1.25
 
 ## Unit price before trust and reputation. The anchor is what a customer
 ## pays for their usual goods; side products go by their own value.
 func _anchor_price(d: Dictionary, product: String) -> float:
 	if product == "":
 		return float(d["price_anchor"])
-	if product in (d.get("also", []) as Array):
+	if db.matches(product, d.get("also", [])):
 		return float(db.item(product).get("base_value", 1)) * 1.25
 	return float(d["price_anchor"]) * float(db.item(product).get("deal_mult", 1.0))
 
@@ -1292,6 +1373,8 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 			if e in liked:
 				unit_bonus += 0.15
 				liked_hits += st.qty
+		unit_bonus += pill_fame(st.id) - 1.0
+		_count_pill(st.id, st.qty)
 		bonus += unit_bonus * x.price * st.qty
 	var avg_q := float(q_sum) / float(x.qty)
 	var tip := int(round(bonus))
@@ -1860,7 +1943,7 @@ func to_dict() -> Dictionary:
 		"messages": messages, "quests": quests, "discovered": discovered,
 		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
-		"last_favor_day": last_favor_day, "properties": properties, "safe_cash": safe_cash, "mix_names": mix_names, "dealers": _dealers_to_dict(), "staff": staff, "vehicles": vehicles,
+		"last_favor_day": last_favor_day, "properties": properties, "safe_cash": safe_cash, "mix_names": mix_names, "pills": pills, "pill_sold": pill_sold, "dealers": _dealers_to_dict(), "staff": staff, "vehicles": vehicles,
 		"placements": placements, "furniture": furniture, "next_furn_id": next_furn_id, "rep": rep, "card_game": card_game, "casino_pending": casino_pending,
 		"police": police.to_dict(), "street": street.to_dict(),
 	}
@@ -1871,6 +1954,10 @@ func load_dict(d: Dictionary) -> void:
 	if d.has("rng_state"):
 		rng.state = String(d["rng_state"]).to_int()
 	clock.total_minutes = int(d.get("time", 420))
+	pills = Array(d.get("pills", []))
+	pill_sold = Dictionary(d.get("pill_sold", {}))
+	for p in pills:
+		db.register_pill(String(p["id"]), String(p["name"]), not bool(p.get("retired", false)))
 	wallet.load_dict(Dictionary(d.get("wallet", {})))
 	player_inv = Inventory.new(9, db)
 	player_inv.load_array(Array(d.get("player_inv", [])))
