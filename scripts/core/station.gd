@@ -14,6 +14,10 @@ var input: Inventory
 var output: Inventory
 var job: Dictionary = {}  # {recipe, batches, remaining, total, outputs:[dicts]}
 var last_error: String = ""
+## Grime from finished jobs, 0..100. Every 10 points cost 1 quality on new
+## jobs; cleaning (player or cleaner) brings it back down.
+var dirt: float = 0.0
+const DIRT_PER_JOB := 6.0
 
 func _init(p_uid: String = "", p_type: String = "", p_db: DataDB = null) -> void:
 	uid = p_uid
@@ -130,6 +134,7 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 		return false
 	var def := definition()
 	var outputs: Array = []
+	var pen := dirt_penalty()
 	var src: String = String(r.get("quality_from", ""))
 	var consumed: Array = []  # [quality, variant] per consumed source unit
 	var effect := ""
@@ -168,9 +173,9 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 					groups[key] = int(groups.get(key, 0)) + per
 			for key in groups:
 				var parts: PackedStringArray = String(key).split("|")
-				outputs.append({"id": out_id, "qty": int(groups[key]), "q": clampi(int(parts[0]) + int(r.get("quality_add", 0)), 0, 100), "v": parts[1]})
+				outputs.append({"id": out_id, "qty": int(groups[key]), "q": clampi(int(parts[0]) + int(r.get("quality_add", 0)) - pen, 0, 100), "v": parts[1]})
 		else:
-			var q: int = clampi(int(r.get("base_quality", 50)) + int(def.get("quality_bonus", 0)) + quality_bonus, 0, 100)
+			var q: int = clampi(int(r.get("base_quality", 50)) + int(def.get("quality_bonus", 0)) + quality_bonus - pen, 0, 100)
 			outputs.append({"id": out_id, "qty": per * batches, "q": q})
 	var minutes: float = float(r.get("minutes", 10))
 	if src != "" and bool(r.get("per_batch_time", true)):
@@ -204,6 +209,8 @@ func _try_complete() -> void:
 			rest.append({"id": o["id"], "qty": left, "q": o["q"], "v": o.get("v", "")})
 	if rest.is_empty():
 		job = {}
+		if kind() != "storage":
+			dirt = minf(100.0, dirt + DIRT_PER_JOB)
 		last_error = ""
 		job_finished.emit(self)
 	else:
@@ -225,8 +232,15 @@ func items_in_job() -> int:
 		n += int(o["qty"])
 	return n
 
+func dirt_penalty() -> int:
+	return int(dirt / 10.0)
+
+func clean(amount: float = 100.0) -> void:
+	dirt = maxf(0.0, dirt - amount)
+	changed.emit()
+
 func to_dict() -> Dictionary:
-	return {"uid": uid, "type": type_id, "in": input.to_array(), "out": output.to_array(), "job": job}
+	return {"uid": uid, "type": type_id, "in": input.to_array(), "out": output.to_array(), "job": job, "dirt": dirt}
 
 func load_dict(d: Dictionary) -> void:
 	type_id = String(d.get("type", type_id))
@@ -236,4 +250,5 @@ func load_dict(d: Dictionary) -> void:
 	input.load_array(Array(d.get("in", [])))
 	output.load_array(Array(d.get("out", [])))
 	job = Dictionary(d.get("job", {}))
+	dirt = float(d.get("dirt", 0.0))
 	changed.emit()

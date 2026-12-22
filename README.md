@@ -44,6 +44,7 @@ Screenshots-Tour (braucht ein Display oder `xvfb-run`): `godot --path . -- --sho
 Nur die Menüs (Shop, Inventar, Station, Kontakte): `godot --path . -- --ui-shots=/tmp/ui-shots`
 Inhaltswelle (Werkhalle, Hash-Linie, Bank, Tasche, Personal, Pier Motors, Fahrzeuge): `godot --path . -- --content-shots=/tmp/content-shots`
 Straßenleben (Vapes, Gruppen, Partys, Deal-Fenster, Fahndung): `godot --path . -- --street-shots=/tmp/street-shots`
+M3-Rest (Bau-Modus, Möbel, Schmutz, Personal-Rollen, Saltwick, Ruf): `godot --path . -- --m3-shots=/tmp/m3-shots` (Ordner muss existieren)
 Scheunen-Welle (Scheune, Ernte, Mix, Dealer, Gratisprobe, Südstraße, 3. Person, Kontrollpunkt, Transporter, Verpackung, Bank): `godot --path . -- --barn-shots=/tmp/barn-shots`
 
 ## Steuerung
@@ -60,6 +61,7 @@ Scheunen-Welle (Scheune, Ernte, Mix, Dealer, Gratisprobe, Südstraße, 3. Person
 | Tasche / Inventar | I | Y |
 | Fahrzeug auf/ab, Auto aussteigen | F | B |
 | Kamera 1./3. Person | V | Steuerkreuz hoch |
+| Bau-Modus (E aufheben/abstellen, R drehen, Q verkaufen, T Möbelkatalog) | B | Steuerkreuz runter |
 | Auto: Gas/Bremse, Lenken | W/S, A/D | linker Stick |
 | Schnellspeichern / -laden | F5 / F9 | – |
 | Debug-Overlay (F6 +1 h, F7 +100 $) | F3 | – |

@@ -681,5 +681,122 @@
       "lids": 0.1,
       "glasses": true
     }
+  },
+  "lyra": {
+    "name": "Lyra Voss",
+    "bio_key": "cust.lyra.bio",
+    "district": "saltwick",
+    "min_quality": 35,
+    "price_anchor": 38,
+    "budget": 300,
+    "qty_min": 2,
+    "qty_max": 5,
+    "trust": 0.2,
+    "active_from": 11,
+    "active_to": 23,
+    "interval_hours": 5,
+    "spot": "dock_market",
+    "home": "lyra_home",
+    "likes_branded": false,
+    "unlock": "rank_2",
+    "sample": true,
+    "families": [
+      "vape",
+      "lumen"
+    ],
+    "likes_effects": [
+      "neon",
+      "aurora"
+    ],
+    "effect_request_chance": 0.3,
+    "look": {
+      "skin": "#8a5a3a",
+      "shirt": "#20a0a0",
+      "pants": "#2a2a34",
+      "hair": "#101010",
+      "hair_style": "long",
+      "height": 1.7,
+      "lids": 0.2,
+      "jacket": "#1a3040"
+    }
+  },
+  "hask": {
+    "name": "Hask Morrow",
+    "bio_key": "cust.hask.bio",
+    "district": "saltwick",
+    "min_quality": 40,
+    "price_anchor": 62,
+    "budget": 620,
+    "qty_min": 2,
+    "qty_max": 6,
+    "trust": 0.2,
+    "active_from": 18,
+    "active_to": 4,
+    "interval_hours": 6,
+    "spot": "crane_yard",
+    "home": "hask_home",
+    "likes_branded": false,
+    "unlock": "rep:saltwick:25",
+    "families": [
+      "coke"
+    ],
+    "wants": [
+      "cocaine",
+      "coke_brick"
+    ],
+    "likes_effects": [
+      "inferno",
+      "neon"
+    ],
+    "effect_request_chance": 0.3,
+    "look": {
+      "skin": "#e0b090",
+      "shirt": "#3a3a3a",
+      "pants": "#222226",
+      "hair": "#a04020",
+      "hair_style": "cap",
+      "cap": "#d04020",
+      "height": 1.84,
+      "lids": 0.4,
+      "beard": true
+    }
+  },
+  "mott": {
+    "name": "Mott Duran",
+    "bio_key": "cust.mott.bio",
+    "district": "saltwick",
+    "min_quality": 45,
+    "price_anchor": 72,
+    "budget": 900,
+    "qty_min": 3,
+    "qty_max": 7,
+    "trust": 0.2,
+    "active_from": 20,
+    "active_to": 5,
+    "interval_hours": 7,
+    "spot": "crane_yard",
+    "home": "mott_home",
+    "likes_branded": true,
+    "unlock": "rep:saltwick:50",
+    "families": [
+      "meth",
+      "shroom"
+    ],
+    "likes_effects": [
+      "zombie",
+      "glowing"
+    ],
+    "effect_request_chance": 0.35,
+    "look": {
+      "skin": "#6b4630",
+      "shirt": "#f0f0f0",
+      "pants": "#1a1a22",
+      "hair": "#cccccc",
+      "hair_style": "short",
+      "height": 1.78,
+      "lids": 0.5,
+      "jacket": "#2a2a50",
+      "glasses": true
+    }
   }
 }

@@ -9,6 +9,7 @@ var smoke_seconds: float = -1.0
 var screenshot_path: String = ""
 var shots_dir: String = ""
 var barn_only := false
+var m3_only := false
 var content_only := false
 var street_only := false
 var ui_only := false
@@ -28,6 +29,9 @@ func _ready() -> void:
 		elif a.begins_with("--street-shots="):
 			shots_dir = a.split("=")[1]
 			street_only = true
+		elif a.begins_with("--m3-shots="):
+			shots_dir = a.split("=")[1]
+			m3_only = true
 		elif a.begins_with("--barn-shots="):
 			shots_dir = a.split("=")[1]
 			barn_only = true
@@ -35,7 +39,9 @@ func _ready() -> void:
 			shots_dir = a.split("=")[1]
 			content_only = true
 	if shots_dir != "":
-		if barn_only:
+		if m3_only:
+			_run_m3_shots()
+		elif barn_only:
 			_run_barn_shots()
 		elif street_only:
 			_run_street_shots()
@@ -763,6 +769,111 @@ func _run_barn_shots() -> void:
 	_aim(Vector3(-46.0, 0.1, 9.6), Vector3(-47.0, 0.8, 13.2))
 	await _wait(1.0)
 	await _shot("b_23_bench_after_mix")
+	get_tree().quit()
+
+## M3 rest tour: build mode, furniture, transport/cleaning workers, grime,
+## second district Saltwick with standing.
+func _run_m3_shots() -> void:
+	Game.new_session("ci_m3_shots", 782)
+	_start_world()
+	var s := Game.session
+	s.add_xp(2500)
+	s.wallet.earn(9000, "debug", "shots")
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	await _wait(2.5)
+	var f := IconFactory.instance()
+	var tries := 0
+	while f != null and (not f._queue.is_empty() or f._busy != "") and tries < 300:
+		await _wait(0.2)
+		tries += 1
+	var pl := world.placement
+	var R := World.ROOM
+	# 1) build mode: pick up the vat and carry it to a new spot
+	_aim(R + Vector3(0.5, 0.1, 2.4), R + Vector3(-3.0, 0.6, -2.4))
+	await _wait(0.5)
+	pl.toggle()
+	pl._pick("room_vat")
+	_aim(R + Vector3(0.0, 0.1, 2.6), R + Vector3(-2.2, 0.0, -0.6))
+	await _wait(0.8)
+	await _shot("m_01_build_mode_carry")
+	_aim(R + Vector3(0.6, 0.1, 1.6), R + Vector3(0.0, 0.0, 3.0))
+	await _wait(0.8)
+	await _shot("m_02_blocked_at_door")
+	_aim(R + Vector3(0.0, 0.1, 2.6), R + Vector3(-2.2, 0.0, -0.6))
+	await _wait(0.6)
+	pl._place()
+	# 2) furniture: catalog, then a furnished room
+	pl._open_catalog()
+	await _wait(0.6)
+	await _shot("m_03_furniture_catalog")
+	pl._close_catalog()
+	var spots := [["sofa", Vector3(-1.0, 0, 2.6), 0], ["plant", Vector3(-4.0, 0, -0.6), 0], ["floor_lamp", Vector3(1.0, 0, 2.9), 0],
+		["arcade", Vector3(4.0, 0, 2.6), 3], ["metal_shelf", Vector3(-0.6, 0, -1.3), 0], ["speaker", Vector3(2.6, 0, 2.9), 0]]
+	for e in spots:
+		var r := s.buy_furniture(String(e[0]), "room", (R + (e[1] as Vector3)).x, (R + (e[1] as Vector3)).z, int(e[2]) * PI / 2)
+		print("furniture ", e[0], " ", r)
+	pl.sync_furniture()
+	pl.stop()
+	(s.stations["room_vat"] as Station).dirt = 64.0
+	(s.stations["room_bench"] as Station).dirt = 30.0
+	await _wait(1.5)
+	_aim(R + Vector3(2.4, 0.1, 0.4), R + Vector3(-3.0, 0.4, 1.4))
+	await _wait(1.0)
+	await _shot("m_04_furnished_room")
+	# 3) grime and cleaning
+	world.ui.open_station(s.stations["room_vat"])
+	await _wait(0.6)
+	await _shot("m_05_station_grime")
+	world.ui.current.close()
+	s.hire("kai")
+	s.hire("mo")
+	s.assign_role("kai", "clean")
+	s.assign_role("mo", "transport", "@outputs", "room_shelf")
+	(s.stations["room_bench"] as Station).output.add("lumen_vial", 6, 60)
+	s.advance_minutes(1)
+	(s.stations["room_vat"] as Station).dirt = 64.0
+	await _wait(1.5)
+	_aim(R + Vector3(2.0, 0.1, 2.8), R + Vector3(-2.0, 0.6, -1.0))
+	await _wait(1.0)
+	await _shot("m_06_cleaner_at_work")
+	world.ui.open_phone()
+	var ph := world.ui.current as PhonePanel
+	ph.tabs.current_tab = 8
+	await _wait(0.6)
+	await _shot("m_07_phone_staff_roles")
+	world.ui.current.close()
+	# 4) Saltwick
+	_aim(Vector3(50.0, 0.1, -3.0), Vector3(66.0, 2.0, 0.0))
+	await _wait(1.5)
+	await _shot("m_08_canal_bridge")
+	s.rep_add("saltwick", 26.0)
+	_aim(Vector3(66.0, 0.1, 3.5), Vector3(90.0, 2.5, -2.0))
+	await _wait(1.5)
+	await _shot("m_09_saltwick_street")
+	_aim(Vector3(74.0, 0.1, 4.0), Vector3(79.0, 1.2, 10.5))
+	await _wait(1.2)
+	await _shot("m_10_fish_market")
+	_aim(Vector3(80.0, 0.1, -3.0), Vector3(87.0, 4.0, -15.0))
+	await _wait(1.2)
+	await _shot("m_11_crane_yard")
+	world.ui.open_phone()
+	ph = world.ui.current as PhonePanel
+	ph.tabs.current_tab = 4
+	await _wait(0.8)
+	await _shot("m_12_phone_map_standing")
+	world.ui.current.close()
+	# 5) barn rearranged (placements are applied when the world loads)
+	s.rent_property("barn")
+	s.set_placement("barn_bed1", -48.0, 39.5, PI / 2)
+	s.set_placement("barn_bed2", -44.5, 39.5, PI / 2)
+	pl.items["barn_bed1"]["node"].global_position = Vector3(-48.0, 0, 39.5)
+	pl.items["barn_bed1"]["node"].rotation.y = PI / 2
+	pl.items["barn_bed2"]["node"].global_position = Vector3(-44.5, 0, 39.5)
+	pl.items["barn_bed2"]["node"].rotation.y = PI / 2
+	var b := Barn.CENTER
+	_aim(b + Vector3(-1.0, 0.1, -3.0), b + Vector3(-7, 0.4, 5.0))
+	await _wait(1.5)
+	await _shot("m_13_barn_rearranged")
 	get_tree().quit()
 
 func _wait(sec: float) -> void:

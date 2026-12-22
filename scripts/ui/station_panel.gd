@@ -7,6 +7,8 @@ var recipe_pick: OptionButton
 var info: Label
 var status: Label
 var progress: ProgressBar
+var dirt_label: Label
+var clean_btn: Button
 var start_btn: Button
 var collect_btn: Button
 var recipe_ids: Array = []
@@ -65,6 +67,16 @@ func setup(p_station: Station) -> void:
 	progress.step = 0.001
 	c3.add_child(progress)
 	status = UIKit.label(c3, "", 15, UIKit.ACCENT2, 320)
+	var drow := UIKit.hbox(c3, 8)
+	dirt_label = UIKit.label(drow, "", 14, UIKit.DIM, 200)
+	clean_btn = UIKit.button(drow, Loc.t("station.clean"), func() -> void:
+		var r := Game.session.clean_station(station.uid)
+		if r["ok"]:
+			Sfx.play(self, "done")
+			Game.session.toast.emit(Loc.t("toast.cleaned", {"name": Loc.t(String(station.definition().get("name_key", "")))}))
+		else:
+			Sfx.play(self, "error")
+		refresh(), 130)
 	game_box = UIKit.vbox(c3)
 	var c4 := UIKit.vbox(row)
 	UIKit.label(c4, Loc.t("ui.station_output"), 18, UIKit.ACCENT)
@@ -114,6 +126,9 @@ func refresh() -> void:
 		status.text = Loc.t("ui.working", {"min": int(station.job["remaining"])})
 	else:
 		status.text = Loc.t("ui.idle")
+	dirt_label.text = Loc.t("station.dirt", {"n": int(station.dirt), "q": station.dirt_penalty()})
+	dirt_label.add_theme_color_override("font_color", UIKit.DIM if station.dirt < 30.0 else Color(1.0, 0.6, 0.3))
+	clean_btn.disabled = station.dirt <= 0.0 or station.is_busy()
 
 ## "raw + additive -> result" with icons. An effect blend the player has not
 ## made yet shows as "?" instead of its effects.

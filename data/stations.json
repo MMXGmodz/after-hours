@@ -239,5 +239,10 @@
     "output_slots": 4,
     "tier": 1,
     "needs": "barn"
+  },
+  "furn_shelf": {
+    "kind": "storage",
+    "name_key": "furn.metal_shelf",
+    "slots": 16
   }
 }

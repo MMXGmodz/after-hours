@@ -101,8 +101,19 @@ Leons Screenshots vom 22.12. (Scheune, Dealer-Verwaltung, Deal-Banner, Kunden-Ef
 - **Bank nach krassem Mix:** Hat die Ware mindestens 2 Effekte oder eine Reaktion, geht der Kunde nach dem Effekt zur nächsten freien Parkbank (6 Bänke) und setzt sich etwa 35 Sekunden hin.
 - Geprüft: 17 Tests in `test_barn.gd`, Scheunen-Screenshot-Tour (`-- --barn-shots=DIR`, 23 Bilder) unter Xvfb/OpenGL. **Nicht getestet:** Windows/echte Grafikkarte, wie sich Dealer-Tempo, Kontrollpunkt, 3.-Person-Kamera und das Hinsetzen in echter Spielzeit anfühlen.
 
+## M3-Rest (nach Scheunen-Welle, eigener PR) – M3: 9/9 geprüft
+Leons „Mach weiter“: die letzten drei M3-Punkte.
+- **Freies Platzieren (Taste B, Bau-Modus):** In Zimmer, Werkhalle und Scheune Stationen, Regale, Betten und Möbel anschauen und mit E aufheben, mit R drehen, wieder mit E abstellen. Ein grüner/roter Rahmen zeigt, ob der Platz passt (Raster 0,25 m, nicht in der Tür, keine Überschneidung, nur in eigenen Räumen). Positionen werden gespeichert; Inhalt und Job der Station bleiben erhalten.
+- **Möbelkatalog (T im Bau-Modus):** Pflanze, Stehlampe (mit Licht), Sessel, Sofa, Lautsprecher, Metallregal (16 Plätze, eigenes Lager), Arcade-Automat; teils ab Rang 1/2. Q verkauft ein gehaltenes Möbelstück für die Hälfte (direkt nach dem Kauf voll zurück); volle Regale lassen sich nicht verkaufen.
+- **Personal-Rollen:** Produktion (wie bisher), **Transport** (trägt alle 15 Min bis zu 20 Einheiten von „Fertigware aller Stationen“ oder einem Lager in ein Ziellager, Handy zeigt „getragen“) und **Reinigung**. Neuer Mitarbeiter Kai Moreau (ab Rang 2).
+- **Schmutz:** Jeder fertige Job macht eine Station 6 % schmutziger; pro 10 % −1 Qualität. Braune Flecken am Boden zeigen es. „Putzen“ im Stationsfenster (10 Spielminuten) oder eine Reinigungskraft.
+- **Zweites Viertel „Saltwick“** östlich über Kanal und Brücke: Hafenstraße, Fischmarkthalle mit Ständen, Containerlager mit gelbem Kran, Kai mit Boot, Lagerhaus. Neue Kunden Lyra (Fischmarkt, per Gratisprobe), Hask (ab Ruf 25), Mott (ab Ruf 50).
+- **Ruf pro Viertel:** Lantern Row startet bei 20, Saltwick bei 0. Gute Deals heben ihn, verpasste Deals, ignorierte Beschwerden und Festnahmen senken ihn. Ruf ändert Preise (×0,95 bis ×1,20) und Gratisproben-Chance und schaltet Kunden frei. Handy-Karte zeigt beide Viertel mit Stufe und Preisfaktor; HUD zeigt das aktuelle Viertel.
+- Geprüft: 8 neue Tests in `test_m3_rest.gd` (Raster-Regeln, Möbel kaufen/verkaufen/Lager, Speichern von Platzierung und Möbeln, Transport aus Lager und Stationen, Schmutz + Reinigung, Ruf pro Viertel, Ruf-Verlust bei verpasstem Deal); Wirtschafts-Bot putzt jetzt Stationen. Screenshot-Tour `-- --m3-shots=DIR` (13 Bilder) unter Xvfb/OpenGL. **Nicht getestet:** Windows/echte Grafikkarte, wie sich der Bau-Modus mit Maus in echter Spielzeit anfühlt. Transport-Personal läuft nicht sichtbar hin und her, sondern steht abwechselnd an Quelle und Ziel.
+
 ## Letzter Testlauf
-- `tools/run_tests.sh` (Scheunen-Welle inkl. Transporter/Verpackung/Bank): 110/110 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- `tools/run_tests.sh` (M3-Rest): 118/118 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- Vorher `tools/run_tests.sh` (Scheunen-Welle inkl. Transporter/Verpackung/Bank): 110/110 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - Vorher: 93/93 Unit-/Smoke-/Bot-Tests (Stand Straßenleben; Inhaltswelle 77/77), E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.
 - Bot-Kennzahlen (Seed 4711, 10 Tage): Endkasse 3837 $, Rang 3, 65 Deals, Tagesgewinn ab Tag 5 ca. 190–590 $.
@@ -110,12 +121,11 @@ Leons Screenshots vom 22.12. (Scheune, Dealer-Verwaltung, Deal-Banner, Kunden-Ef
 ## Bekannte Lücken / offen
 - Controller und Audio auf echter Hardware nicht getestet (Container ohne Gamepad/Soundkarte).
 - NPCs nutzen einen Wegpunkt-Graphen (Gehwege + Zebrastreifen), kein Navmesh; sie weichen dem Spieler nicht aktiv aus.
-- „Ruf pro Viertel“ ist nach M3 verschoben, weil es erst ein Viertel gibt.
 - Der Bot findet in 10 Tagen nur 2 Mischungen; die Hauptaufgabe „3 Mischungen entdecken“ braucht gezieltes Ausprobieren.
 - Keine Musik (nur prozedurale Effekte). Grafik ist bewusst prozedurale Low-Poly-Platzhaltergeometrie.
-- Rivalen-Ereignisse, Immobilienkauf (nur Miete), freies Platzieren: noch nicht begonnen (M3–M4). Polizei: Grundsystem steht (siehe Straßenleben).
+- Rivalen-Ereignisse, Immobilienkauf (nur Miete): noch nicht begonnen (M3–M4). Polizei: Grundsystem steht (siehe Straßenleben).
 - Autofahren ist bewusst einfach (keine Physik-Federung, keine Verkehrs-NPCs).
 
 ## Nächster Schritt
-Rest von M3: freies Platzieren, zweites Viertel mit Ruf pro Viertel.
+M4: Rivalen-Crew, Endgame, Barrierefreiheit, Musik (siehe ROADMAP).
 Offen aus M1: Windows-Build auf echter Hardware starten.

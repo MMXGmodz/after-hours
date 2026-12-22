@@ -1,0 +1,4 @@
+{
+  "lantern": {"name_key": "district.lantern", "x_min": -200, "x_max": 57, "start_rep": 20},
+  "saltwick": {"name_key": "district.saltwick", "x_min": 57, "x_max": 200, "start_rep": 0}
+}

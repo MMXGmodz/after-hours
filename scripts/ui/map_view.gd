@@ -4,9 +4,9 @@ extends Control
 ## the player, active meeting points and known contacts.
 
 const X0 := -57.0
-const X1 := 57.0
+const X1 := 110.0
 const Z0 := -20.0
-const Z1 := 22.0
+const Z1 := 44.0
 var world: Node
 
 func _init() -> void:
@@ -33,9 +33,9 @@ func _draw() -> void:
 	# water
 	draw_rect(Rect2(_to_px(Vector3(19, 0, 14)), Vector2(30, 8) * s), Color(0.05, 0.14, 0.24))
 	# road + sidewalks
-	draw_rect(Rect2(_to_px(Vector3(-55, 0, -5)), Vector2(110, 10) * s), Color(0.13, 0.13, 0.15))
+	draw_rect(Rect2(_to_px(Vector3(-55, 0, -5)), Vector2(163, 10) * s), Color(0.13, 0.13, 0.15))
 	for z in [-6.5, 6.5]:
-		draw_rect(Rect2(_to_px(Vector3(-55, 0, z - 1.5)), Vector2(110, 3) * s), Color(0.22, 0.22, 0.25))
+		draw_rect(Rect2(_to_px(Vector3(-55, 0, z - 1.5)), Vector2(163, 3) * s), Color(0.22, 0.22, 0.25))
 	for r in world.map_rects:
 		var rect: Rect2 = r[0]
 		draw_rect(Rect2(_to_px(Vector3(rect.position.x, 0, rect.position.y)), rect.size * s), r[1])
@@ -43,7 +43,8 @@ func _draw() -> void:
 	var nav: NavGraph = world.nav
 	# named places
 	var labels := {"kessler": "spot.kessler", "laundry": "spot.laundry", "park": "spot.park",
-		"club_door": "spot.club_door", "mural_wall": "spot.mural_wall", "pier": "spot.pier"}
+		"club_door": "spot.club_door", "mural_wall": "spot.mural_wall", "pier": "spot.pier",
+		"dock_market": "spot.dock_market", "crane_yard": "spot.crane_yard"}
 	for pname in labels:
 		var p := _to_px(nav.place_pos(pname))
 		draw_circle(p, 4, UIKit.DIM)

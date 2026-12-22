@@ -18,6 +18,7 @@ var party_label: Label
 var banner: DealBanner
 var compass: Compass
 var curfew_label: Label
+var district_label: Label
 var unread: int = 0
 
 func _init() -> void:
@@ -32,6 +33,7 @@ func build(p_player: Player) -> void:
 	clock_label = UIKit.label(tv, "", 22, UIKit.ACCENT)
 	cash_label = UIKit.label(tv, "", 20, UIKit.TEXT)
 	phone_hint = UIKit.label(tv, "", 15, UIKit.ACCENT2)
+	district_label = UIKit.label(tv, "", 15, UIKit.DIM)
 	var tr := UIKit.panel(self)
 	tr.name = "QuestPanel"
 	tr.custom_minimum_size = Vector2(420, 0)
@@ -163,6 +165,7 @@ func _process(_d: float) -> void:
 	clock_label.text = "%s  %s" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.time_string()] + "   " + Loc.t("day.short", {"d": s.clock.day() + 1})
 	cash_label.text = Loc.t("ui.cash", {"cash": s.wallet.cash}) + (Loc.t("hud.bank", {"bank": s.wallet.bank}) if s.wallet.bank > 0 else "") + ("   " + Loc.t("hud.debt", {"debt": s.debt}) if s.debt > 0 else "") + "   " + Loc.t(String(Game.db.ranks[s.rank]["name_key"]))
 	phone_hint.text = Loc.t("hud.unread", {"n": unread, "key": InputSetup.key_name("phone")}) if unread > 0 else Loc.t("hud.phone", {"key": InputSetup.key_name("phone")})
+	district_label.text = Loc.t("hud.district", {"district": Loc.t(String(Game.db.districts.get(s.player_district, {}).get("name_key", ""))), "tier": Loc.t("rep.tier%d" % s.rep_tier(s.player_district))})
 	var q := s.current_quest()
 	quest_label.text = Loc.t(String(q["text_key"])) if not q.is_empty() else Loc.t("hud.free_play")
 	target_label.text = _target_text()
