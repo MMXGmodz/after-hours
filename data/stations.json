@@ -265,5 +265,30 @@
     "output_slots": 6,
     "tier": 1,
     "needs": "barn"
+  },
+  "furn_wood": {
+    "kind": "storage",
+    "name_key": "furn.wood_shelf",
+    "slots": 8
+  },
+  "furn_cabinet": {
+    "kind": "storage",
+    "name_key": "furn.cabinet",
+    "slots": 12
+  },
+  "furn_rack": {
+    "kind": "storage",
+    "name_key": "furn.big_rack",
+    "slots": 24
+  },
+  "furn_fridge": {
+    "kind": "storage",
+    "name_key": "furn.fridge",
+    "slots": 10
+  },
+  "parcel_box": {
+    "kind": "storage",
+    "name_key": "furn.parcel",
+    "slots": 12
   }
 }

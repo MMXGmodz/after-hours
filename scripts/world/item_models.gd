@@ -65,6 +65,36 @@ static func _bag(n: Node3D, color: Color, print_color: Color) -> void:
 static func _vial_small(n: Node3D, p: Vector3) -> void:
 	_m(n, _cyl(0.02, 0.08), p + Vector3(0, 0.04, 0), Color(0.25, 0.95, 0.85), 1.0)
 
+## Skateboards of Pier Motors; wheels at the bottom, nose toward -Z.
+static func _board(n: Node3D, id: String) -> void:
+	var deck: Color = {"board_drift": Color(0.45, 0.42, 0.38), "board_feather": Color(0.55, 0.85, 0.95), "board_cruiser": Color(0.7, 0.42, 0.2), "board_trail": Color(0.25, 0.4, 0.22), "board_gold": Color(1.0, 0.78, 0.25)}[id]
+	var len_z: float = {"board_cruiser": 0.5, "board_trail": 0.46}.get(id, 0.4)
+	var w := 0.12 if id == "board_trail" else 0.105
+	var y := 0.062 if id == "board_trail" else 0.042
+	var wheel := 0.034 if id == "board_trail" else 0.018
+	_m(n, _box(Vector3(w, 0.012, len_z - 0.1)), Vector3(0, y, 0), deck, 0.25 if id == "board_gold" else 0.0)
+	for s in [-1.0, 1.0]:
+		_m(n, _box(Vector3(w * 0.94, 0.012, 0.07)), Vector3(0, y + 0.009, s * (len_z / 2 - 0.022)), deck, 0.25 if id == "board_gold" else 0.0, Vector3(-s * 0.3, 0, 0))
+	_m(n, _box(Vector3(w * 0.9, 0.004, len_z - 0.12)), Vector3(0, y + 0.008, 0), Color(0.12, 0.12, 0.13))
+	var stripe: Color = {"board_drift": Color(0.75, 0.3, 0.2), "board_feather": Color.WHITE, "board_cruiser": Color(0.95, 0.85, 0.6), "board_trail": Color(0.95, 0.55, 0.15), "board_gold": Color(0.15, 0.1, 0.1)}[id]
+	_m(n, _box(Vector3(0.018, 0.003, len_z - 0.12)), Vector3(0, y + 0.011, 0), stripe)
+	for z in [-len_z * 0.33, len_z * 0.33]:
+		_m(n, _box(Vector3(w * 0.8, 0.012, 0.02)), Vector3(0, y - 0.012, z), Color(0.7, 0.7, 0.72))
+		for x in [-w * 0.45, w * 0.45]:
+			_m(n, _cyl(wheel, 0.03 if id == "board_trail" else 0.02), Vector3(x, wheel, z), Color(0.1, 0.1, 0.1) if id == "board_trail" else stripe, 0.0, Vector3(0, 0, PI / 2))
+
+static func _ammo(n: Node3D, id: String) -> void:
+	var c: Color = {"ammo_pistol": Color(0.25, 0.4, 0.6), "ammo_shell": Color(0.65, 0.2, 0.18), "ammo_rifle": Color(0.3, 0.42, 0.25)}[id]
+	_m(n, _box(Vector3(0.24, 0.13, 0.17)), Vector3(0, 0.065, 0), c)
+	_m(n, _box(Vector3(0.244, 0.05, 0.174)), Vector3(0, 0.07, 0), Color(0.95, 0.9, 0.78))
+	var r := 0.022 if id == "ammo_shell" else 0.013
+	var h := 0.1 if id != "ammo_pistol" else 0.06
+	for i in 4:
+		var x := -0.08 + i * 0.053
+		_m(n, _cyl(r, h), Vector3(x, 0.13 + h / 2, 0.03), Color(0.75, 0.2, 0.18) if id == "ammo_shell" else Color(0.85, 0.65, 0.3), 0.0)
+		if id != "ammo_shell":
+			_m(n, _cyl(r * 0.95, 0.03, 0.003), Vector3(x, 0.145 + h, 0.03), Color(0.75, 0.45, 0.3))
+
 ## Builds the model for an item or station id. Unknown ids get a crate.
 static func build(parent: Node3D, id: String) -> Node3D:
 	var n := Node3D.new()
@@ -291,6 +321,8 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				_m(n, _cyl(0.012, 0.06), Vector3(0.05 + a * 0.6, 0.09, -0.05 + (i % 2) * 0.03), [Color(1.0, 0.7, 0.3), Color(0.8, 0.2, 0.4), Color(0.7, 0.95, 1.0), Color(0.95, 0.9, 0.6), Color(1.0, 0.9, 0.3)][i], 0.4)
 		# vehicles: length along Z (front = -Z), 0.4 units long; the world
 		# scales them up (skateboard x2, e-scooter x3, car x10)
+		"board_drift", "board_feather", "board_cruiser", "board_trail", "board_gold":
+			_board(n, id)
 		"skateboard":
 			_m(n, _box(Vector3(0.11, 0.012, 0.4)), Vector3(0, 0.04, 0), Color(0.85, 0.35, 0.2))
 			_m(n, _box(Vector3(0.1, 0.004, 0.36)), Vector3(0, 0.048, 0), Color(0.12, 0.12, 0.12))
@@ -362,6 +394,21 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				w.position = Vector3(0, 0.12 if id == "w_knuckles" else 0.06, 0)
 				if id != "w_knuckles":
 					w.rotate_object_local(Vector3.RIGHT, -0.5)
+			elif GunModels.has(id):
+				var g := GunModels.build(n, id)
+				var long: bool = id in ["g_marsh", "g_kite"]
+				g.scale = Vector3.ONE * (0.42 if long else (0.75 if id in ["g_sawney", "g_wasp"] else 1.25))
+				g.rotation.y = PI * 0.75
+				g.position = Vector3(0.05, 0.13, 0.05)
+			elif id.begins_with("ammo_"):
+				_ammo(n, id)
+			elif Game.db.furniture.has(id):
+				var fm := FurnitureModels.build(n, id)
+				for l in fm.find_children("*", "Light3D", true, false):
+					l.free()
+				var fs: Array = Game.db.furniture[id].get("size", [1, 1])
+				fm.scale = Vector3.ONE * (0.4 / maxf(FurnitureModels.height(id), maxf(float(fs[0]), float(fs[1]))))
+				fm.rotation.y = PI
 			elif ValuableModels.has(id):
 				ValuableModels.build(n, id)
 			elif SmokeModels.has(id):

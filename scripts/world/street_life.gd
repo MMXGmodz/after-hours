@@ -300,7 +300,10 @@ func _process(delta: float) -> void:
 			continue
 		po.step(delta, player.global_position, _seen, lv > 0, speed, hidden)
 		if lv > 0 and not hidden and player.ride != "car" and po.global_position.distance_to(player.global_position) < catch_r:
-			_bust()
+			if pol.only_search() and not world.ui.is_open():
+				_search()
+			elif not world.ui.current is SearchPanel:
+				_bust()
 			break
 	_update_patrol_car(delta, lv)
 	_update_parties()
@@ -368,6 +371,20 @@ func _update_parties() -> void:
 			var lights: Array = pr["lights"]
 			for k in lights.size():
 				(lights[k] as OmniLight3D).light_energy = 2.0 + 2.0 * absf(sin(_t * 3.0 + k * 1.7))
+
+## Low wanted level: the Warden pats you down first.
+func _search() -> void:
+	world.player.velocity = Vector3.ZERO
+	world.ui.open_search(func(clean: bool) -> void:
+		if clean:
+			Game.session.police.search_clean()
+			for o in officers:
+				(o as PoliceOfficer).chasing = false
+				(o as PoliceOfficer).last_seen = Vector3.INF
+			Sfx.play(self, "done")
+			Game.session.toast.emit(Loc.t("toast.search_clean"))
+		else:
+			_after_bust(Game.session.police.bust()))
 
 func _bust() -> void:
 	var s := Game.session

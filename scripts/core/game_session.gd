@@ -60,6 +60,10 @@ var fleet: Fleet
 var pawn: PawnShop
 var combat: Combat
 var finds: Finds
+var market: Market
+var guns: Guns
+var night_market: BlackMarket
+var mail: MailOrder
 var last_favor_day: int = -10
 ## Cash in the barn safe: Wardens never take it.
 var safe_cash: int = 0
@@ -92,6 +96,10 @@ func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	pawn = PawnShop.new(self)
 	combat = Combat.new(self)
 	finds = Finds.new(self)
+	market = Market.new(self)
+	guns = Guns.new(self)
+	night_market = BlackMarket.new(self)
+	mail = MailOrder.new(self)
 	police.busted.connect(func(_r: Dictionary) -> void: rep_add(player_district, -8.0))
 	clock.minute_passed.connect(_on_minute)
 
@@ -143,6 +151,7 @@ func _on_minute(_t: int) -> void:
 	_update_orders()
 	police.minute()
 	combat.minute()
+	mail.minute()
 	if clock.minute_of_day() == 7 * 60:
 		_morning_tick()
 	_check_quests()
@@ -155,6 +164,8 @@ func _morning_tick() -> void:
 	street.morning()
 	fleet.morning()
 	pawn.morning()
+	market.morning()
+	finds.morning()
 	var unpaid := wallet.charge(rent, "rent", "rent", clock.day(), clock.minute_of_day())
 	if unpaid > 0:
 		debt += unpaid
@@ -576,6 +587,9 @@ func buy_vehicle(vid: String) -> Dictionary:
 ## The fastest ride the player owns ("" if none).
 func best_ride() -> String:
 	var best := ""
+	var pick := String(flags.get("ride", ""))
+	if vehicles.has(pick):
+		return pick
 	for vid in vehicles:
 		var vd: Dictionary = db.vehicles[vid]
 		if String(vd.get("kind", "")) == "ride" and (best == "" or float(vd["speed"]) > float(db.vehicles[best]["speed"])):
@@ -1040,10 +1054,10 @@ func _update_orders() -> void:
 		if items.is_empty():
 			o["status"] = "delivered"
 			stats["orders_received"] = int(stats.get("orders_received", 0)) + 1
-			send_message(String(o["supplier"]), "msg.vex.delivered")
+			send_message(String(o["supplier"]), "msg.%s.delivered" % o["supplier"])
 		elif String(o["status"]) != "waiting":
 			o["status"] = "waiting"
-			send_message(String(o["supplier"]), "msg.vex.drop_full")
+			send_message(String(o["supplier"]), "msg.%s.drop_full" % o["supplier"])
 		changed = true
 	while orders.size() > 30 and String(orders[0]["status"]) == "delivered":
 		orders.pop_front()
@@ -1055,7 +1069,7 @@ func station_start(uid: String, recipe_id: String, quality_bonus: int = 0) -> Di
 	var s: Station = stations.get(uid)
 	if s == null:
 		return _err("err.recipe_invalid")
-	if s.start(recipe_id, -1, quality_bonus):
+	if s.start(recipe_id, -1, quality_bonus + grow_light_bonus(uid)):
 		return {"ok": true}
 	return _err(s.last_error)
 
@@ -1178,6 +1192,9 @@ func _update_customers() -> void:
 		var d := customer_def(cid)
 		if not GameClock.hour_in_range(clock.hour(), int(d["active_from"]), int(d["active_to"])):
 			continue
+		if not market.will_ask(cid):
+			_schedule_next(c)
+			continue
 		create_offer(cid)
 
 func _open_deal_for(cid: String) -> Deal:
@@ -1200,6 +1217,9 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 	next_deal_id += 1
 	x.customer = cid
 	var fams: Array = d.get("families", ["lumen"])
+	var open_fams: Array = fams.filter(func(f: Variant) -> bool: return market.family_open(String(f)))
+	if not open_fams.is_empty():
+		fams = open_fams
 	x.family = String(fams[rng.randi_range(0, fams.size() - 1)])
 	x.product = _pick_product(d, x.family)
 	var extras := _side_products(d)
@@ -1210,6 +1230,7 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 		x.product = "" if pick.begins_with("@") else pick
 		x.family = pick.substr(1) if x.product == "" else String(db.item(pick)["family"])
 	var price := (_family_price(x.family) if side and x.product == "" else _anchor_price(d, x.product)) * (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
+	price *= market.factor(x.family, x.product) * (1.0 + 0.1 * c.addiction)
 	# Sometimes customers ask for a specific (discovered) effect and pay more.
 	x.req_effect = forced_effect
 	if x.req_effect == "" and forced_qty < 0 and not side and rng.randf() < float(d.get("effect_request_chance", 0.0)):
@@ -1241,7 +1262,7 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 const SIDE_CHANCE := 0.35
 
 func _side_products(d: Dictionary) -> Array:
-	return (d.get("also", []) as Array).filter(func(e): return not _produced_of(String(e)).is_empty())
+	return (d.get("also", []) as Array).filter(func(e): return _produced_of(String(e)).any(func(id: Variant) -> bool: return market.listed(String(id))))
 
 ## Items the player has made that match a wish ("cigarette" or "@xtc").
 func _produced_of(wish: String) -> Array:
@@ -1275,7 +1296,7 @@ func _pick_product(d: Dictionary, family: String) -> String:
 	for id in wants:
 		if String(db.item(String(id)).get("family", "")) != family:
 			continue
-		if int(stats["produced"].get(String(id), 0)) > 0:
+		if int(stats["produced"].get(String(id), 0)) > 0 and market.listed(String(id)):
 			pool.append(String(id))
 	if pool.is_empty():
 		for id in wants:
@@ -1390,6 +1411,7 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 				liked_hits += st.qty
 		unit_bonus += pill_fame(st.id) - 1.0
 		_count_pill(st.id, st.qty)
+		market.on_use(x.customer, st.id, st.qty)
 		bonus += unit_bonus * x.price * st.qty
 	var avg_q := float(q_sum) / float(x.qty)
 	var tip := int(round(bonus))
@@ -1495,7 +1517,7 @@ func _schedule_next(c: CustomerState) -> void:
 	var d := customer_def(c.id)
 	var base := int(d.get("interval_hours", 6)) * 60
 	# More trust -> more frequent orders.
-	var interval := int(base * (1.2 - 0.5 * c.trust)) + rng.randi_range(0, 60)
+	var interval := int(base * (1.2 - 0.5 * c.trust) * (1.0 - 0.4 * c.addiction)) + rng.randi_range(0, 60)
 	c.next_request_at = clock.total_minutes + interval
 
 func _update_deals() -> void:
@@ -1850,15 +1872,18 @@ func area_owned(area: String) -> bool:
 
 ## Buy a piece of furniture and put it at (x, z) in `area`. Storage furniture
 ## (metal shelf) gets its own storage that workers can use too.
-func buy_furniture(fid: String, area: String, x: float, z: float, yaw: float = 0.0) -> Dictionary:
+func buy_furniture(fid: String, area: String, x: float, z: float, yaw: float = 0.0, stored: bool = false) -> Dictionary:
 	var fd: Dictionary = db.furniture.get(fid, {})
 	if fd.is_empty():
 		return _err("err.not_sold")
 	if not area_owned(area):
 		return _err("err.not_your_place")
-	if rank < int(fd.get("min_rank", 0)):
+	if stored:
+		if not mail.take_stored(fid):
+			return _err("err.sold_out")
+	elif rank < int(fd.get("min_rank", 0)):
 		return _err("err.rank_locked")
-	if not wallet.spend(int(fd["price"]), "furniture", fid, clock.day(), clock.minute_of_day()):
+	elif not wallet.spend(int(fd["price"]), "furniture", fid, clock.day(), clock.minute_of_day()):
 		return _err("err.no_money")
 	var key := "f%d" % next_furn_id
 	next_furn_id += 1
@@ -1887,6 +1912,61 @@ func sell_furniture(key: String, undo: bool = false) -> Dictionary:
 	furniture.erase(key)
 	furniture_changed.emit()
 	return {"ok": true, "refund": back}
+
+## Open sealed goods again: the content becomes loose, reusable packaging
+## comes back. id -> [content, amount, packaging, "bag" | "jar"].
+const UNPACK := {
+	"lumen_vial": ["raw_lumen", 1, "vial", "jar"], "lumen_vial_branded": ["raw_lumen", 1, "vial", "jar"],
+	"pulse_chip": ["raw_pulse", 1, "chip_case", "bag"], "vape_pen": ["vape_liquid", 1, "vape_pen_empty", "jar"],
+	"thc_vape": ["haze_oil", 1, "vape_pen_empty", "jar"],
+	"coke_brick": ["cocaine", 10, "", "bag"], "meth_brick": ["meth", 10, "", "bag"]}
+
+func can_unpack(slot: int) -> bool:
+	var st := player_inv.get_slot(slot)
+	return st != null and UNPACK.has(st.id)
+
+func unpack_item(slot: int, qty: int = 1) -> Dictionary:
+	if not can_unpack(slot):
+		return _err("err.deal_invalid")
+	var st := player_inv.get_slot(slot)
+	var u: Array = UNPACK[st.id]
+	var n := clampi(qty, 1, st.qty)
+	var q := st.quality
+	var v := st.variant
+	var id := st.id
+	var before := player_inv.to_array().duplicate(true)
+	player_inv.take_from_slot(slot, n)
+	var left := player_inv.add(u[0], int(u[1]) * n, q, v)
+	if String(u[2]) != "":
+		left += player_inv.add(u[2], n)
+	if left > 0:
+		player_inv.load_array(before)
+		return _err("err.inv_full")
+	return {"ok": true, "id": id, "content": u[0], "qty": int(u[1]) * n}
+
+## Put a piece back into the store room (it keeps its worth).
+func store_furniture(key: String) -> Dictionary:
+	if not furniture.has(key):
+		return _err("err.deal_invalid")
+	var fid := String(furniture[key]["id"])
+	var before := wallet.to_dict().duplicate(true)
+	var r := sell_furniture(key)
+	if not r["ok"]:
+		return r
+	wallet.load_dict(before)
+	mail.put_stored(fid)
+	return {"ok": true, "id": fid}
+
+## Grow lights standing in the same place help the beds along.
+func grow_light_bonus(uid: String) -> int:
+	var st: Station = stations.get(uid)
+	if st == null or String(st.definition().get("kind", "")) != "bed":
+		return 0
+	var n := 0
+	for k in furniture:
+		if String(furniture[k]["area"]) == "barn" and bool(db.furniture.get(String(furniture[k]["id"]), {}).get("uv", false)):
+			n += 1
+	return mini(9, n * 3)
 
 ## Remember where something now stands (stations, storages, furniture).
 func set_placement(key: String, x: float, z: float, yaw: float) -> void:
@@ -1962,6 +2042,7 @@ func to_dict() -> Dictionary:
 		"placements": placements, "furniture": furniture, "next_furn_id": next_furn_id, "rep": rep, "card_game": card_game, "casino_pending": casino_pending,
 		"police": police.to_dict(), "street": street.to_dict(),
 		"wardrobe": wardrobe.to_dict(), "fleet": fleet.to_dict(), "pawn": pawn.to_dict(), "combat": combat.to_dict(), "finds": finds.to_dict(),
+		"market": market.to_dict(), "guns": guns.to_dict(), "night_market": night_market.to_dict(), "mail": mail.to_dict(),
 	}
 
 func load_dict(d: Dictionary) -> void:
@@ -2053,3 +2134,7 @@ func load_dict(d: Dictionary) -> void:
 	pawn.load_dict(Dictionary(d.get("pawn", {})))
 	combat.load_dict(Dictionary(d.get("combat", {})))
 	finds.load_dict(Dictionary(d.get("finds", {})))
+	market.load_dict(Dictionary(d.get("market", {})))
+	guns.load_dict(Dictionary(d.get("guns", {})))
+	night_market.load_dict(Dictionary(d.get("night_market", {})))
+	mail.load_dict(Dictionary(d.get("mail", {})))

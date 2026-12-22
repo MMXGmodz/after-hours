@@ -16,6 +16,8 @@ const SPECIAL_LOOKS := {
 
 var nodes: Dictionary = {}  # id -> {"pos", "parent", "locked", "kind"}
 var current := ""
+## "" = everyone, else a district id: only the people who hang out there.
+var district := ""
 
 func _ready() -> void:
 	if custom_minimum_size == Vector2.ZERO:
@@ -44,13 +46,42 @@ func _layout() -> void:
 			children[p] = arr
 		else:
 			roots.append(cid)
+	if district != "":
+		var here := func(id: String) -> bool:
+			return district == "lantern" if SPECIAL_LOOKS.has(id) else Game.session.district_of(id) == district
+		# someone introduced by a person from elsewhere starts at the centre here
+		for p in children.keys():
+			var kept: Array = (children[p] as Array).filter(func(k: Variant) -> bool: return here.call(String(k)))
+			if not here.call(String(p)):
+				roots.append_array(kept)
+				kept = []
+			children[p] = kept
+		roots = roots.filter(func(r: Variant) -> bool: return here.call(String(r)))
 	var c := size / 2.0 if size.x > 0 else custom_minimum_size / 2.0
 	# elliptical rings that use the whole panel, leaving room for names
 	var r2 := Vector2(c.x - R_NODE - 26.0, c.y - R_NODE - 22.0)
-	var r1 := r2 * 0.55
+	var crowded := roots.size() > 9
+	if crowded:
+		# people who brought friends sit between people who did not
+		var with := roots.filter(func(r: Variant) -> bool: return not (children.get(String(r), []) as Array).is_empty())
+		var rest := roots.filter(func(r: Variant) -> bool: return not r in with)
+		var total := roots.size()
+		var step := float(total) / maxf(1.0, with.size())
+		roots = []
+		var next := 1.0
+		while roots.size() < total:
+			if not with.is_empty() and (rest.is_empty() or float(roots.size()) >= next):
+				roots.append(with.pop_front())
+				next += step
+			else:
+				roots.append(rest.pop_front())
 	nodes["you"] = {"pos": c, "parent": "", "locked": false, "kind": "you"}
+	var outer := false
 	for i in roots.size():
 		var id := String(roots[i])
+		# many contacts: every other one moves outwards, unless they brought friends
+		outer = crowded and not outer and (children.get(id, []) as Array).is_empty()
+		var r1 := r2 * ((0.86 if outer else 0.5) if crowded else 0.55)
 		var a := -PI / 2.0 + TAU * float(i) / float(roots.size())
 		nodes[id] = {"pos": c + Vector2(cos(a), sin(a)) * r1, "parent": "you", "locked": _locked(id), "kind": "special" if SPECIAL_LOOKS.has(id) else "customer"}
 		var kids: Array = children.get(id, [])
@@ -58,7 +89,8 @@ func _layout() -> void:
 			var spread := 0.32 * (float(k) - float(kids.size() - 1) / 2.0)
 			nodes[String(kids[k])] = {"pos": c + Vector2(cos(a + spread), sin(a + spread)) * r2, "parent": id, "locked": _locked(String(kids[k])), "kind": "customer"}
 	if current == "" or not nodes.has(current):
-		current = "mara"
+		var ids: Array = nodes.keys().filter(func(k: Variant) -> bool: return String(k) != "you")
+		current = "mara" if nodes.has("mara") else (String(ids[0]) if not ids.is_empty() else "")
 	queue_redraw()
 
 func _locked(id: String) -> bool:
@@ -101,6 +133,15 @@ func select(id: String) -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
+	draw_rect(Rect2(Vector2.ZERO, size), Color("10131b"))
+	var gx := 0.0
+	while gx < size.x:
+		draw_line(Vector2(gx, 0), Vector2(gx, size.y), Color(1, 1, 1, 0.045))
+		gx += 31.0
+	var gy := 0.0
+	while gy < size.y:
+		draw_line(Vector2(0, gy), Vector2(size.x, gy), Color(1, 1, 1, 0.045))
+		gy += 31.0
 	# links first, so portraits sit on top
 	for id in nodes:
 		var n: Dictionary = nodes[id]
@@ -134,13 +175,27 @@ func _draw() -> void:
 			continue
 		_portrait(p, _look(String(id)))
 		var t := trust_of(String(id))
-		draw_arc(p, R_NODE + 4.0, 0, TAU, 40, Color(0.15, 0.17, 0.24), 5.0, true)
 		if t >= 0.0:
-			var col := Color(1.0, 0.35, 0.35).lerp(UIKit.ACCENT, clampf(t, 0.0, 1.0))
-			draw_arc(p, R_NODE + 4.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(t, 0.0, 1.0), 40, col, 5.0, true)
+			_relation_ring(p, t)
 		else:
-			draw_arc(p, R_NODE + 4.0, 0, TAU, 40, UIKit.ACCENT2.darkened(0.2), 3.0, true)
+			draw_arc(p, R_NODE + 4.0, 0, TAU, 40, Color("f4f4f4") if String(id) != "vex" else Color("e0a030"), 4.0, true)
+			if String(id) == "vex":
+				_text(font, p + Vector2(0, -R_NODE - 10.0), Loc.t("rel.supplier"), 13, Color("e0a030"))
 		_text(font, p + Vector2(0, R_NODE + 16.0), Game.session.contact_name(String(id)).split(" ")[0], 15, UIKit.TEXT)
+
+## Five colours from hostile to loyal; the marker shows where you stand.
+func _relation_ring(p: Vector2, t: float) -> void:
+	var r := R_NODE + 5.0
+	var a0 := PI * 0.75
+	var sweep := PI * 1.5
+	for i in 5:
+		var on := int(clampf(t, 0.0, 0.999) * 5.0) == i
+		var col: Color = MeterBar.REL[i]
+		draw_arc(p, r, a0 + sweep * i / 5.0 + 0.04, a0 + sweep * (i + 1) / 5.0 - 0.04, 10, col if on else col.darkened(0.3), 7.0 if on else 4.5, true)
+	var a := a0 + sweep * clampf(t, 0.0, 1.0)
+	var d := Vector2(cos(a), sin(a))
+	var n := Vector2(-d.y, d.x)
+	draw_colored_polygon([p + d * (r - 4.0), p + d * (r + 9.0) + n * 6.0, p + d * (r + 9.0) - n * 6.0], Color.WHITE)
 
 func _portrait(p: Vector2, look: Dictionary) -> void:
 	ContactsGraph.portrait(self, p, R_NODE, look)

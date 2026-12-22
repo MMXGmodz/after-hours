@@ -47,6 +47,8 @@ static func stream(name: String) -> AudioStream:
 			"siren": _cache[name] = _make([620.0, 830.0, 620.0, 830.0], 1.6, "sine", 0.12)
 			"whoosh": _cache[name] = _make([200.0], 0.16, "noise", 0.1)
 			"hit": _cache[name] = _make([170.0, 95.0, 60.0], 0.17, "square", 0.3)
+			"shot": _cache[name] = _make([120.0], 0.26, "noise", 0.55)
+			"shot_quiet": _cache[name] = _make([300.0], 0.08, "noise", 0.2)
 			"glass": _cache[name] = _make([2900.0, 3700.0, 2300.0, 4100.0], 0.3, "sine", 0.25)
 			"honk": _cache[name] = _make([392.0, 392.0], 0.32, "square", 0.12)
 			"boom": _cache[name] = _rumble(0.9)

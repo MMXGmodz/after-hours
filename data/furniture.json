@@ -5,5 +5,16 @@
   "sofa": {"name_key": "furn.sofa", "price": 220, "size": [2.0, 0.9], "min_rank": 1},
   "speaker": {"name_key": "furn.speaker", "price": 90, "size": [0.6, 0.5], "min_rank": 1},
   "metal_shelf": {"name_key": "furn.metal_shelf", "price": 150, "size": [1.6, 0.5], "min_rank": 1, "storage": "furn_shelf"},
-  "arcade": {"name_key": "furn.arcade", "price": 400, "size": [0.8, 0.8], "min_rank": 2}
+  "arcade": {"name_key": "furn.arcade", "price": 400, "size": [0.8, 0.8], "min_rank": 2},
+  "wood_shelf": {"name_key": "furn.wood_shelf", "price": 80, "size": [1.2, 0.4], "min_rank": 0, "storage": "furn_wood"},
+  "cabinet": {"name_key": "furn.cabinet", "price": 160, "size": [0.6, 0.6], "min_rank": 0, "storage": "furn_cabinet"},
+  "big_rack": {"name_key": "furn.big_rack", "price": 380, "size": [2.4, 0.6], "min_rank": 2, "storage": "furn_rack"},
+  "fridge": {"name_key": "furn.fridge", "price": 240, "size": [0.8, 0.8], "min_rank": 1, "storage": "furn_fridge"},
+  "folding_table": {"name_key": "furn.folding_table", "price": 45, "size": [1.6, 0.7], "min_rank": 0},
+  "trash_bin": {"name_key": "furn.trash_bin", "price": 25, "size": [0.5, 0.5], "min_rank": 0},
+  "office_chair": {"name_key": "furn.office_chair", "price": 70, "size": [0.6, 0.6], "min_rank": 0},
+  "tv_stand": {"name_key": "furn.tv_stand", "price": 260, "size": [1.4, 0.5], "min_rank": 1},
+  "grow_tent": {"name_key": "furn.grow_tent", "price": 280, "size": [1.0, 1.0], "min_rank": 1, "uv": true},
+  "uv_frame": {"name_key": "furn.uv_frame", "price": 340, "size": [2.0, 1.0], "min_rank": 1, "uv": true},
+  "laptop_desk": {"name_key": "furn.laptop_desk", "price": 420, "size": [1.0, 0.6], "min_rank": 1, "app": "laptop"}
 }

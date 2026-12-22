@@ -206,11 +206,55 @@ func open_autos(model: String = "") -> void:
 	open(p)
 	p.setup(model)
 
+func open_talk(who: String, line: String, options: Array) -> void:
+	var p := TalkPanel.new()
+	open(p)
+	p.setup(who, line, options)
+
+func open_guns(illegal: bool) -> void:
+	var g := Game.session.guns
+	if not g.shop_open(illegal):
+		Game.session.toast.emit(Loc.t("err.shop_closed"))
+		return
+	var p := GunShopPanel.new()
+	open(p)
+	p.setup(illegal)
+
+func open_market(kind: String) -> void:
+	var p := MarketPanel.new()
+	open(p)
+	p.setup(kind)
+
+func open_search(done: Callable) -> void:
+	var p := SearchPanel.new()
+	open(p)
+	p.setup(done)
+
+## kind: "parcel" | "bag" | "jar"
+func open_unpack(kind: String, item: String, done: Callable) -> void:
+	var p := UnpackPanel.new()
+	open(p)
+	p.setup(kind, item, done)
+
+func open_parcel(id: int) -> void:
+	open_unpack("parcel", "", func() -> String:
+		var r := Game.session.mail.unpack(id)
+		if not r["ok"]:
+			return Loc.t(String(r["err"]))
+		var l: Array = []
+		for k: String in r["got"]:
+			l.append("%d × %s" % [int(r["got"][k]), GullboxApp.name_of(k)])
+		return Loc.t("unpack.got", {"list": ", ".join(l)}) + ("" if r["empty"] else "\n" + Loc.t("unpack.rest")))
+
+func open_laptop() -> void:
+	var p := PhonePanel.new()
+	open(p)
+	p.setup(true)
+
 func open_phone() -> void:
 	var p := PhonePanel.new()
 	open(p)
 	p.setup()
-	hud.mark_read()
 
 func open_pause() -> void:
 	var p := PausePanel.new()

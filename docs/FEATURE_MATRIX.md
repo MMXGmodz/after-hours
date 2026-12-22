@@ -192,7 +192,26 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Nahkampf | Leons Wunsch | – | 8 Waffen, Gegenwehr, K. o. im Comicstil | M3 | E2E `_e2e_melee` | fertig |
 | Verkehr und Straßenereignisse | Leons Wunsch | – | 11 Autos, 4 Ereignisse, Fundsachen, Graffiti | M3 | E2E `_e2e_town` | fertig |
 
+## R. Waffen, Schwarzmarkt, Laptop, Bestellungen
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Waffenschein, Waffenladen | Leons Wunsch | – | Holloway Arms mit Schießstand, Schein im Revier | M4 | `test_guns_market.gd`, E2E `_e2e_guns` | fertig |
+| Illegaler Waffenladen, Schwarzmarkt | Leons Wunsch | – | Der Kiel, Nachtmarkt hinter dem Kai | M4 | `test_guns_market.gd`, E2E | fertig |
+| Laptop und Bestell-App | Leons Wunsch | – | 15 Apps, GULLBOX mit Paketen | M4 | `test_guns_market.gd`, E2E | fertig |
+| Stapel höchstens 50 | Leons Wunsch | – | Alle Gegenstände | M4 | `test_stack_limit` | fertig |
+| Bau-Vorschau, Raster, Pfeil | Leons Bilder 1–2 | gesehen | Weiße Vorschau, Kacheln, blauer Pfeil, Lager | M4 | E2E, Tour `--guns-shots` | fertig |
+| Auspacken | Leons Bilder 3–4 | gesehen | Beutel, Glas, Paket | M4 | `test_unpack_goods`, Tour | fertig |
+| Kontakte nach Viertel | Leons Bilder 5–6 | gesehen | Reiter, Beziehungsring, Sucht, Ansprüche | M4 | Tour | fertig |
+| Produkt-App | Leons Bild 7 | gesehen | Preis, Verkauf an/aus, Favoriten | M4 | `test_asking_price_and_listing` | fertig |
+| Handy-Startbildschirm | Leons Bild 8 | gesehen | Hochkant mit 12 Apps | M4 | E2E, Tour | fertig |
+| Körperkontrolle | Leons Bild 9 | gesehen | Fach für Fach, eines verstecken | M4 | `test_pat_down`, E2E | fertig |
+| Sechs Skateboards | Leons Bild 10 | gesehen | Nummerierte Liste, eines gratis im Skatepark | M4 | `test_six_boards` | fertig |
+| Wohnmobil mit UV-Gestell | Leons Bild 11 | gesehen | Begehbar, Fundsachen alle 4 Tage | M4 | `test_camper_board_and_tips`, E2E | fertig |
+
 ## Bewusste Abweichungen
+
+- Waffen tragen eigene Fantasienamen, keine echten Marken. Getroffene gehen comichaft K. o., niemand stirbt.
 
 - Pilze, Kokain und Meth tragen echte Namen (Leons Wunsch), werden aber wie alles andere abstrakt hergestellt (Station + Zutaten). Der „Farbwechsel“-Effekt färbt Figuren in Fantasiefarben (Regenbogen, Kosmos-Violett), nicht in andere Hautfarben.
 - Lumen und Pulse sind **fiktiv**. Die Hash-Linie trägt auf Leons Wunsch echte Produktnamen (Drysift, Frozen, Static, WPFF, Hash, Wax, La Mousse, THC-Liquid), ebenso Vapes/Liquids mit Aromen. Die Herstellung bleibt überall abstrakt (Station + Zutaten → Charge), ohne reale Verfahren, Mengen oder Temperaturen.

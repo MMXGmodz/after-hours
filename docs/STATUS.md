@@ -145,7 +145,23 @@ Leons „Mach weiter“: die letzten drei M3-Punkte.
 - **Mehr Leben:** 24 Passanten, die in deiner Nähe bleiben, 11 fahrende Autos mit Abbiegen und Bremsen, Graffiti, Straßenmusiker mit Trinkgeld, Überfälle und Schlägereien nachts, Feuerwerk, 16 Fundsachen pro Tag.
 - Geprüft: `test_city.gd`, `test_weather.gd`, `test_town_shops.gd`, E2E (Treffer, Gegenwehr, K. o., Aufwachen, Verkehr bleibt auf der Straße, Leasingwagen fahren), Touren `--city-shots` und `--town-shots`. **Nicht getestet:** Windows/echte Grafikkarte, Bildrate auf echter Hardware, Spielgefühl in Echtzeit, Ton.
 
+## Waffenläden, Schwarzmarkt, Laptop, GULLBOX
+- **Stapel:** höchstens 50 Stück pro Fach, in allen Taschen und Lagern.
+- **Waffenschein und Holloway Arms:** Schein am Schalter im Polizeirevier (450 $, ab Rang 1, nicht bei Fahndung). Der Laden an der Beacon Avenue verkauft nur mit Schein: 4 Waffen, 3 Sorten Munition, Schießstand mit drei Scheiben im Laden.
+- **Der Kiel (illegal):** Hinterzimmer an der Quay Road, 21 bis 4 Uhr, ab Rang 2, nur Bargeld. 4 Waffen ohne Papiere. Findet ein Warden sie, sind sie weg und der Schein auch.
+- **Schießen:** Magazin, Nachladen (R), Zielen (rechte Maustaste), Streuung, Zeugen und Fahndung. Getroffene gehen wie im Nahkampf comichaft K. o.
+- **Schwarzmarkt:** hinter dem Kai, 22 bis 4 Uhr, manche Nächte Razzia. Restposten, Großabnehmer für Produkte, Fälscher löscht die Fahndung.
+- **Handy und Laptop:** Startbildschirm mit Apps. Neu: Produkte (Preis, Verkauf an/aus, Favorit, Effekte, Suchtfaktor) und GULLBOX. Der Laptop hat 15 Apps, zusätzlich Kontoauszug, Wetter und Tiefsee (Schwarzmarkt online).
+- **GULLBOX:** Möbel, Regale, Verpackung und Zubehör bestellen; das Paket steht vor der Tür und wird mit dem Messer geöffnet. Möbel liegen danach im Lager des Bau-Modus.
+- **Kontakte:** Reiter je Viertel, Beziehungsring in fünf Farben, Sucht, Ansprüche, Lieblingseffekte.
+- **Körperkontrolle:** bei 1 bis 2 Sternen durchsucht der Warden Fach für Fach, ein Fach lässt sich verstecken.
+- **Auspacken:** Beutel, Gläser und Pakete als kleines Geschicklichkeitsspiel.
+- **Bau-Modus:** weiße Vorschau, Bodenraster, blauer Richtungspfeil, Einlagern mit X. Neue Möbel, darunter UV-Lampe mit Gestell (hilft den Beeten in der Scheune).
+- **Skateboards:** sechs Bretter mit eigenem Tempo und Sprung, eines liegt gratis im Skatepark. **Wohnmobil** im Wald mit Fundsachen.
+- Geprüft: `test_guns_market.gd` (16 Tests), E2E `_e2e_guns` (Revier, Laden, Treffer am Schießstand, Kiel, Markt, Wohnmobil betreten, alle 15 Apps, Paket, Bau-Lager, Kontrolle), Tour `--guns-shots`. **Nicht getestet:** Windows/echte Grafikkarte, Bildrate, Ton, Controller, Spielgefühl beim Zielen in Echtzeit.
+
 ## Letzter Testlauf
+- `tools/run_tests.sh` (Waffenläden, Laptop): 166/166 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (große Stadt): 150/150 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (Tabletten): 137/137 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (Polizei + Drehtisch): 132/132 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
