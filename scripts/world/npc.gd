@@ -69,10 +69,10 @@ func interact(player: Node) -> void:
 	if not at_spot():
 		s.toast.emit(Loc.t("err.not_at_spot"))
 		return
-	var r := s.deliver(x.id)
-	if r["ok"]:
-		Sfx.play(self, "cash")
-		s.toast.emit(Loc.t("toast.sold", {"money": r["paid"]}))
-	else:
+	if s.police.deals_blocked():
 		Sfx.play(self, "error")
-		s.toast.emit(Loc.t(String(r["err"]), {"qty": x.qty, "grade": Game.db.grade_text(x.family, x.min_quality)}))
+		s.toast.emit(Loc.t("err.too_hot"))
+		return
+	var ui := get_tree().get_first_node_in_group("ui_root") as UIRoot
+	if ui != null:
+		ui.open_complete_deal(self, x)

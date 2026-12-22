@@ -13,6 +13,8 @@ var hand_label: Label
 var phone_hint: Label
 var crosshair: Label
 var player: Player
+var wanted: WantedBadge
+var party_label: Label
 var unread: int = 0
 
 func _init() -> void:
@@ -72,6 +74,16 @@ func build(p_player: Player) -> void:
 		p.add_child(holder)
 		SlotView.make(holder, 54.0, i + 1)
 		hotbar.add_child(p)
+	wanted = WantedBadge.new()
+	add_child(wanted)
+	party_label = Label.new()
+	party_label.add_theme_font_size_override("font_size", 16)
+	party_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.85))
+	party_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	party_label.add_theme_constant_override("outline_size", 5)
+	party_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	party_label.custom_minimum_size = Vector2(600, 0)
+	add_child(party_label)
 	var s := Game.session
 	s.toast.connect(show_toast)
 	s.message_received.connect(func(m: Dictionary) -> void:
@@ -103,6 +115,12 @@ func _process(_d: float) -> void:
 	var qp := get_node("QuestPanel") as Control
 	qp.position = Vector2(vp.x - qp.size.x - 16, 16)
 	crosshair.position = vp / 2.0 - Vector2(6, 30)
+	wanted.position = Vector2(vp.x / 2.0 - wanted.custom_minimum_size.x / 2.0, 14)
+	party_label.position = Vector2(vp.x / 2.0 - 300, 104 if wanted.visible else 18)
+	var names: Array = []
+	for pid in s.street.active_parties():
+		names.append(Loc.t(String(Game.db.parties[pid]["name_key"])))
+	party_label.text = Loc.t("hud.party", {"names": ", ".join(names)}) if not names.is_empty() else ""
 	prompt_label.position = Vector2(vp.x / 2.0 - 300, vp.y / 2.0 + 30)
 	toast_box.position = Vector2(16, vp.y * 0.38)
 	# menus cover the middle of the screen; toasts wait until they close

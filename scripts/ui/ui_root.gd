@@ -11,6 +11,7 @@ var world: Node
 func build(p_player: Player, p_world: Node) -> void:
 	player = p_player
 	world = p_world
+	add_to_group("ui_root")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if IconFactory.instance() == null:
 		var icons := IconFactory.new()
@@ -70,6 +71,30 @@ func open_bank() -> void:
 	var p := BankPanel.new()
 	open(p)
 	p.setup()
+
+## Face-to-face offer to a group member (or a party guest).
+func open_offer(n: GroupNPC) -> void:
+	var s := Game.session
+	if s.police.deals_blocked():
+		s.toast.emit(Loc.t("err.too_hot"))
+		return
+	var p := DealPanel.new()
+	open(p)
+	var sl := (world as World).street_life
+	var party := n.party if n.party != "" else (sl.active_party_at(n.global_position) if sl != null else "")
+	p.setup_offer(n, party)
+	p.finished.connect(func(sold: bool, item_id: String) -> void: n.react(sold, item_id))
+
+## Handover of an accepted phone deal.
+func open_complete_deal(n: Node3D, x: Deal) -> void:
+	var p := DealPanel.new()
+	open(p)
+	p.setup_complete(n, x)
+	p.finished.connect(func(sold: bool, item_id: String) -> void:
+		if sold:
+			Character.say(n, Loc.t("say.thanks.%d" % randi_range(0, 4)))
+			if item_id != "":
+				Character.consume(n, item_id))
 
 func open_vehicles() -> void:
 	var p := VehiclePanel.new()

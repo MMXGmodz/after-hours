@@ -1,0 +1,133 @@
+class_name Police
+extends RefCounted
+## Wanted level of the Curfew Wardens (the city police): 0 to 6 badges.
+## Heat comes from deals (much more when an officer or a snitch sees it),
+## and cools down over time while no officer can see you, faster when you
+## hide at home or in the workshop. Getting caught costs your products on
+## you and a fine, never the save. The world feeds `seen` and `hidden`.
+
+signal changed(level: int)
+signal busted(result: Dictionary)
+
+var s: GameSession
+var heat: float = 0.0
+var seen: bool = false
+var hidden: bool = false
+var busts: int = 0
+var _last_level: int = 0
+
+func _init(p_session: GameSession) -> void:
+	s = p_session
+
+func cfg() -> Dictionary:
+	return s.db.police
+
+func level() -> int:
+	var lv := 0
+	for th in cfg().get("thresholds", []):
+		if heat >= float(th):
+			lv += 1
+	return lv
+
+func threshold(stars: int) -> float:
+	if stars <= 0:
+		return 0.0
+	var th: Array = cfg().get("thresholds", [])
+	return float(th[mini(stars, th.size()) - 1])
+
+func add_heat(amount: float) -> void:
+	heat = clampf(heat + amount, 0.0, float(cfg().get("max_heat", 400)))
+	_emit_if_changed()
+
+## Raise heat so the level is at least `stars`.
+func at_least(stars: int) -> void:
+	if level() < stars:
+		heat = threshold(stars) + 1.0
+		_emit_if_changed()
+
+## A sale happened. witness: "" (nobody), "civil" (passers-by) or "police".
+func on_sale(units: int, witness: String = "", mult: float = 1.0) -> void:
+	var c := cfg()
+	var h := (float(c.get("deal_heat", 3.0)) + float(c.get("deal_heat_per_unit", 0.5)) * units) * mult
+	if witness != "":
+		h *= float(c.get("witness_mult", 3.0))
+	add_heat(h)
+	if witness == "police":
+		at_least(int(c.get("police_witness_min_stars", 2)))
+
+## Someone called the Wardens on you.
+func report() -> void:
+	add_heat(float(cfg().get("report_heat", 20.0)))
+	s.toast.emit(Loc.t("toast.reported"))
+
+## One game minute. Heat only cools while no officer sees you.
+func minute() -> void:
+	if heat <= 0.0 or seen:
+		return
+	var d := float(cfg().get("decay_per_min", 0.06))
+	if hidden:
+		d *= float(cfg().get("decay_hidden_mult", 5.0))
+	# high levels cool faster in absolute terms, so 6 badges isn't a day-long wait
+	d *= 1.0 + float(level()) * 0.5
+	heat = maxf(0.0, heat - d)
+	_emit_if_changed()
+
+func shop_refuses() -> bool:
+	return level() >= int(cfg().get("shop_refuse_from", 3))
+
+func deals_blocked() -> bool:
+	return level() >= int(cfg().get("deals_blocked_from", 5))
+
+func officers_wanted() -> int:
+	var arr: Array = cfg().get("officers", [1])
+	return int(arr[mini(level(), arr.size() - 1)])
+
+func chase_speed() -> float:
+	var arr: Array = cfg().get("chase_speed", [1.5])
+	return float(arr[mini(level(), arr.size() - 1)])
+
+## Caught: products and intermediates on you are taken, plus a fine per
+## badge (only what you have, no debt). From 4 badges the trunk is
+## searched too. Heat resets.
+func bust() -> Dictionary:
+	var stars := level()
+	var taken := _confiscate(s.player_inv)
+	if stars >= int(cfg().get("trunk_search_from", 4)) and s.storages.has("car_trunk"):
+		taken += _confiscate(s.storages["car_trunk"]["inv"])
+	var fine := int(cfg().get("fine_per_star", 60)) * maxi(1, stars)
+	var paid := mini(fine, s.wallet.cash + s.wallet.bank)
+	if paid > 0:
+		s.wallet.spend_any(paid, "fines", "wardens", s.clock.day(), s.clock.minute_of_day())
+	heat = 0.0
+	busts += 1
+	var r := {"ok": true, "stars": stars, "taken": taken, "fine": paid}
+	s.send_message("wardens", "msg.wardens.bust", {"taken": taken, "fine": paid})
+	_emit_if_changed()
+	busted.emit(r)
+	return r
+
+func _confiscate(inv: Inventory) -> int:
+	var n := 0
+	for i in inv.size():
+		var st := inv.get_slot(i)
+		if st == null:
+			continue
+		var cat := String(s.db.item(st.id).get("category", ""))
+		if cat == "product" or cat == "intermediate":
+			n += st.qty
+			inv.take_from_slot(i)
+	return n
+
+func _emit_if_changed() -> void:
+	var lv := level()
+	if lv != _last_level:
+		_last_level = lv
+		changed.emit(lv)
+
+func to_dict() -> Dictionary:
+	return {"heat": heat, "busts": busts}
+
+func load_dict(d: Dictionary) -> void:
+	heat = float(d.get("heat", 0.0))
+	busts = int(d.get("busts", 0))
+	_last_level = level()

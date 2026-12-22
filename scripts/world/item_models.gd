@@ -306,8 +306,14 @@ static func build(parent: Node3D, id: String) -> Node3D:
 			_m(n, _cyl(0.008, 0.34), Vector3(0, 0.2, -0.15), Color(0.6, 0.62, 0.66), 0.0, Vector3(-0.15, 0, 0))
 			_m(n, _box(Vector3(0.16, 0.012, 0.012)), Vector3(0, 0.37, -0.175), Color(0.15, 0.15, 0.15))
 			_m(n, _box(Vector3(0.03, 0.02, 0.01)), Vector3(0, 0.33, -0.18), Color(0.3, 0.8, 1.0), 2.0)
-		"car":
-			var body := Color(0.18, 0.32, 0.42)
+		"car", "police_car":
+			var body := Color(0.18, 0.32, 0.42) if id == "car" else Color(0.92, 0.93, 0.95)
+			if id == "police_car":
+				_m(n, _box(Vector3(0.182, 0.02, 0.4)), Vector3(0, 0.055, 0), Color(0.12, 0.2, 0.45))
+				var lr := _m(n, _box(Vector3(0.05, 0.015, 0.03)), Vector3(-0.03, 0.137, 0.03), Color(1.0, 0.1, 0.1), 3.0)
+				lr.name = "LightR"
+				var lb := _m(n, _box(Vector3(0.05, 0.015, 0.03)), Vector3(0.03, 0.137, 0.03), Color(0.15, 0.35, 1.0), 3.0)
+				lb.name = "LightB"
 			_m(n, _box(Vector3(0.18, 0.06, 0.4)), Vector3(0, 0.05, 0), body)
 			_m(n, _box(Vector3(0.16, 0.05, 0.2)), Vector3(0, 0.105, 0.03), body.lightened(0.05))
 			_m(n, _box(Vector3(0.162, 0.035, 0.12)), Vector3(0, 0.11, 0.03), Color(0.1, 0.13, 0.16), 0.0, Vector3.ZERO, Vector3.ONE)

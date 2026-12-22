@@ -30,6 +30,7 @@ var car_node: Interactable
 var staff_views: Dictionary = {}  # worker id -> [Node3D, station uid]
 var _staff_t := 0.0
 var passersby: Array = []
+var street_life: StreetLife
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
 var map_rects: Array = []
 
@@ -57,6 +58,9 @@ func _ready() -> void:
 		player.load_state(ps)
 	_build_npcs()
 	_build_passersby()
+	street_life = StreetLife.new()
+	add_child(street_life)
+	street_life.build(self)
 	ui = UIRoot.new()
 	add_child(ui)
 	ui.build(player, self)

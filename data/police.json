@@ -1,0 +1,23 @@
+{
+  "name_key": "police.name",
+  "thresholds": [15, 40, 80, 140, 220, 320],
+  "max_heat": 400,
+  "decay_per_min": 0.06,
+  "decay_hidden_mult": 5.0,
+  "deal_heat": 3.0,
+  "deal_heat_per_unit": 0.5,
+  "witness_mult": 3.0,
+  "police_witness_min_stars": 2,
+  "report_heat": 20.0,
+  "fine_per_star": 60,
+  "officers": [1, 2, 3, 3, 4, 5, 6],
+  "chase_speed": [1.5, 2.6, 3.4, 4.2, 4.9, 5.6, 6.3],
+  "patrol_car_from": 3,
+  "shop_refuse_from": 3,
+  "deals_blocked_from": 5,
+  "trunk_search_from": 4,
+  "catch_radius": 1.6,
+  "sight_radius": 16.0,
+  "witness_radius": 12.0,
+  "precinct": [-1.0, -6.2]
+}
