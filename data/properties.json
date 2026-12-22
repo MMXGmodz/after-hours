@@ -5,5 +5,29 @@
     "rent_per_day": 40,
     "min_rank": 2,
     "storage": "garage_rack"
+  },
+  "barn": {
+    "name_key": "property.barn",
+    "deposit": 1400,
+    "rent_per_day": 140,
+    "min_rank": 3,
+    "stations": {
+      "barn_bed1": "mushroom_bed",
+      "barn_bed2": "mushroom_bed",
+      "barn_bed3": "mushroom_bed",
+      "barn_bed4": "mushroom_bed",
+      "barn_rack1": "drying_rack",
+      "barn_rack2": "drying_rack",
+      "barn_press": "brick_press",
+      "barn_lab": "lab_table",
+      "barn_reactor": "reactor",
+      "barn_mix": "mix_station"
+    },
+    "storages": {
+      "barn_store1": "barn_storage",
+      "barn_store2": "barn_storage",
+      "barn_store3": "barn_storage"
+    },
+    "safe": true
   }
 }

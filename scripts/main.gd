@@ -8,6 +8,7 @@ var world: World
 var smoke_seconds: float = -1.0
 var screenshot_path: String = ""
 var shots_dir: String = ""
+var barn_only := false
 var content_only := false
 var street_only := false
 var ui_only := false
@@ -27,11 +28,16 @@ func _ready() -> void:
 		elif a.begins_with("--street-shots="):
 			shots_dir = a.split("=")[1]
 			street_only = true
+		elif a.begins_with("--barn-shots="):
+			shots_dir = a.split("=")[1]
+			barn_only = true
 		elif a.begins_with("--content-shots="):
 			shots_dir = a.split("=")[1]
 			content_only = true
 	if shots_dir != "":
-		if street_only:
+		if barn_only:
+			_run_barn_shots()
+		elif street_only:
 			_run_street_shots()
 		elif content_only:
 			_run_content_shots()
@@ -534,6 +540,192 @@ func _run_street_shots() -> void:
 	get_tree().paused = false
 	get_tree().quit()
 
+func _aim(pos: Vector3, target: Vector3) -> void:
+	var p := world.player
+	p.global_position = pos
+	p.look_at(Vector3(target.x, pos.y, target.z), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	var d := target - (pos + Vector3(0, 1.6, 0))
+	p.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+
+## Barn wave tour: barn, mushrooms, harvest, mixing, dealers, samples,
+## south road, third person, checkpoint, recycling.
+func _run_barn_shots() -> void:
+	Game.new_session("ci_barn_shots", 781)
+	_start_world()
+	var s := Game.session
+	var p := world.player
+	s.add_xp(2500)
+	s.wallet.earn(9000, "debug", "shots")
+	s.clock.total_minutes = s.clock.day() * 1440 + 11 * 60
+	await _wait(2.5)
+	var f := IconFactory.instance()
+	var tries := 0
+	while f != null and (not f._queue.is_empty() or f._busy != "") and tries < 300:
+		await _wait(0.2)
+		tries += 1
+	var b := Barn.CENTER
+	_aim(b + Vector3(6, 0.1, -19), b + Vector3(0, 2.5, -7))
+	await _wait(1.0)
+	await _shot("b_01_barn_for_rent")
+	var r := s.rent_property("barn")
+	print("rent barn ", r)
+	# crops: two growing, two ready
+	for k in 4:
+		var st: Station = s.stations["barn_bed%d" % (k + 1)]
+		if k < 2:
+			st.input.add("spore_syringe", 1)
+			st.input.add("substrate", 2)
+			st.start("grow_shrooms")
+			st.tick(120 + k * 160)
+		else:
+			st.output.add("fresh_shrooms", 6, 62)
+	(s.stations["barn_rack1"] as Station).output.add("shrooms", 6, 64)
+	(s.stations["barn_rack2"] as Station).output.add("cocaine", 4, 58)
+	var inv1: Inventory = s.storages["barn_store1"]["inv"]
+	for e in [["shrooms", 20], ["cocaine", 12], ["meth", 16], ["coke_brick", 2], ["spore_syringe", 5], ["substrate", 10], ["coca_leaf", 20], ["glow_gel", 3]]:
+		inv1.add(String(e[0]), int(e[1]), 60)
+	var inv2: Inventory = s.storages["barn_store2"]["inv"]
+	for e in [["meth_brick", 2], ["crystal_base", 10], ["catalyst", 6], ["lab_reagent", 6], ["grave_moss", 3], ["eye_drops", 3]]:
+		inv2.add(String(e[0]), int(e[1]), 55)
+	await _wait(1.2)
+	_aim(b + Vector3(1.0, 0.1, -5.6), b + Vector3(-6, 0.8, 1.5))
+	await _wait(1.0)
+	await _shot("b_02_barn_beds")
+	_aim(b + Vector3(-0.5, 0.1, -1.0), b + Vector3(10, 1.2, 0))
+	await _wait(0.8)
+	await _shot("b_03_barn_storage")
+	_aim(b + Vector3(-1.8, 0.1, 3.0), b + Vector3(-3.5, 0.9, 2.3))
+	p.head.rotation.x = -0.75
+	await _wait(1.0)
+	await _shot("b_04_harvest")
+	var bed: Interactable = null
+	for c in world.south.barn.shows["barn_bed4"].get_children():
+		if c is Interactable:
+			bed = c
+			break
+	if bed != null:
+		bed.interact(p)
+		await _wait(0.6)
+		for c in world.south.barn.shows["barn_bed4"].get_children():
+			if c is Interactable:
+				(c as Interactable).interact(p)
+				break
+		await _wait(0.8)
+		await _shot("b_05_harvest_2of8")
+	# mixing station with unknown effects
+	var mx: Station = s.stations["barn_mix"]
+	mx.input.add("shrooms", 2, 66)
+	mx.input.add("glow_gel", 1)
+	world.ui.open_station(mx)
+	await _shot("b_06_mix_station")
+	world.ui.current.close()
+	world.ui.on_mix_discovered("shrooms", "glowing", 66)
+	await _wait(0.3)
+	await _shot("b_07_new_mix")
+	if world.ui.current != null:
+		world.ui.current.close()
+	# dealers
+	s.hire_dealer("nico")
+	var dinv := s.dealer_inv("nico")
+	dinv.add("shrooms", 6, 64)
+	dinv.add("haze_block", 4, 70)
+	for cid in s.customers:
+		if (s.customers[cid] as CustomerState).unlocked and (s.dealers["nico"]["customers"] as Array).size() < 3:
+			s.dealer_assign("nico", String(cid))
+	s.dealers["nico"]["cash"] = 214
+	world.ui.open_phone()
+	var ph := world.ui.current as PhonePanel
+	ph.tabs.current_tab = ph.tabs.get_tab_count() - 1
+	await _shot("b_08_phone_dealers")
+	world.ui.current.close()
+	var nico: Interactable = world.south.dealer_items["nico"]
+	_aim(nico.global_position + Vector3(0, 0.1, -1.8), nico.global_position + Vector3(0, 1.5, 0))
+	await _wait(0.6)
+	world.ui.open_dealer_talk("nico")
+	await _shot("b_09_dealer_talk")
+	world.ui.current.close()
+	# free sample for a stranger in the park
+	var bea: Node3D = world.npcs["bea"]
+	await _wait(0.5)
+	_aim(bea.global_position + Vector3(1.6, 0.1, -1.0), bea.global_position + Vector3(0, 1.5, 0))
+	s.player_inv.add("lumen_vial", 2, 74, "aurora")
+	s.player_inv.add("shrooms", 2, 64)
+	await _wait(0.6)
+	world.ui.open_stranger(bea, "bea")
+	await _shot("b_10_stranger_talk")
+	world.ui.current.close()
+	world.ui.open_sample(bea, "bea")
+	var dp := world.ui.current as DealPanel
+	for i in s.player_inv.size():
+		var st := s.player_inv.get_slot(i)
+		if st != null and st.id == "lumen_vial":
+			s.transfer(s.player_inv, i, dp.offer, 1)
+			break
+	dp._changed()
+	await _shot("b_11_free_sample")
+	dp.close()
+	world.ui.hud.show_customer_won("bea")
+	Character.show_effects(bea, "nebula", 20.0)
+	await _wait(1.5)
+	await _shot("b_12_customer_won_rainbow")
+	# deal banner and visible effects
+	s.deal_completed.emit({"customer": "otto", "name": s.contact_name("otto"), "satisfaction": 87, "trust": 0.6, "paid": 139})
+	world.ui.hud.set_deal_line("Genau das hab ich gebraucht.")
+	var hip: Node3D = null
+	for n in world.street_life.groups:
+		if (n as GroupNPC).gid == "hippies":
+			hip = n
+			break
+	Character.show_effects(hip, "toxic", 20.0)
+	_aim(hip.global_position + Vector3(2.2, 0.1, -2.0), hip.global_position + Vector3(0, 1.3, 0))
+	await _wait(1.5)
+	await _shot("b_13_deal_banner_effect")
+	# south road by evening
+	s.clock.total_minutes = s.clock.day() * 1440 + 20 * 60 + 30
+	await _wait(0.8)
+	_aim(Vector3(-30, 0.1, 22.5), Vector3(-12, 2.0, 31))
+	await _wait(1.0)
+	await _shot("b_14_gas_station_evening")
+	_aim(Vector3(-1, 0.1, 25), Vector3(6, 2.0, 33))
+	await _wait(0.8)
+	await _shot("b_15_tattoo_curfew")
+	world.ui.open_shop("fuel")
+	await _shot("b_16_fuel_shop")
+	world.ui.current.close()
+	_aim(Vector3(-7.5, 0.1, 28.5), Vector3(-5.2, 1.0, 31.2))
+	s.pick_litter("l10")
+	s.pick_litter("l11")
+	await _wait(0.8)
+	await _shot("b_17_recycling")
+	# third person on the skateboard with trails
+	s.vehicles["skateboard"] = {}
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	_aim(Vector3(-20, 0.1, 2.5), Vector3(20, 1.0, 2.5))
+	p.head.rotation.x = 0.0
+	p.set_third_person(true)
+	p.toggle_ride()
+	p.input_enabled = true
+	Input.action_press("move_forward")
+	await _wait(1.0)
+	for k in 14:
+		p.rotation.y += 0.06
+		await _wait(0.1)
+	await _shot("b_18_third_person_trail")
+	Input.action_release("move_forward")
+	p._set_ride("")
+	await _wait(0.5)
+	p.set_third_person(false)
+	# checkpoint at night with the car
+	s.vehicles["car"] = {"pos": [-36.5, 2.2], "yaw": -PI / 2}
+	world._refresh_car()
+	await _wait(0.3)
+	_aim(Vector3(-44, 0.1, -3.5), Vector3(-34, 1.0, 1.5))
+	await _wait(1.0)
+	await _shot("b_19_checkpoint")
+	get_tree().quit()
+
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
@@ -557,7 +749,7 @@ func _e2e_m2(s: GameSession) -> Array:
 		fails.append("desk purchase / desk visible")
 	world.ui.open_phone()
 	var ph := world.ui.current as PhonePanel
-	if ph.tabs.get_tab_count() != 9:
+	if ph.tabs.get_tab_count() != 10:
 		fails.append("phone tabs: %d" % ph.tabs.get_tab_count())
 	for i in ph.tabs.get_tab_count():
 		ph.tabs.current_tab = i

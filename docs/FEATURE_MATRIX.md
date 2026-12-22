@@ -124,7 +124,25 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 |---|---|---|---|---|---|---|
 | Koop-Multiplayer | S1 („co-op multiplayer“), S3 (MP-Ladefixes) | live | Host-autoritativ; Logik bereits als reine Kommandos (`GameSession`) gekapselt | M5 | Doppelkauf, gleichzeitige Station | offen |
 
+## L. Scheunen-Welle (Leons Screenshots 22.12.)
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Großer Produktionsort | Screenshots (Scheune) | live | Scheune mit Beeten, Gestellen, Labor, Reaktor, Presse, Mix-Station, Regalen, Safe | M3 | `test_barn_rank_and_furnish` | fertig |
+| Pilze / Kokain / Meth | Leon | live | Abstrakte Ketten, Ziegelpresse | M3 | `test_mushroom_chain`, `test_cocaine_chain_and_brick`, `test_meth_chain` | fertig |
+| Ernte per Klick | Screenshot (2/8) | live | 8 Pilzgruppen pro Beet | M3 | Screenshot `b_05` | fertig (nur visuell geprüft) |
+| Mix-Entdeckung mit Namen | Screenshots | live | „Neuer Mix entdeckt“, Würfel-Name, Marktwert | M3 | `test_mix_station_reaction_and_name` | fertig |
+| Sichtbare Kunden-Effekte | Screenshots | live | Glühen, Rauch, Flammen, Funken, Zyklop, Schrumpfen, Zombie, Regenbogen/Kosmos | M3 | `test_every_new_effect_has_visuals` | fertig |
+| Dealer-Verwaltung | Screenshots | live | Nico/Sasha, Handy-Tab, Gespräch, Kasse, Anteil | M3 | `test_dealer_sells_and_keeps_cut`, `test_dealer_customer_limit` | fertig |
+| Deal-Banner mit Zufriedenheit | Screenshots | live | Banner + Porträt-Ring + Kompass | M3 | `test_satisfaction_percent` | fertig |
+| Kunden per Gratisprobe | Screenshots | live | Fremde, Probe-Fenster mit Chance | M3 | `test_free_sample_wins_customer` | fertig |
+| Sperrstunde, Kontrollpunkt | Screenshots | live | 21–5 Uhr, Fahrzeugkontrolle | M3 | `test_curfew_heat`, `test_checkpoint_search` | fertig |
+| Müll & Recycling | Screenshot | live | Müll aufheben, Pfandautomat | M3 | `test_litter_and_recycling` | fertig |
+| 3. Person + Board-Spuren | Screenshot | live | Taste V, Spurband | M3 | Screenshot `b_18` | fertig (nur visuell geprüft) |
+| Kunde setzt sich nach Effekt hin | Screenshot | live | – | M4 | – | offen |
+
 ## Bewusste Abweichungen
 
+- Pilze, Kokain und Meth tragen echte Namen (Leons Wunsch), werden aber wie alles andere abstrakt hergestellt (Station + Zutaten). Der „Farbwechsel“-Effekt färbt Figuren in Fantasiefarben (Regenbogen, Kosmos-Violett), nicht in andere Hautfarben.
 - Lumen und Pulse sind **fiktiv**. Die Hash-Linie trägt auf Leons Wunsch echte Produktnamen (Drysift, Frozen, Static, WPFF, Hash, Wax, La Mousse, THC-Liquid), ebenso Vapes/Liquids mit Aromen. Die Herstellung bleibt überall abstrakt (Station + Zutaten → Charge), ohne reale Verfahren, Mengen oder Temperaturen.
 - Eigene Stadt, Figuren, Texte und prozedurale Low-Poly-Optik; keine Assets aus der Referenz.

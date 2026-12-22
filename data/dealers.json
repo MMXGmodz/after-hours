@@ -1,0 +1,50 @@
+{
+  "nico": {
+    "name": "Nico Varga",
+    "hire_cost": 300,
+    "cut": 0.2,
+    "max_customers": 8,
+    "min_rank": 2,
+    "spot": [
+      -35.0,
+      9.4
+    ],
+    "yaw": 0.0,
+    "slots": 8,
+    "interval": 45,
+    "look": {
+      "skin": "#b07a52",
+      "shirt": "#c8402a",
+      "pants": "#2a2a34",
+      "hair": "#1a1a1a",
+      "hair_style": "cap",
+      "cap": "#c8402a",
+      "height": 1.76,
+      "lids": 0.3
+    }
+  },
+  "sasha": {
+    "name": "Sasha Brenn",
+    "hire_cost": 650,
+    "cut": 0.15,
+    "max_customers": 8,
+    "min_rank": 3,
+    "spot": [
+      24.5,
+      -8.4
+    ],
+    "yaw": 3.14,
+    "slots": 10,
+    "interval": 35,
+    "look": {
+      "skin": "#f0d0b0",
+      "shirt": "#2a6a8a",
+      "pants": "#22252c",
+      "hair": "#d0a040",
+      "hair_style": "bun",
+      "height": 1.68,
+      "lids": 0.15,
+      "jacket": "#1a2a3a"
+    }
+  }
+}

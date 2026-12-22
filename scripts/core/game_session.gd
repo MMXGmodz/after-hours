@@ -12,6 +12,12 @@ signal equipment_changed(slot: String)
 signal rank_up(rank: int)
 signal variant_discovered(family: String, variant: String)
 signal orders_changed
+## A finished sale: {customer, name, satisfaction (0..100), trust (0..1)}
+signal deal_completed(info: Dictionary)
+## A product came out with an effect combination nobody had made before.
+signal mix_discovered(item_id: String, variant: String, quality: int)
+## A stranger liked your free sample and is now a customer.
+signal customer_won(cid: String)
 
 const RENT_PER_DAY := 25
 const COMPLAINT_HOURS := 12
@@ -46,6 +52,12 @@ var vehicles: Dictionary = {}
 var police: Police
 var street: Street
 var last_favor_day: int = -10
+## Cash in the barn safe: Wardens never take it.
+var safe_cash: int = 0
+## Hired dealers: id -> {"cash": int, "inv": Inventory, "customers": Array}
+var dealers: Dictionary = {}
+## Names the player gave to discovered mixes: "family|variant" -> name
+var mix_names: Dictionary = {}
 
 func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	db = p_db
@@ -74,7 +86,7 @@ func new_game() -> void:
 		var c := CustomerState.new()
 		c.id = cid
 		c.trust = float(db.customers[cid].get("trust", 0.2))
-		c.unlocked = not db.customers[cid].has("unlock")
+		c.unlocked = not db.customers[cid].has("unlock") and not bool(db.customers[cid].get("sample", false))
 		c.next_request_at = clock.total_minutes + 10_000_000  # tutorial controls first request
 		customers[cid] = c
 	send_message("mara", "msg.mara.intro")
@@ -98,6 +110,7 @@ func _on_minute(_t: int) -> void:
 		stations[uid].tick(1)
 	_update_staff()
 	_update_customers()
+	_update_dealers()
 	_update_deals()
 	_update_orders()
 	police.minute()
@@ -328,10 +341,11 @@ func _work_step(wid: String, w: Dictionary) -> String:
 			continue
 		var id := o.id
 		var v := o.variant
+		var q := o.quality
 		var n := st.output.transfer_slot_to(i, inv)
 		if n > 0:
 			stats["produced"][id] = int(stats["produced"].get(id, 0)) + n
-			_discover(id, v)
+			_discover(id, v, q)
 	if not st.output.is_empty():
 		return "worker.storage_full"
 	if st.is_busy():
@@ -416,6 +430,302 @@ func park_car(x: float, z: float, yaw: float) -> void:
 	if vehicles.has("car"):
 		vehicles["car"] = {"pos": [x, z], "yaw": yaw}
 
+# ---------------------------------------------------------------- litter
+const LITTER_PAY := 3
+
+## Litter lies around the streets again every morning. Picked pieces are
+## remembered for the day so they don't come back after a reload.
+func litter_picked(id: String) -> bool:
+	var d: Dictionary = flags.get("litter", {})
+	return int(d.get("day", -1)) == clock.day() and id in (d.get("picked", []) as Array)
+
+func pick_litter(id: String) -> Dictionary:
+	if litter_picked(id):
+		return _err("err.deal_invalid")
+	if player_inv.add("litter", 1) > 0:
+		return _err("err.inventory_full")
+	var d: Dictionary = flags.get("litter", {})
+	if int(d.get("day", -1)) != clock.day():
+		d = {"day": clock.day(), "picked": []}
+	(d["picked"] as Array).append(id)
+	flags["litter"] = d
+	return {"ok": true}
+
+## The recycling machine pays a little cash for every piece.
+func recycle_litter() -> Dictionary:
+	var n := player_inv.count("litter")
+	if n <= 0:
+		return _err("err.no_litter")
+	player_inv.remove("litter", n)
+	wallet.earn(n * LITTER_PAY, "recycling", "machine", clock.day(), clock.minute_of_day())
+	return {"ok": true, "paid": n * LITTER_PAY, "count": n}
+
+# ---------------------------------------------------------------- samples
+## Strangers marked "sample" become customers after a free sample they like.
+func approachable(cid: String) -> bool:
+	var c: CustomerState = customers.get(cid)
+	if c == null or c.unlocked or not bool(customer_def(cid).get("sample", false)):
+		return false
+	var u := String(customer_def(cid).get("unlock", ""))
+	return u == "" or bool(flags.get("sample_hint_" + cid, false))
+
+func sample_ready(cid: String) -> bool:
+	return int(flags.get("sample_cd_" + cid, -1)) < clock.day()
+
+## Chance that the best unit in `inv` wins the stranger over (0..0.95).
+func sample_chance(cid: String, inv: Inventory) -> float:
+	var d := customer_def(cid)
+	var fams: Array = d.get("families", [])
+	var liked: Array = d.get("likes_effects", [])
+	var best := 0.0
+	for i in inv.size():
+		var st := inv.get_slot(i)
+		if st == null:
+			continue
+		if not (String(db.item(st.id).get("family", "")) in fams):
+			continue
+		var ch := 0.35 + float(st.quality - int(d["min_quality"])) / 100.0
+		if st.quality < int(d["min_quality"]):
+			ch = 0.1
+		for e in Effects.tags(st.variant):
+			if e in liked:
+				ch += 0.2
+		if st.id in (d.get("wants", []) as Array):
+			ch += 0.1
+		best = maxf(best, ch)
+	return clampf(best, 0.0, 0.95)
+
+## Hand one unit over. Win: they become a customer. Lose: try again tomorrow.
+func give_sample(cid: String, inv: Inventory) -> Dictionary:
+	if not approachable(cid):
+		return _err("err.deal_invalid")
+	if not sample_ready(cid):
+		return _err("err.sample_tomorrow")
+	var chance := sample_chance(cid, inv)
+	if chance <= 0.0:
+		return _err("deal.not_interested")
+	# the best fitting unit is used: the first stack of a wanted family
+	var fams: Array = customer_def(cid).get("families", [])
+	var used := ""
+	var used_v := ""
+	for i in inv.size():
+		var st := inv.get_slot(i)
+		if st != null and String(db.item(st.id).get("family", "")) in fams:
+			used = st.id
+			used_v = st.variant
+			inv.take_from_slot(i, 1)
+			break
+	var c: CustomerState = customers[cid]
+	if rng.randf() < chance:
+		c.unlocked = true
+		c.trust = clampf(c.trust + 0.1, 0.0, 1.0)
+		c.next_request_at = clock.total_minutes + 60
+		send_message(cid, "msg.cust.won", {})
+		add_xp(15)
+		customer_won.emit(cid)
+		_check_quests()
+		return {"ok": true, "success": true, "chance": chance, "item": used, "variant": used_v}
+	flags["sample_cd_" + cid] = clock.day()
+	return {"ok": true, "success": false, "chance": chance, "item": used, "variant": used_v}
+
+# ---------------------------------------------------------------- safe
+## The barn safe keeps cash out of the Wardens' reach (fines only take cash
+## on you and the account).
+func safe_put(amount: int) -> Dictionary:
+	if not properties.has("barn"):
+		return _err("err.needs_barn")
+	if amount <= 0 or amount > wallet.cash:
+		return _err("err.no_money")
+	wallet.cash -= amount
+	safe_cash += amount
+	return {"ok": true}
+
+func safe_take(amount: int) -> Dictionary:
+	if not properties.has("barn"):
+		return _err("err.needs_barn")
+	if amount <= 0 or amount > safe_cash:
+		return _err("err.no_money")
+	safe_cash -= amount
+	wallet.cash += amount
+	return {"ok": true}
+
+# ---------------------------------------------------------------- dealers
+## Dealers sell to the customers you assign them, from the goods you hand
+## them, and keep their cut. Their takings wait until you pick them up.
+func hire_dealer(did: String) -> Dictionary:
+	var dd: Dictionary = db.dealers.get(did, {})
+	if dd.is_empty():
+		return _err("err.not_sold")
+	if dealers.has(did):
+		return _err("err.already_owned")
+	if rank < int(dd.get("min_rank", 0)):
+		return _err("err.rank_locked")
+	if not wallet.spend_any(int(dd.get("hire_cost", 0)), "wages", did, clock.day(), clock.minute_of_day()):
+		return _err("err.no_money")
+	dealers[did] = {"cash": 0, "inv": Inventory.new(int(dd.get("slots", 8)), db), "customers": [], "next": 0}
+	send_message("mara", "msg.mara.dealer_hired", {"name": String(dd["name"])})
+	return {"ok": true}
+
+func dealer_of(cid: String) -> String:
+	for did in dealers:
+		if cid in (dealers[did]["customers"] as Array):
+			return String(did)
+	return ""
+
+func dealer_assign(did: String, cid: String) -> Dictionary:
+	if not dealers.has(did) or not customers.has(cid):
+		return _err("err.deal_invalid")
+	if not (customers[cid] as CustomerState).unlocked:
+		return _err("err.deal_invalid")
+	if dealer_of(cid) != "":
+		return _err("err.already_assigned")
+	var list: Array = dealers[did]["customers"]
+	if list.size() >= int(db.dealers[did].get("max_customers", 8)):
+		return _err("err.dealer_full")
+	list.append(cid)
+	# open offers to you are withdrawn; accepted meetings still happen
+	for x in deals:
+		if x.customer == cid and x.status == Deal.Status.OFFERED:
+			x.status = Deal.Status.DECLINED
+	deals_changed.emit()
+	return {"ok": true}
+
+func dealer_unassign(did: String, cid: String) -> Dictionary:
+	if not dealers.has(did):
+		return _err("err.deal_invalid")
+	(dealers[did]["customers"] as Array).erase(cid)
+	_schedule_next(customers[cid])
+	return {"ok": true}
+
+## Pick up a dealer's takings.
+func dealer_collect(did: String) -> int:
+	if not dealers.has(did):
+		return 0
+	var cash := int(dealers[did]["cash"])
+	if cash > 0:
+		dealers[did]["cash"] = 0
+		wallet.earn(cash, "sales", did, clock.day(), clock.minute_of_day())
+	return cash
+
+func dealer_inv(did: String) -> Inventory:
+	return dealers[did]["inv"] if dealers.has(did) else null
+
+func _update_dealers() -> void:
+	var now := clock.total_minutes
+	for did in dealers:
+		var dl: Dictionary = dealers[did]
+		if now < int(dl.get("next", 0)):
+			continue
+		dl["next"] = now + int(db.dealers[did].get("interval", 45))
+		for cid in dl["customers"]:
+			var c: CustomerState = customers[cid]
+			if now < c.next_request_at:
+				continue
+			var d := customer_def(cid)
+			if not GameClock.hour_in_range(clock.hour(), int(d["active_from"]), int(d["active_to"])):
+				continue
+			if not _dealer_sell(String(did), String(cid)):
+				c.next_request_at = now + 60
+				var key := "dealer_empty_" + String(did)
+				if int(flags.get(key, -1)) != clock.day():
+					flags[key] = clock.day()
+					send_message("mara", "msg.mara.dealer_empty", {"name": String(db.dealers[did]["name"])})
+
+## One sale from a dealer's stock. Returns false when nothing fits.
+func _dealer_sell(did: String, cid: String) -> bool:
+	var d := customer_def(cid)
+	var c: CustomerState = customers[cid]
+	var inv: Inventory = dealers[did]["inv"]
+	var fams: Array = d.get("families", []).duplicate()
+	fams.shuffle()
+	for fam in fams:
+		var ids: Array = family_products(String(fam))
+		var minq := int(d["min_quality"])
+		var have := inv.count_family(ids, minq, "")
+		if have <= 0:
+			continue
+		var unit := float(d["price_anchor"]) * (0.9 + 0.25 * c.trust)
+		var want := rng.randi_range(int(d["qty_min"]), int(d["qty_max"]))
+		var given := inv.remove_any(ids, mini(want, have), minq, "")
+		var total := 0.0
+		var units := 0
+		var spent := 0.0
+		for st in given:
+			var each := unit * float(db.item(st.id).get("deal_mult", 1.0)) * (1.0 + (Effects.value_mult(db, st.variant) - 1.0) * 0.5)
+			for k in st.qty:
+				if spent + each > float(d["budget"]) and units > 0:
+					inv.add(st.id, 1, st.quality, st.variant)  # over budget: back to stock
+					continue
+				spent += each
+				total += each
+				units += 1
+		var cut := float(db.dealers[did].get("cut", 0.2))
+		dealers[did]["cash"] = int(dealers[did]["cash"]) + int(round(total * (1.0 - cut)))
+		c.trust = clampf(c.trust + 0.02, 0.0, 1.0)
+		c.deals_done += 1
+		stats["sold_units"] = int(stats["sold_units"]) + units
+		stats["dealer_sales"] = int(stats.get("dealer_sales", 0)) + 1
+		_schedule_next(c)
+		return true
+	return false
+
+func _dealers_to_dict() -> Dictionary:
+	var out := {}
+	for did in dealers:
+		var dl: Dictionary = dealers[did]
+		out[did] = {"cash": dl["cash"], "inv": (dl["inv"] as Inventory).to_array(), "customers": dl["customers"], "next": dl.get("next", 0)}
+	return out
+
+func _dealers_from_dict(d: Dictionary) -> void:
+	dealers = {}
+	for did in d:
+		if not db.dealers.has(did):
+			continue
+		var inv := Inventory.new(int(db.dealers[did].get("slots", 8)), db)
+		inv.load_array(Array(d[did].get("inv", [])))
+		dealers[did] = {"cash": int(d[did].get("cash", 0)), "inv": inv, "customers": Array(d[did].get("customers", [])), "next": int(d[did].get("next", 0))}
+
+# ---------------------------------------------------------------- mixes
+const MIX_WORDS_A := {
+	"de": ["Grüner", "Stiller", "Wilder", "Goldener", "Blauer", "Später", "Kalter", "Heißer", "Leiser", "Dunkler", "Wirrer", "Neon"],
+	"en": ["Green", "Silent", "Wild", "Golden", "Blue", "Late", "Cold", "Hot", "Quiet", "Dark", "Dizzy", "Neon"],
+}
+const MIX_WORDS_B := {
+	"de": ["Komet", "Nebel", "Fuchs", "Donner", "Mond", "Funke", "Pirat", "Kobold", "Taifun", "Rabe", "Wal", "Blitz"],
+	"en": ["Comet", "Fog", "Fox", "Thunder", "Moon", "Spark", "Pirate", "Goblin", "Typhoon", "Raven", "Whale", "Bolt"],
+}
+
+func mix_key(item_id: String, variant: String) -> String:
+	return String(db.item(item_id).get("family", "")) + "|" + variant
+
+## Custom name of a mix if the player gave one, else its effect list.
+func variant_label(item_id: String, variant: String) -> String:
+	if variant == "":
+		return ""
+	var k := mix_key(item_id, variant)
+	if mix_names.has(k):
+		return String(mix_names[k])
+	return Effects.display(db, variant)
+
+func name_mix(item_id: String, variant: String, mix_name: String) -> Dictionary:
+	var n := mix_name.strip_edges().left(28)
+	if variant == "" or n == "":
+		return _err("err.name_empty")
+	mix_names[mix_key(item_id, variant)] = n
+	return {"ok": true, "name": n}
+
+func random_mix_name(r: RandomNumberGenerator = null) -> String:
+	var g := r if r != null else rng
+	var lang := "de" if Loc.lang == "de" else "en"
+	var a: Array = MIX_WORDS_A[lang]
+	var b: Array = MIX_WORDS_B[lang]
+	return "%s %s" % [a[g.randi_range(0, a.size() - 1)], b[g.randi_range(0, b.size() - 1)]]
+
+## Rough street value of one unit: base value × effects × quality.
+func market_value(item_id: String, variant: String, quality: int) -> int:
+	var base := float(db.item(item_id).get("base_value", 1))
+	return int(round(base * Effects.value_mult(db, variant) * (0.6 + 0.8 * clampf(float(quality) / 100.0, 0.0, 1.0))))
+
 # ---------------------------------------------------------------- property
 ## Rent a property: deposit now, daily rent every morning with the room rent.
 func rent_property(pid: String) -> Dictionary:
@@ -433,6 +743,15 @@ func rent_property(pid: String) -> Dictionary:
 	var sto := String(pd.get("storage", ""))
 	if sto != "":
 		storages[pid + "_rack"] = {"type": sto, "inv": Inventory.new(int(db.stations[sto].get("slots", 16)), db)}
+	# furnished properties (the barn) come with their stations and storage
+	var sts: Dictionary = pd.get("stations", {})
+	for uid in sts:
+		stations[uid] = Station.new(String(uid), String(sts[uid]), db)
+	_connect_stations()
+	var stos: Dictionary = pd.get("storages", {})
+	for uid in stos:
+		storages[uid] = {"type": String(stos[uid]), "inv": Inventory.new(int(db.stations[String(stos[uid])].get("slots", 16)), db)}
+	_apply_unlocks()
 	toast.emit(Loc.t("toast.rented", {"name": Loc.t(String(pd["name_key"]))}))
 	equipment_changed.emit("property")
 	_check_quests()
@@ -532,16 +851,36 @@ func collect_output(uid: String) -> int:
 			continue
 		var id := st.id
 		var v := st.variant
+		var q := st.quality
 		var n := s.output.transfer_slot_to(i, player_inv)
 		if n > 0:
 			stats["produced"][id] = int(stats["produced"].get(id, 0)) + n
-			_discover(id, v)
+			_discover(id, v, q)
 		moved += n
 	if moved > 0:
 		_check_quests()
 	return moved
 
-func _discover(item_id: String, variant: String) -> void:
+## Harvest by hand: take one share of a bed's crop (parts_left clusters are
+## still standing, the last click takes the rest). Returns items moved.
+func harvest_part(uid: String, parts_left: int) -> int:
+	var s: Station = stations.get(uid)
+	if s == null:
+		return 0
+	for i in s.output.size():
+		var st := s.output.get_slot(i)
+		if st == null:
+			continue
+		var share := st.qty if parts_left <= 1 else ceili(float(st.qty) / float(parts_left))
+		var id := st.id
+		var n := s.output.transfer_slot_to(i, player_inv, share)
+		if n > 0:
+			stats["produced"][id] = int(stats["produced"].get(id, 0)) + n
+			_check_quests()
+		return n
+	return 0
+
+func _discover(item_id: String, variant: String, quality: int = 50) -> void:
 	var fam := String(db.item(item_id).get("family", ""))
 	if fam == "" or variant == "":
 		return
@@ -551,6 +890,7 @@ func _discover(item_id: String, variant: String) -> void:
 	list.append(variant)
 	discovered[fam] = list
 	variant_discovered.emit(fam, variant)
+	mix_discovered.emit(item_id, variant, quality)
 	send_message("mara", "msg.mara.variant", {"name": Effects.display(db, variant)})
 	add_xp(12)
 
@@ -607,6 +947,8 @@ func _update_customers() -> void:
 		var c: CustomerState = customers[cid]
 		if not c.unlocked or now < c.next_request_at:
 			continue
+		if dealer_of(cid) != "":
+			continue  # served by a dealer, see _update_dealers
 		if _open_deal_for(cid) != null:
 			continue
 		var d := customer_def(cid)
@@ -799,6 +1141,10 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 		wallet.total_earned += repay  # rent paid out of revenue still counts as revenue
 	wallet.earn(pay, "sales", x.customer, clock.day(), clock.minute_of_day())
 	var satisfaction := clampf((avg_q - float(x.min_quality)) / 40.0, 0.0, 1.0)
+	var any_fx := false
+	for st in given:
+		if st.variant != "":
+			any_fx = true
 	c.trust = clampf(c.trust + 0.04 + 0.08 * satisfaction + (0.03 if liked_hits > 0 else 0.0), 0.0, 1.0)
 	c.deals_done += 1
 	x.status = Deal.Status.DONE
@@ -811,6 +1157,7 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 		send_message(x.customer, "msg.cust.complaint", {"refund": x.refund}, x.id)
 	else:
 		send_message(x.customer, "msg.cust.thanks", {"tip": tip}, x.id)
+	var pct := satisfaction_percent(satisfaction, liked_hits > 0 or x.req_effect != "", any_fx, x.complaint == Deal.Complaint.OPEN)
 	police.on_sale(x.qty, witness)
 	stats["deals_done"] = int(stats["deals_done"]) + 1
 	stats["sold_units"] = int(stats["sold_units"]) + x.qty
@@ -819,7 +1166,20 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 	_maybe_referral(x.customer)
 	deals_changed.emit()
 	_check_quests()
-	return {"ok": true, "paid": gross, "tip": tip, "avg_quality": avg_q}
+	deal_completed.emit({"customer": x.customer, "name": String(d["name"]), "satisfaction": pct, "trust": c.trust, "paid": gross})
+	return {"ok": true, "paid": gross, "tip": tip, "avg_quality": avg_q, "satisfaction": pct}
+
+## How happy a customer is with a sale, 0..100: quality above their minimum,
+## liked or requested effects, and any special effect at all.
+static func satisfaction_percent(quality_sat: float, liked: bool, any_fx: bool, complaint: bool) -> int:
+	var p := 55.0 + 30.0 * clampf(quality_sat, 0.0, 1.0)
+	if liked:
+		p += 15.0
+	elif any_fx:
+		p += 7.0
+	if complaint:
+		p = minf(p, 40.0)
+	return clampi(int(round(p)), 0, 100)
 
 func open_complaints() -> Array:
 	return deals.filter(func(x): return x.complaint == Deal.Complaint.OPEN)
@@ -921,16 +1281,23 @@ func _apply_unlocks() -> void:
 		if c.unlocked:
 			continue
 		var u := String(customer_def(cid).get("unlock", ""))
-		var ok := false
+		var ok := u == "" and bool(customer_def(cid).get("sample", false))
 		if u.begins_with("rank_"):
 			ok = rank >= int(u.substr(5))
 		elif u.begins_with("equip_"):
 			ok = equipment.has(u.substr(6))
+		elif u.begins_with("property_"):
+			ok = properties.has(u.substr(9))
 		elif u.begins_with("referral:"):
 			ok = false  # handled by _maybe_referral
 		elif u != "":
 			ok = flags.get("done_" + u, false)
-		if ok:
+		if ok and bool(customer_def(cid).get("sample", false)):
+			# has to be won over with a free sample in person
+			if not flags.get("sample_hint_" + cid, false):
+				flags["sample_hint_" + cid] = true
+				send_message("mara", "msg.mara.sample_hint", {"name": String(customer_def(cid)["name"]), "where": Loc.t("spot." + String(customer_def(cid)["spot"]))})
+		elif ok:
 			c.unlocked = true
 			c.next_request_at = clock.total_minutes + 30
 			send_message("mara", "msg.mara.new_contact", {"name": String(customer_def(cid)["name"])})
@@ -1144,7 +1511,7 @@ func to_dict() -> Dictionary:
 		"messages": messages, "quests": quests, "discovered": discovered,
 		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
-		"last_favor_day": last_favor_day, "properties": properties, "staff": staff, "vehicles": vehicles,
+		"last_favor_day": last_favor_day, "properties": properties, "safe_cash": safe_cash, "mix_names": mix_names, "dealers": _dealers_to_dict(), "staff": staff, "vehicles": vehicles,
 		"police": police.to_dict(), "street": street.to_dict(),
 	}
 
@@ -1180,7 +1547,7 @@ func load_dict(d: Dictionary) -> void:
 		var c := CustomerState.new()
 		c.id = cid
 		c.trust = float(db.customers[cid].get("trust", 0.2))
-		c.unlocked = not db.customers[cid].has("unlock")
+		c.unlocked = not db.customers[cid].has("unlock") and not bool(db.customers[cid].get("sample", false))
 		c.next_request_at = clock.total_minutes + 60
 		if cd.has(cid):
 			c.load_dict(cd[cid])
@@ -1206,6 +1573,9 @@ func load_dict(d: Dictionary) -> void:
 	flags = Dictionary(d.get("flags", {}))
 	last_favor_day = int(d.get("last_favor_day", -10))
 	properties = Dictionary(d.get("properties", {}))
+	safe_cash = int(d.get("safe_cash", 0))
+	mix_names = Dictionary(d.get("mix_names", {}))
+	_dealers_from_dict(Dictionary(d.get("dealers", {})))
 	staff = Dictionary(d.get("staff", {}))
 	vehicles = Dictionary(d.get("vehicles", {}))
 	police.load_dict(Dictionary(d.get("police", {})))

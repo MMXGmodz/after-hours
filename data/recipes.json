@@ -305,5 +305,154 @@
     },
     "minutes": 3,
     "quality_from": "haze_oil"
+  },
+  "grow_shrooms": {
+    "name_key": "recipe.grow_shrooms",
+    "station_kind": "bed",
+    "inputs": {
+      "spore_syringe": 1,
+      "substrate": 2
+    },
+    "outputs": {
+      "fresh_shrooms": 6
+    },
+    "minutes": 360,
+    "base_quality": 50
+  },
+  "dry_shrooms": {
+    "name_key": "recipe.dry_shrooms",
+    "station_kind": "rack",
+    "inputs": {
+      "fresh_shrooms": 2
+    },
+    "outputs": {
+      "shrooms": 1
+    },
+    "minutes": 120,
+    "quality_from": "fresh_shrooms",
+    "per_batch_time": false
+  },
+  "extract_coca": {
+    "name_key": "recipe.extract_coca",
+    "station_kind": "lab",
+    "inputs": {
+      "coca_leaf": 4,
+      "lab_reagent": 1
+    },
+    "outputs": {
+      "coca_paste": 2
+    },
+    "minutes": 90,
+    "base_quality": 48,
+    "minigame": "stir"
+  },
+  "dry_coca": {
+    "name_key": "recipe.dry_coca",
+    "station_kind": "rack",
+    "inputs": {
+      "coca_paste": 1
+    },
+    "outputs": {
+      "cocaine": 1
+    },
+    "minutes": 90,
+    "quality_from": "coca_paste",
+    "per_batch_time": false
+  },
+  "cook_meth": {
+    "name_key": "recipe.cook_meth",
+    "station_kind": "reactor",
+    "inputs": {
+      "crystal_base": 2,
+      "catalyst": 1
+    },
+    "outputs": {
+      "meth": 4
+    },
+    "minutes": 120,
+    "base_quality": 46,
+    "minigame": "stir"
+  },
+  "brick_coke": {
+    "name_key": "recipe.brick_coke",
+    "station_kind": "brickpress",
+    "inputs": {
+      "cocaine": 10
+    },
+    "outputs": {
+      "coke_brick": 1
+    },
+    "minutes": 30,
+    "quality_from": "cocaine",
+    "per_batch_time": false
+  },
+  "brick_meth": {
+    "name_key": "recipe.brick_meth",
+    "station_kind": "brickpress",
+    "inputs": {
+      "meth": 10
+    },
+    "outputs": {
+      "meth_brick": 1
+    },
+    "minutes": 30,
+    "quality_from": "meth",
+    "per_batch_time": false
+  },
+  "mix_shrooms": {
+    "name_key": "recipe.mix_shrooms",
+    "station_kind": "mixstation",
+    "inputs": {
+      "shrooms": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "shrooms": 2
+    },
+    "minutes": 20,
+    "quality_from": "shrooms",
+    "per_batch_time": false
+  },
+  "mix_coke": {
+    "name_key": "recipe.mix_coke",
+    "station_kind": "mixstation",
+    "inputs": {
+      "cocaine": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "cocaine": 2
+    },
+    "minutes": 20,
+    "quality_from": "cocaine",
+    "per_batch_time": false
+  },
+  "mix_meth": {
+    "name_key": "recipe.mix_meth",
+    "station_kind": "mixstation",
+    "inputs": {
+      "meth": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "meth": 2
+    },
+    "minutes": 20,
+    "quality_from": "meth",
+    "per_batch_time": false
+  },
+  "mix_block": {
+    "name_key": "recipe.mix_block",
+    "station_kind": "mixstation",
+    "inputs": {
+      "haze_block": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "haze_block": 2
+    },
+    "minutes": 20,
+    "quality_from": "haze_block",
+    "per_batch_time": false
   }
 }

@@ -157,5 +157,76 @@
     "quality_bonus": 10,
     "input_slots": 6,
     "output_slots": 6
+  },
+  "mushroom_bed": {
+    "kind": "bed",
+    "name_key": "station.mushroom_bed",
+    "max_batches": 4,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "barn"
+  },
+  "drying_rack": {
+    "kind": "rack",
+    "name_key": "station.drying_rack",
+    "max_batches": 6,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "barn"
+  },
+  "brick_press": {
+    "kind": "brickpress",
+    "name_key": "station.brick_press",
+    "max_batches": 2,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "barn"
+  },
+  "lab_table": {
+    "kind": "lab",
+    "name_key": "station.lab_table",
+    "max_batches": 3,
+    "speed": 1.0,
+    "quality_bonus": 5,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "barn"
+  },
+  "reactor": {
+    "kind": "reactor",
+    "name_key": "station.reactor",
+    "max_batches": 3,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "barn"
+  },
+  "mix_station": {
+    "kind": "mixstation",
+    "name_key": "station.mix_station",
+    "max_batches": 4,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1,
+    "needs": "barn"
+  },
+  "barn_storage": {
+    "kind": "storage",
+    "name_key": "station.barn_storage",
+    "slots": 24
   }
 }

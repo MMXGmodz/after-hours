@@ -31,6 +31,7 @@ var staff_views: Dictionary = {}  # worker id -> [Node3D, station uid]
 var _staff_t := 0.0
 var passersby: Array = []
 var street_life: StreetLife
+var south: SouthSide
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
 var map_rects: Array = []
 
@@ -49,6 +50,9 @@ func _ready() -> void:
 	garage.build(self)
 	_build_spots()
 	_build_dealer()
+	south = SouthSide.new()
+	add_child(south)
+	south.build(self)
 	player = Player.new()
 	add_child(player)
 	player.global_position = ROOM + Vector3(0, 0.1, 1.5)
@@ -604,6 +608,8 @@ func station_stand_pos(uid: String) -> Vector3:
 		"garage_sieve": return Garage.CENTER + Vector3(-3.0, 0, -2.0)
 		"garage_freezer": return Garage.CENTER + Vector3(0, 0, -2.4)
 		"garage_press": return Garage.CENTER + Vector3(3.0, 0, -2.0)
+	if uid.begins_with("barn_"):
+		return Barn.stand_pos(uid)
 	return Vector3.INF
 
 func _update_staff_views(delta: float) -> void:
@@ -630,6 +636,10 @@ func _update_staff_views(delta: float) -> void:
 		Character.build(holder, Game.db.workers[wid].get("look", {}))
 		# characters face -Z; stations are further in -Z, except the desk
 		if uid == "room_desk":
+			holder.rotation.y = PI
+		elif uid.begins_with("barn_bed"):
+			holder.rotation.y = PI / 2
+		elif uid.begins_with("barn_"):
 			holder.rotation.y = PI
 		staff_views[wid] = [holder, uid]
 

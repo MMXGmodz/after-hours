@@ -44,6 +44,7 @@ Screenshots-Tour (braucht ein Display oder `xvfb-run`): `godot --path . -- --sho
 Nur die Menüs (Shop, Inventar, Station, Kontakte): `godot --path . -- --ui-shots=/tmp/ui-shots`
 Inhaltswelle (Werkhalle, Hash-Linie, Bank, Tasche, Personal, Pier Motors, Fahrzeuge): `godot --path . -- --content-shots=/tmp/content-shots`
 Straßenleben (Vapes, Gruppen, Partys, Deal-Fenster, Fahndung): `godot --path . -- --street-shots=/tmp/street-shots`
+Scheunen-Welle (Scheune, Ernte, Mix, Dealer, Gratisprobe, Südstraße, 3. Person, Kontrollpunkt): `godot --path . -- --barn-shots=/tmp/barn-shots`
 
 ## Steuerung
 
@@ -58,6 +59,7 @@ Straßenleben (Vapes, Gruppen, Partys, Deal-Fenster, Fahndung): `godot --path . 
 | Hotbar | 1–9, Mausrad | LB / RB |
 | Tasche / Inventar | I | Y |
 | Fahrzeug auf/ab, Auto aussteigen | F | B |
+| Kamera 1./3. Person | V | Steuerkreuz hoch |
 | Auto: Gas/Bremse, Lenken | W/S, A/D | linker Stick |
 | Schnellspeichern / -laden | F5 / F9 | – |
 | Debug-Overlay (F6 +1 h, F7 +100 $) | F3 | – |

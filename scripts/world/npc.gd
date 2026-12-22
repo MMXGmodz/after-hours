@@ -42,13 +42,15 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	Character.animate(body, not path.is_empty(), _t)
 	var at_home := path.is_empty() and global_position.distance_to(home_pos) < 0.6
-	visible = c.unlocked and not at_home
+	visible = (c.unlocked or Game.session.approachable(customer_id)) and not at_home
 	collision_layer = (1 | 2) if visible else 0
 
 func at_spot() -> bool:
 	return global_position.distance_to(spot_pos) < 1.0
 
 func prompt() -> String:
+	if Game.session.approachable(customer_id):
+		return Loc.t("prompt.sample", {"name": Game.session.contact_name(customer_id)})
 	var x := _accepted_deal()
 	if x != null:
 		return Loc.t("prompt.deliver", {"qty": x.qty, "name": Game.session.contact_name(customer_id)})
@@ -63,6 +65,11 @@ func _accepted_deal() -> Deal:
 func interact(player: Node) -> void:
 	var x := _accepted_deal()
 	var s := Game.session
+	if s.approachable(customer_id):
+		var u := get_tree().get_first_node_in_group("ui_root") as UIRoot
+		if u != null:
+			u.open_stranger(self, customer_id)
+		return
 	if x == null:
 		s.toast.emit(Loc.t("npc.%s.idle" % customer_id))
 		return

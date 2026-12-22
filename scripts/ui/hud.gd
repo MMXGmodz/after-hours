@@ -15,6 +15,9 @@ var crosshair: Label
 var player: Player
 var wanted: WantedBadge
 var party_label: Label
+var banner: DealBanner
+var compass: Compass
+var curfew_label: Label
 var unread: int = 0
 
 func _init() -> void:
@@ -84,7 +87,21 @@ func build(p_player: Player) -> void:
 	party_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	party_label.custom_minimum_size = Vector2(600, 0)
 	add_child(party_label)
+	compass = Compass.new()
+	compass.player = player
+	add_child(compass)
+	banner = DealBanner.new()
+	add_child(banner)
+	curfew_label = Label.new()
+	curfew_label.add_theme_font_size_override("font_size", 15)
+	curfew_label.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3))
+	curfew_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	curfew_label.add_theme_constant_override("outline_size", 5)
+	curfew_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	curfew_label.custom_minimum_size = Vector2(600, 0)
+	add_child(curfew_label)
 	var s := Game.session
+	s.deal_completed.connect(banner.show_deal)
 	s.toast.connect(show_toast)
 	s.message_received.connect(func(m: Dictionary) -> void:
 		unread += 1
@@ -92,6 +109,12 @@ func build(p_player: Player) -> void:
 		show_toast("✉ %s: %s" % [s.contact_name(String(m["from"])), GameSession.message_text(m)]))
 	player.focus_changed.connect(func(t: Interactable) -> void:
 		prompt_label.text = "" if t == null else "[%s] %s" % [InputSetup.key_name("interact"), t.prompt()])
+
+func set_deal_line(text: String) -> void:
+	banner.set_line(text)
+
+func show_customer_won(cid: String) -> void:
+	banner.show_won(cid)
 
 func mark_read() -> void:
 	unread = 0
@@ -115,8 +138,15 @@ func _process(_d: float) -> void:
 	var qp := get_node("QuestPanel") as Control
 	qp.position = Vector2(vp.x - qp.size.x - 16, 16)
 	crosshair.position = vp / 2.0 - Vector2(6, 30)
-	wanted.position = Vector2(vp.x / 2.0 - wanted.custom_minimum_size.x / 2.0, 14)
-	party_label.position = Vector2(vp.x / 2.0 - 300, 104 if wanted.visible else 18)
+	compass.position = Vector2(vp.x / 2.0 - Compass.W / 2.0, 6)
+	wanted.position = Vector2(vp.x / 2.0 - wanted.custom_minimum_size.x / 2.0, 40)
+	party_label.position = Vector2(vp.x / 2.0 - 300, 130 if wanted.visible else 40)
+	curfew_label.position = Vector2(vp.x / 2.0 - 300, party_label.position.y + 22)
+	banner.position = Vector2(vp.x / 2.0 - 260, curfew_label.position.y + 30)
+	if s.police.curfew_active() and not s.police.hidden:
+		curfew_label.text = Loc.t("hud.curfew") if s.police.seen else Loc.t("hud.curfew_on")
+	else:
+		curfew_label.text = ""
 	var names: Array = []
 	for pid in s.street.active_parties():
 		names.append(Loc.t(String(Game.db.parties[pid]["name_key"])))

@@ -15,6 +15,8 @@ var staff_box: VBoxContainer
 var map_box: VBoxContainer
 var recipes_box: VBoxContainer
 var supplier_box: VBoxContainer
+var dealers_box: VBoxContainer
+var dealer_idx := 0
 var order: Dictionary = {}  # item -> qty in the supplier cart
 const SUPPLIER := "vex"
 
@@ -33,6 +35,7 @@ func setup() -> void:
 	supplier_box = _tab(Loc.t("phone.supplier"))
 	finance_box = _tab(Loc.t("phone.finance"))
 	staff_box = _tab(Loc.t("phone.staff"))
+	dealers_box = _tab(Loc.t("phone.tab_dealers"))
 	var mv := MapView.new()
 	mv.world = root_ui.world if root_ui != null else null
 	map_box.add_child(mv)
@@ -135,6 +138,7 @@ func refresh() -> void:
 	_refresh_recipes()
 	_refresh_supplier()
 	_refresh_staff()
+	_refresh_dealers()
 	# --- finance
 	UIKit.clear(finance_box)
 	var w := s.wallet
@@ -213,6 +217,10 @@ func _unlock_hint(id: String) -> String:
 		var sid := u.substr(6) + "_basic"
 		var nm := Loc.t(String(Game.db.stations[sid]["name_key"])) if Game.db.stations.has(sid) else u.substr(6)
 		return Loc.t("phone.unlock.equip", {"name": nm})
+	if u.begins_with("property_"):
+		return Loc.t("phone.unlock.property", {"name": Loc.t("property." + u.substr(9))})
+	if u == "" and bool(Game.db.customers[id].get("sample", false)):
+		return Loc.t("phone.unlock.sample")
 	return Loc.t("phone.unlock.quest", {"quest": Loc.t("quest." + u)})
 
 func _refresh_staff() -> void:
@@ -276,6 +284,83 @@ func _refresh_staff() -> void:
 			UIKit.button(row, Loc.t("phone.staff_hire", {"wage": int(wd["wage"])}), func() -> void:
 				_res(s.hire(id))
 				refresh(), 200)
+
+## Dealer management: switch between dealers, see their cash, cut and
+## stock, and assign up to 8 customers each.
+func _refresh_dealers() -> void:
+	UIKit.clear(dealers_box)
+	var s := Game.session
+	var ids: Array = Game.db.dealers.keys()
+	if ids.is_empty():
+		return
+	dealer_idx = wrapi(dealer_idx, 0, ids.size())
+	var did := String(ids[dealer_idx])
+	var dd: Dictionary = Game.db.dealers[did]
+	UIKit.label(dealers_box, Loc.t("phone.dealers_title"), 20, UIKit.ACCENT)
+	var nav_row := UIKit.hbox(dealers_box, 10)
+	UIKit.button(nav_row, "<", func() -> void:
+		dealer_idx -= 1
+		Sfx.play(self, "click")
+		_refresh_dealers(), 50)
+	var face := Control.new()
+	face.custom_minimum_size = Vector2(70, 70)
+	nav_row.add_child(face)
+	face.draw.connect(func() -> void: _draw_face(face, dd.get("look", {})))
+	var nv := UIKit.vbox(nav_row, 2)
+	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UIKit.label(nv, String(dd["name"]), 22, UIKit.TEXT)
+	UIKit.label(nv, Loc.t("phone.dealer_pick", {"n": dealer_idx + 1, "total": ids.size()}), 14, UIKit.DIM)
+	UIKit.button(nav_row, ">", func() -> void:
+		dealer_idx += 1
+		Sfx.play(self, "click")
+		_refresh_dealers(), 50)
+	UIKit.label(dealers_box, Loc.t("phone.dealer_where", {"where": Loc.t("place." + did)}), 15, UIKit.DIM, 900)
+	if not s.dealers.has(did):
+		if s.rank < int(dd.get("min_rank", 0)):
+			UIKit.label(dealers_box, Loc.t("ui.rank_needed", {"rank": Loc.t(String(Game.db.ranks[int(dd["min_rank"])]["name_key"]))}), 16, UIKit.DIM)
+		UIKit.button(dealers_box, Loc.t("phone.dealer_hire", {"cost": int(dd.get("hire_cost", 0)), "rank": int(dd.get("min_rank", 0))}), func() -> void:
+			_res(s.hire_dealer(did)), 360)
+		return
+	var dl: Dictionary = s.dealers[did]
+	var stats := UIKit.hbox(dealers_box, 30)
+	UIKit.label(stats, "%s: %d $" % [Loc.t("phone.dealer_cash"), int(dl["cash"])], 18, UIKit.ACCENT)
+	UIKit.label(stats, "%s: %d %%" % [Loc.t("phone.dealer_cut"), int(round(float(dd.get("cut", 0.2)) * 100.0))], 18, UIKit.TEXT)
+	UIKit.label(dealers_box, Loc.t("phone.dealer_collect"), 13, UIKit.DIM)
+	UIKit.label(dealers_box, Loc.t("phone.dealer_inv"), 17, UIKit.ACCENT2)
+	var inv: Inventory = dl["inv"]
+	var stock: Array = []
+	for i in inv.size():
+		var st := inv.get_slot(i)
+		if st != null:
+			stock.append("%d× %s" % [st.qty, Loc.t(String(Game.db.item(st.id).get("name_key", st.id)))])
+	UIKit.label(dealers_box, ", ".join(stock) if not stock.is_empty() else Loc.t("phone.dealer_inv_empty"), 15, UIKit.TEXT, 900)
+	var custs: Array = dl["customers"]
+	var mx := int(dd.get("max_customers", 8))
+	UIKit.label(dealers_box, Loc.t("phone.dealer_customers", {"n": custs.size(), "max": mx}), 17, UIKit.ACCENT2)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	dealers_box.add_child(grid)
+	for cid in custs:
+		var row := UIKit.hbox(grid, 6)
+		UIKit.label(row, s.contact_name(String(cid)), 16, UIKit.TEXT).custom_minimum_size = Vector2(300, 0)
+		var c := String(cid)
+		UIKit.button(row, "X", func() -> void: _res(s.dealer_unassign(did, c)), 40)
+	if custs.size() < mx:
+		var opts: Array = [["", Loc.t("phone.dealer_assign")]]
+		for cid in s.customers:
+			if (s.customers[cid] as CustomerState).unlocked and s.dealer_of(String(cid)) == "":
+				opts.append([String(cid), s.contact_name(String(cid))])
+		if opts.size() == 1:
+			UIKit.label(dealers_box, Loc.t("phone.dealer_none"), 15, UIKit.DIM)
+		else:
+			var row := UIKit.hbox(dealers_box, 6)
+			var ob := _pick(row, "", opts, "")
+			ob.custom_minimum_size = Vector2(320, 0)
+			ob.item_selected.connect(func(i: int) -> void:
+				var c := String(ob.get_item_metadata(i))
+				if c != "":
+					_res(s.dealer_assign(did, c)))
 
 func _pick(parent: Node, caption: String, options: Array, current: String) -> OptionButton:
 	UIKit.label(parent, caption, 14, UIKit.DIM)
@@ -350,7 +435,7 @@ func _refresh_recipes() -> void:
 		fl.add_child(chip)
 		var txt := "%s ×%.2f" % [Loc.t(String(fx["name_key"])), float(fx["mult"])] if known else "? ? ?"
 		UIKit.label(chip, txt, 15, UIKit.TEXT if known else UIKit.DIM)
-	for fam in ["lumen", "pulse", "haze", "vape"]:
+	for fam in ["lumen", "pulse", "haze", "vape", "shroom", "coke", "meth"]:
 		UIKit.label(recipes_box, Loc.t("family." + fam), 17, UIKit.ACCENT2)
 		var found: Array = s.discovered.get(fam, [])
 		if found.is_empty():

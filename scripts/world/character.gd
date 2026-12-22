@@ -167,7 +167,23 @@ static func build(parent: Node3D, look: Dictionary) -> Node3D:
 				_mesh(head, _box(Vector3(0.07, 0.06, 0.02)), Vector3(0, 0.22, -0.2), Color(1.0, 0.82, 0.3), Vector3(-0.3, 0, 0), Vector3.ONE, 0.6)
 		_:
 			pass
+	_tag_parts(root, skin)
 	return root
+
+## Marks skin and eye meshes so effects can recolour or hide them later.
+static func _tag_parts(root: Node3D, skin: Color) -> void:
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var m := mi.material_override as StandardMaterial3D
+		if m == null:
+			continue
+		var col := m.albedo_color
+		if col.is_equal_approx(skin) or col.is_equal_approx(skin.darkened(0.1)) or col.is_equal_approx(skin.darkened(0.05)):
+			mi.set_meta("part", "skin")
+		elif col.is_equal_approx(Color(0.97, 0.97, 0.95)):
+			mi.set_meta("part", "eye")
+		elif col.is_equal_approx(Color(0.06, 0.05, 0.05)):
+			mi.set_meta("part", "pupil")
 
 ## Tiny procedural idle/walk animation: bob + arm/leg swing is too costly
 ## for primitives, so we sway the whole body slightly while moving.
@@ -246,3 +262,159 @@ static func consume(parent: Node3D, item_id: String) -> void:
 			pt.chain().tween_callback(puff.queue_free))
 	tw.tween_interval(0.4)
 	tw.tween_callback(holder.queue_free)
+
+# ------------------------------------------------------------------ effects
+## Visible product effects on a person who just consumed something. The
+## variant's effect tags map to visuals in data/effects.json ("visuals"):
+## glow, zombie, flame, smoke, sparks, cyclops, tiny, rainbow, cosmic.
+## Everything reverts after `seconds`.
+static func show_effects(parent: Node3D, variant: String, seconds: float = 40.0) -> void:
+	var body := parent.get_node_or_null("Body") as Node3D
+	if body == null or variant == "":
+		return
+	var visuals: Array = []
+	for e in Effects.tags(variant):
+		for v in Game.db.effects.get(e, {}).get("visuals", []):
+			if not (v in visuals):
+				visuals.append(String(v))
+	if visuals.is_empty():
+		return
+	clear_effects(parent)
+	var fx := Node3D.new()
+	fx.name = "EffectFX"
+	parent.add_child(fx)
+	var skins: Array = []
+	for n in body.find_children("*", "MeshInstance3D", true, false):
+		if String(n.get_meta("part", "")) == "skin":
+			skins.append(n)
+			var m := ((n as MeshInstance3D).material_override as StandardMaterial3D)
+			n.set_meta("orig_color", m.albedo_color)
+	var tw := fx.create_tween()
+	for v in visuals:
+		match v:
+			"glow":
+				for n in skins:
+					var m := ((n as MeshInstance3D).material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+					(n as MeshInstance3D).material_override = m
+					m.emission_enabled = true
+					m.emission = Color(0.45, 1.0, 0.15)
+					m.albedo_color = Color(0.5, 1.0, 0.2)
+					m.emission_energy_multiplier = 1.4
+				var l := OmniLight3D.new()
+				l.light_color = Color(0.5, 1.0, 0.3)
+				l.light_energy = 1.2
+				l.omni_range = 3.0
+				l.position = Vector3(0, 1.3, 0)
+				fx.add_child(l)
+			"zombie":
+				for n in skins:
+					var m := ((n as MeshInstance3D).material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+					(n as MeshInstance3D).material_override = m
+					m.albedo_color = Color(0.48, 0.58, 0.38)
+				for n in body.find_children("*", "MeshInstance3D", true, false):
+					if String(n.get_meta("part", "")) == "pupil":
+						n.visible = false
+				body.rotation.x = 0.12
+			"flame":
+				_particles(fx, Vector3(0, 2.1, 0), Color(1.0, 0.55, 0.1), 0.09, Vector3(0, 1.6, 0), 0.25, 40, true)
+				var l := OmniLight3D.new()
+				l.light_color = Color(1.0, 0.6, 0.2)
+				l.light_energy = 1.5
+				l.omni_range = 3.5
+				l.position = Vector3(0, 2.3, 0)
+				fx.add_child(l)
+			"smoke":
+				_particles(fx, Vector3(0, 1.0, 0), Color(0.85, 0.86, 0.88, 0.45), 0.35, Vector3(0, 0.25, 0), 0.6, 30, false)
+			"sparks":
+				_particles(fx, Vector3(0, 1.1, 0), Color(0.6, 0.95, 1.0), 0.03, Vector3(0, 0.2, 0), 0.7, 60, true, 3.0)
+				var l := OmniLight3D.new()
+				l.light_color = Color(0.6, 0.9, 1.0)
+				l.light_energy = 1.0
+				l.omni_range = 3.0
+				l.position = Vector3(0, 1.2, 0)
+				fx.add_child(l)
+				tw.parallel().tween_property(l, "light_energy", 0.2, 0.15).set_trans(Tween.TRANS_BOUNCE)
+			"cyclops":
+				var head := body.get_node_or_null("Head") as Node3D
+				if head != null:
+					for n in head.find_children("*", "MeshInstance3D", true, false):
+						var part := String(n.get_meta("part", ""))
+						if part == "eye" or part == "pupil" or (n as MeshInstance3D).position.y > 0.02 and (n as MeshInstance3D).position.y < 0.13 and absf((n as MeshInstance3D).position.x) > 0.04 and (n as MeshInstance3D).position.z < -0.15:
+							n.visible = false
+					var e := _mesh(head, _sphere(0.075), Vector3(0, 0.06, -0.16), Color(0.97, 0.97, 0.95))
+					e.set_meta("fx_added", true)
+					var pu := _mesh(head, _sphere(0.032), Vector3(0, 0.055, -0.225), Color(0.06, 0.05, 0.05))
+					pu.set_meta("fx_added", true)
+			"tiny":
+				parent.set_meta("orig_scale", parent.scale)
+				parent.create_tween().tween_property(parent, "scale", Vector3.ONE * 0.55, 1.2)
+			"rainbow", "cosmic":
+				# gradual whole-body colour shift through fantasy colours
+				var cols := [Color(0.3, 0.55, 1.0), Color(0.6, 0.3, 1.0), Color(1.0, 0.35, 0.8), Color(0.3, 1.0, 0.8)] if v == "rainbow" else [Color(0.25, 0.3, 0.9), Color(0.45, 0.2, 0.75)]
+				for n in skins:
+					var m := ((n as MeshInstance3D).material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+					(n as MeshInstance3D).material_override = m
+					var st := fx.create_tween().set_loops(4 if v == "rainbow" else 1)
+					for c in cols:
+						st.tween_property(m, "albedo_color", c, 2.5)
+	tw.tween_interval(seconds)
+	tw.tween_callback(func() -> void: clear_effects(parent))
+
+static func _particles(parent: Node3D, pos: Vector3, color: Color, size: float, vel: Vector3, spread: float, amount: int, glow: bool, life: float = 1.2) -> void:
+	var p := CPUParticles3D.new()
+	p.position = pos
+	p.amount = amount
+	p.lifetime = life
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = spread
+	p.direction = vel.normalized() if vel.length() > 0 else Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = vel.length() * 0.6
+	p.initial_velocity_max = vel.length() * 1.2
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.4
+	var sm := SphereMesh.new()
+	sm.radius = size
+	sm.height = size * 2.0
+	sm.radial_segments = 6
+	sm.rings = 3
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if color.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if glow:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 2.0
+	m.vertex_color_use_as_albedo = false
+	sm.material = m
+	p.mesh = sm
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0.1))
+	p.scale_amount_curve = curve
+	parent.add_child(p)
+
+static func clear_effects(parent: Node3D) -> void:
+	var fx := parent.get_node_or_null("EffectFX")
+	if fx != null:
+		fx.free()
+	if parent.has_meta("orig_scale"):
+		parent.scale = parent.get_meta("orig_scale")
+		parent.remove_meta("orig_scale")
+	var body := parent.get_node_or_null("Body") as Node3D
+	if body == null:
+		return
+	body.rotation.x = 0.0
+	for n in body.find_children("*", "MeshInstance3D", true, false):
+		if n.has_meta("fx_added"):
+			n.queue_free()
+			continue
+		n.visible = true
+		if n.has_meta("orig_color"):
+			var m := ((n as MeshInstance3D).material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			m.albedo_color = n.get_meta("orig_color")
+			m.emission_enabled = false
+			(n as MeshInstance3D).material_override = m

@@ -25,6 +25,15 @@ var _shape: CollisionShape3D
 var _capsule: CapsuleShape3D
 var _car_box: BoxShape3D
 var _car_v: float = 0.0
+## Third-person view (V): the camera sits on a spring arm behind the head
+## and the player's own body is shown.
+var third_person := false
+var arm: SpringArm3D
+var body: Node3D
+var _body_t := 0.0
+var _trail: Array = []       # [MeshInstance3D, age]
+var _trail_t := 0.0
+const TRAIL_LIFE := 1.4
 
 signal car_exit_requested
 
@@ -45,11 +54,21 @@ func _ready() -> void:
 	camera.fov = float(Game.settings.get("fov", 75.0))
 	camera.current = true
 	camera.near = 0.05
-	head.add_child(camera)
+	arm = SpringArm3D.new()
+	arm.spring_length = 0.0
+	arm.margin = 0.2
+	arm.collision_mask = 1
+	arm.add_excluded_object(get_rid())
+	head.add_child(arm)
+	arm.add_child(camera)
 	ray = RayCast3D.new()
 	ray.target_position = Vector3(0, 0, -2.6)
 	ray.collision_mask = 2
-	camera.add_child(ray)
+	head.add_child(ray)
+	body = Node3D.new()
+	add_child(body)
+	Character.build(body, {"skin": "#c99a72", "shirt": "#2f3b52", "pants": "#22232a", "hair": "#2a1a10", "hair_style": "short", "jacket": "#4a2f6b", "height": 1.78, "lids": 0.15})
+	body.visible = false
 	Game.settings_changed.connect(func() -> void: camera.fov = float(Game.settings.get("fov", 75.0)))
 
 func set_input_enabled(v: bool) -> void:
@@ -82,6 +101,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	for i in 9:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
 			select_hotbar(i)
+	if event.is_action_pressed("camera"):
+		set_third_person(not third_person)
+		Game.session.toast.emit(Loc.t("toast.camera_third" if third_person else "toast.camera_first"))
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("vehicle"):
 		get_viewport().set_input_as_handled()
 		if ride == "car":
@@ -92,6 +116,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and focused != null and ride != "car":
 		focused.interact(self)
 		get_viewport().set_input_as_handled()
+
+## Switch between first and third person.
+func set_third_person(on: bool) -> void:
+	third_person = on
+	arm.spring_length = 3.6 if on else 0.0
+	arm.position = Vector3(0.3, 0.7, 0) if on else Vector3.ZERO
+	arm.rotation.x = -0.34 if on else 0.0
+	_update_body_visible()
+
+func _update_body_visible() -> void:
+	body.visible = third_person and ride != "car"
+	body.position.y = 0.12 if ride != "" else 0.0
 
 func select_hotbar(i: int) -> void:
 	hotbar_index = wrapi(i, 0, 9)
@@ -117,6 +153,8 @@ func _set_ride(vid: String) -> void:
 		_ride_mesh.queue_free()
 		_ride_mesh = null
 	_car_v = 0.0
+	if body != null:
+		_update_body_visible()
 	if vid == "":
 		_shape.shape = _capsule
 		_shape.position.y = 0.875
@@ -219,12 +257,58 @@ func _physics_process(delta: float) -> void:
 		var vel_dir := Vector3(velocity.x, 0, velocity.z).normalized()
 		_ride_mesh.global_rotation.y = atan2(-vel_dir.x, -vel_dir.z)
 	move_and_slide()
+	var flat := Vector2(velocity.x, velocity.z).length()
+	if body.visible:
+		_body_t += delta
+		Character.animate(body.get_child(0), ride == "" and flat > 0.6, _body_t)
+	_update_trail(delta, flat)
 	if ride == "" and is_on_floor() and Vector2(velocity.x, velocity.z).length() > 1.0:
 		_step_t += delta * Vector2(velocity.x, velocity.z).length()
 		if _step_t > 2.2:
 			_step_t = 0.0
 			Sfx.play(self, "step", randf_range(0.8, 1.2))
 	_update_focus()
+
+## Boards and scooters leave a short glowing trail behind their wheels.
+func _update_trail(delta: float, flat: float) -> void:
+	for i in range(_trail.size() - 1, -1, -1):
+		var e: Array = _trail[i]
+		e[1] = float(e[1]) + delta
+		var m: MeshInstance3D = e[0]
+		var k := 1.0 - float(e[1]) / TRAIL_LIFE
+		if k <= 0.0:
+			m.queue_free()
+			_trail.remove_at(i)
+			continue
+		(m.material_override as StandardMaterial3D).albedo_color.a = 0.55 * k
+		m.scale = Vector3(k, 1, 1)
+	if ride == "" or ride == "car" or flat < 2.0 or not is_on_floor():
+		return
+	_trail_t += delta
+	if _trail_t < 0.04:
+		return
+	_trail_t = 0.0
+	var dir := Vector3(velocity.x, 0, velocity.z).normalized()
+	var side := Vector3(-dir.z, 0, dir.x)
+	var col := Color(0.4, 0.9, 1.0) if ride == "escooter" else Color(1.0, 0.45, 0.85)
+	for sx in [-0.14, 0.14]:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.07, 0.01, 0.32)
+		m.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(col.r, col.g, col.b, 0.55)
+		mat.emission_enabled = true
+		mat.emission = col
+		mat.emission_energy_multiplier = 1.5
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		get_parent().add_child(m)
+		m.global_position = global_position + side * sx - dir * 0.5 + Vector3(0, 0.03, 0)
+		m.global_rotation.y = atan2(-dir.x, -dir.z)
+		_trail.append([m, 0.0])
 
 func _update_focus() -> void:
 	var t: Interactable = null
@@ -237,10 +321,12 @@ func _update_focus() -> void:
 		focus_changed.emit(t)
 
 func save_state() -> Dictionary:
-	return {"pos": [global_position.x, global_position.y, global_position.z], "yaw": rotation.y}
+	return {"pos": [global_position.x, global_position.y, global_position.z], "yaw": rotation.y, "third": third_person}
 
 func load_state(d: Dictionary) -> void:
 	var p: Array = d.get("pos", [])
 	if p.size() == 3:
 		global_position = Vector3(p[0], p[1], p[2])
 	rotation.y = float(d.get("yaw", rotation.y))
+	if bool(d.get("third", false)):
+		set_third_person(true)

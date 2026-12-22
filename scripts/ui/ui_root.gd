@@ -24,6 +24,7 @@ func build(p_player: Player, p_world: Node) -> void:
 	debug = DebugOverlay.new()
 	add_child(debug)
 	debug.build(player)
+	Game.session.mix_discovered.connect(on_mix_discovered)
 
 func is_open() -> bool:
 	return current != null
@@ -83,18 +84,86 @@ func open_offer(n: GroupNPC) -> void:
 	var sl := (world as World).street_life
 	var party := n.party if n.party != "" else (sl.active_party_at(n.global_position) if sl != null else "")
 	p.setup_offer(n, party)
-	p.finished.connect(func(sold: bool, item_id: String) -> void: n.react(sold, item_id))
+	p.finished.connect(func(sold: bool, item_id: String, variant: String) -> void:
+		n.react(sold, item_id)
+		if sold and item_id != "":
+			Character.show_effects(n, variant))
 
 ## Handover of an accepted phone deal.
 func open_complete_deal(n: Node3D, x: Deal) -> void:
 	var p := DealPanel.new()
 	open(p)
 	p.setup_complete(n, x)
-	p.finished.connect(func(sold: bool, item_id: String) -> void:
+	p.finished.connect(func(sold: bool, item_id: String, variant: String) -> void:
 		if sold:
-			Character.say(n, Loc.t("say.thanks.%d" % randi_range(0, 4)))
+			var line := Loc.t("say.thanks.%d" % randi_range(0, 4))
+			Character.say(n, line)
+			hud.set_deal_line(line)
 			if item_id != "":
-				Character.consume(n, item_id))
+				Character.consume(n, item_id)
+				Character.show_effects(n, variant))
+
+## Free sample for a stranger: they try it, then decide.
+func open_sample(n: Node3D, cid: String) -> void:
+	var s := Game.session
+	if not s.sample_ready(cid):
+		s.toast.emit(Loc.t("err.sample_tomorrow"))
+		return
+	var p := DealPanel.new()
+	open(p)
+	p.setup_sample(n, cid)
+	p.finished.connect(func(won: bool, item_id: String, variant: String) -> void:
+		if item_id == "":
+			return
+		Character.say(n, Loc.t("sample.wait"), 2.0)
+		Character.consume(n, item_id)
+		var tw := n.create_tween()
+		tw.tween_interval(2.4)
+		tw.tween_callback(func() -> void:
+			Character.say(n, Loc.t("sample.yes") if won else Loc.t("sample.no"), 3.0, Color(0.5, 1.0, 0.5) if won else Color(1.0, 0.6, 0.5))
+			Character.show_effects(n, variant)
+			if won:
+				hud.show_customer_won(cid)))
+
+## Talking to a stranger first: numbered answers like with dealers.
+func open_stranger(n: Node3D, cid: String) -> void:
+	var p := TalkPanel.new()
+	open(p)
+	var nm := Game.session.contact_name(cid)
+	p.setup(nm, Loc.t("sample.hi", {"name": nm}), [
+		[Loc.t("sample.opt_offer"), func() -> void: call_deferred("open_sample", n, cid)],
+		[Loc.t("sample.opt_bye"), func() -> void: pass],
+	])
+
+func open_dealer_talk(did: String) -> void:
+	var p := DealerTalkPanel.new()
+	open(p)
+	p.setup(did)
+
+func open_safe() -> void:
+	var p := SafePanel.new()
+	open(p)
+	p.setup()
+
+## "New mix discovered" pops up at the station; mixes your workers find
+## wait until no other window is open.
+var _pending_mixes: Array = []
+
+func on_mix_discovered(item_id: String, variant: String, quality: int) -> void:
+	if current != null and not (current is StationPanel):
+		_pending_mixes.append([item_id, variant, quality])
+		return
+	_show_mix(item_id, variant, quality)
+
+func _show_mix(item_id: String, variant: String, quality: int) -> void:
+	var p := NewMixPanel.new()
+	open(p)
+	p.setup(item_id, variant, quality)
+
+func _process(_d: float) -> void:
+	if current == null and not _pending_mixes.is_empty():
+		var m: Array = _pending_mixes.pop_front()
+		_show_mix(String(m[0]), String(m[1]), int(m[2]))
 
 func open_vehicles() -> void:
 	var p := VehiclePanel.new()
