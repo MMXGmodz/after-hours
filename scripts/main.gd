@@ -9,6 +9,7 @@ var smoke_seconds: float = -1.0
 var screenshot_path: String = ""
 var shots_dir: String = ""
 var barn_only := false
+var casino_only := false
 var m3_only := false
 var content_only := false
 var street_only := false
@@ -32,6 +33,9 @@ func _ready() -> void:
 		elif a.begins_with("--m3-shots="):
 			shots_dir = a.split("=")[1]
 			m3_only = true
+		elif a.begins_with("--casino-shots="):
+			shots_dir = a.substr(15)
+			casino_only = true
 		elif a.begins_with("--barn-shots="):
 			shots_dir = a.split("=")[1]
 			barn_only = true
@@ -43,6 +47,8 @@ func _ready() -> void:
 			_run_m3_shots()
 		elif barn_only:
 			_run_barn_shots()
+		elif casino_only:
+			_run_casino_shots()
 		elif street_only:
 			_run_street_shots()
 		elif content_only:
@@ -557,6 +563,73 @@ func _aim(pos: Vector3, target: Vector3) -> void:
 
 ## Barn wave tour: barn, mushrooms, harvest, mixing, dealers, samples,
 ## south road, third person, checkpoint, recycling.
+## Casino, cash machines, map and the new character look (needs a display).
+func _run_casino_shots() -> void:
+	Game.new_session("ci_casino_shots", 783)
+	_start_world()
+	var s := Game.session
+	s.wallet.earn(3000, "debug", "shots")
+	s.clock.total_minutes = s.clock.day() * 1440 + 20 * 60 + 15
+	await _wait(3.0)
+	var c := CasinoBuilding.C
+	var ui := world.ui
+	_aim(Vector3(101, 0.1, 3.2), Vector3(117, 4.2, -0.4))
+	await _shot("c_01_casino_front")
+	_aim(Vector3(118.2, 0.1, 0.4), Vector3(128, 1.2, -2.0))
+	await _shot("c_02_inside")
+	_aim(Vector3(123.1, 0.1, -5.4), Vector3(124.4, 1.2, -8.2))
+	await _shot("c_03_slot_machines")
+	_aim(c + Vector3(3.4, 0.1, 2.2), c + Vector3(3.6, 1.1, 5.4))
+	await _shot("c_04_card_table")
+	_aim(c + Vector3(-3.0, 0.1, 2.2), c + Vector3(-3.2, 1.0, 5.2))
+	await _shot("c_05_roulette_table")
+	s.rng.seed = 5
+	ui.open_casino("slots")
+	ui.current._set_bet(50)
+	ui.current._spin_slots()
+	await _wait(0.5)
+	await _shot("c_06_slots_spinning")
+	while ui.current.busy:
+		await _wait(0.2)
+	await _shot("c_07_slots_result")
+	ui.open_casino("cards")
+	ui.current._set_bet(100)
+	s.casino_card_start(100)
+	s.card_game["cards"] = [7, 24]
+	ui.current.shown = [7, 24]
+	ui.current._say(Loc.t("casino.q2"), UIKit.TEXT)
+	ui.current.refresh()
+	await _shot("c_08_four_lanterns")
+	ui.open_casino("roulette")
+	ui.current._spin_wheel()
+	while ui.current.busy:
+		await _wait(0.2)
+	await _shot("c_09_roulette")
+	ui._close_current()
+	_aim(Vector3(68.2, 0.1, -4.6), Vector3(66.0, 1.2, -7.8))
+	await _shot("c_10_atm_saltwick")
+	ui.open_phone()
+	ui.current.tabs.current_tab = 4
+	await _shot("c_11_map")
+	ui.current.tabs.current_tab = 2
+	await _shot("c_12_contacts")
+	ui._close_current()
+	s.clock.total_minutes = (s.clock.day() + 1) * 1440 + 12 * 60
+	await _wait(1.0)
+	var i := 0
+	for cid in ["juno", "otto", "rudi", "mott"]:
+		if world.npcs.has(cid):
+			var n: Node3D = world.npcs[cid]
+			n.set_process(false)
+			n.set_physics_process(false)
+			n.visible = true
+			n.global_position = Vector3(-3.0 + i * 1.1, 0, 5.6)
+			n.rotation.y = PI
+			i += 1
+	_aim(Vector3(-1.4, 0.1, 8.4), Vector3(-1.4, 1.35, 5.6))
+	await _shot("c_13_people")
+	get_tree().quit()
+
 func _run_barn_shots() -> void:
 	Game.new_session("ci_barn_shots", 781)
 	_start_world()

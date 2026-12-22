@@ -1,6 +1,6 @@
 # Status
 
-Stand: 2026-12-21 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
+Stand: 2026-12-22 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
 
 ## M0 – Projektstart: 6/6 geprüft
 | # | Abnahmekriterium | Nachweis | Ergebnis |
@@ -112,8 +112,16 @@ Leons „Mach weiter“: die letzten drei M3-Punkte.
 - **Handy-Karte neu** (Leons Stil-Vorlage): Atlas-Look mit Meer, grünem Land, Kanal und Hafenbecken, grauen Straßen und Plätzen, dunklen Gebäudeflächen, Park mit Bäumen, Holzsteg. Eigene runde Symbole (aus Formen gezeichnet, keine Bilddateien) für Läden, Geldautomat, Kontrollpunkt, Immobilien (blass = nicht gemietet), Dealer (blass = nicht angeheuert), Pfandautomat; Spieler als blauer Punkt mit Pfeil; Legende unten.
 - Geprüft: 8 neue Tests in `test_m3_rest.gd` (Raster-Regeln, Möbel kaufen/verkaufen/Lager, Speichern von Platzierung und Möbeln, Transport aus Lager und Stationen, Schmutz + Reinigung, Ruf pro Viertel, Ruf-Verlust bei verpasstem Deal); Wirtschafts-Bot putzt jetzt Stationen. Screenshot-Tour `-- --m3-shots=DIR` (13 Bilder) unter Xvfb/OpenGL. **Nicht getestet:** Windows/echte Grafikkarte, wie sich der Bau-Modus mit Maus in echter Spielzeit anfühlt. Transport-Personal läuft nicht sichtbar hin und her, sondern steht abwechselnd an Quelle und Ziel.
 
+## Figuren, Casino und Geldautomaten (gleicher PR wie M3-Rest)
+- **Neue Figuren** (Leons Stil-Vorlage, eigene Modelle und Charaktere): glatte Ei-Köpfe mit hervortretenden Augen, Lidern, Augenringen, dicken Brauen, Strichmund, aufgemalten Bärten, Falten, Kappen/Mützen, Haaren und schlankem Körper mit Jacke. Alles wird im Code erzeugt (`CharMesh`), keine Modelldateien. Gilt für Kunden, Passanten, Gruppen, Dealer, Wardens; Kontakt-Porträts im gleichen Look.
+- **Gesichtslicht:** weiches Licht aus Blickrichtung des Spielers, das nur Figuren trifft (eigene Render-Ebene). Vorher waren Gesichter im Gegenlicht fast schwarz.
+- **Casino „The Gilded Gull“** am Ostende von Saltwick, begehbar: 6 Spielautomaten „Hafenglück“, Kartentisch „Vier Laternen“ (Farbe → höher/tiefer → dazwischen/außerhalb → Kartenfarbe, vor jeder Stufe aussteigen möglich), Roulette mit einer Null, Bar und Gäste. Einsätze 10–500 $, nur Bargeld, nur Spielgeld. Alle Spiele haben einen Hausvorteil. Offene Gewinne/Kartenrunden werden beim Laden ausgezahlt.
+- **9 Geldautomaten** in Lantern Row, an der Tankstelle, in Saltwick und im Casino; alle auf der Handy-Karte, Casino mit eigenem Symbol.
+- Geprüft: 6 Tests in `test_casino.gd`, Screenshot-Tour `-- --casino-shots=DIR` (13 Bilder), Figuren-Übersicht `tools/char_shots.tscn` (alle Kunden). **Nicht getestet:** Windows/echte Grafikkarte, Spielgefühl in Echtzeit, zu Fuß oder mit dem Auto von Hand ins Casino gehen. Die Gäste und Croupiers im Casino sind Kulisse (keine Dialoge).
+
 ## Letzter Testlauf
-- `tools/run_tests.sh` (M3-Rest): 118/118 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- `tools/run_tests.sh` (Figuren + Casino): 124/124 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- Vorher `tools/run_tests.sh` (M3-Rest): 118/118 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - Vorher `tools/run_tests.sh` (Scheunen-Welle inkl. Transporter/Verpackung/Bank): 110/110 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - Vorher: 93/93 Unit-/Smoke-/Bot-Tests (Stand Straßenleben; Inhaltswelle 77/77), E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.

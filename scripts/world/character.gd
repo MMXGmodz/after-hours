@@ -7,11 +7,13 @@ extends RefCounted
 ## look keys (all optional): skin, shirt, pants, shoes, hair (color),
 ## hair_style ("short" | "curly" | "long" | "bun" | "cap" | "beanie" | "bald" | "mohawk"),
 ## cap (color), lids (0 = wide awake .. 1 = sleepy), height (meters),
-## glasses (bool), wrinkles (bool), mood (-1..1 mouth), brows (color),
+## glasses (bool), shades (bool, dark lenses), wrinkles (bool), mood (-1..1 mouth), brows (color),
 ## beard_style ("goatee" | "full" | "mustache"), vest (color), beard (bool), tie (color), jacket (color,
 ## open long jacket), bandana (color, over mouth and nose), headband (color),
 ## badge (bool, gold badge on chest and cap: Curfew Warden uniform)
 
+## Render layer of all character meshes (bit 11), lit by World.face_light.
+const LIGHT_LAYER := 1 << 10
 const SKINS := [Color(0.96, 0.78, 0.6), Color(0.86, 0.63, 0.43), Color(0.66, 0.45, 0.3), Color(0.45, 0.3, 0.2), Color(0.98, 0.85, 0.7)]
 
 static func c(v: Variant, fallback: Color) -> Color:
@@ -51,6 +53,7 @@ static func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, rot: V
 	mi.rotation = rot
 	mi.scale = scl
 	mi.material_override = Geo.mat(color, emission, 0.7)
+	mi.layers = 1 | LIGHT_LAYER
 	parent.add_child(mi)
 	return mi
 
@@ -191,11 +194,17 @@ static func _build_head(root: Node3D, look: Dictionary, skin: Color) -> void:
 				_eye_area(_part(head, w, Vector3.ZERO, skin.darkened(0.28)))
 	if bool(look.get("beard", false)):
 		_part(head, CharMesh.beard(beard_style(look)), Vector3.ZERO, c(look.get("beard_color"), hair))
-	_part(head, CharMesh.mouth(float(look.get("mood", 0.0))), Vector3.ZERO, Color(0.08, 0.05, 0.05))
+	_part(head, CharMesh.mouth(float(look.get("mood", (absi(hash(str(look.get("hair")) + str(look.get("pants")))) % 5 - 2) * 0.5))), Vector3.ZERO, Color(0.08, 0.05, 0.05))
 	if bool(look.get("glasses", false)):
 		var frame := Color(0.07, 0.07, 0.09)
 		for side in [-1.0, 1.0]:
-			_eye_area(_part(head, _box(Vector3(0.118, 0.078, 0.012)), Vector3(side * 0.073, 0.045, -0.208), frame))
+			if bool(look.get("shades", false)):
+				_eye_area(_part(head, _box(Vector3(0.118, 0.078, 0.012)), Vector3(side * 0.073, 0.045, -0.208), frame))
+			else:
+				for y in [-0.045, 0.045]:
+					_eye_area(_part(head, _box(Vector3(0.12, 0.011, 0.012)), Vector3(side * 0.075, 0.045 + y, -0.208), frame))
+				for x in [-0.057, 0.057]:
+					_eye_area(_part(head, _box(Vector3(0.011, 0.1, 0.012)), Vector3(side * 0.075 + x, 0.045, -0.208), frame))
 			var temple := _part(head, _box(Vector3(0.01, 0.014, 0.22)), Vector3(side * 0.158, 0.06, -0.1), frame)
 			temple.rotation.y = side * 0.12
 			_eye_area(temple)

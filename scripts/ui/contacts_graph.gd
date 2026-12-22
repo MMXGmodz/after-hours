@@ -206,7 +206,7 @@ static func portrait(ci: CanvasItem, p: Vector2, rn: float, look: Dictionary) ->
 		ci.draw_line(hc + Vector2(sx * 0.12, -0.46) * u, hc + Vector2(sx * 0.6, -0.48) * u, hair, maxf(0.12 * u, 1.0))
 	if bool(look.get("glasses", false)):
 		for sx in [-1.0, 1.0]:
-			ci.draw_rect(Rect2(hc + Vector2(sx * 0.33 - 0.28, -0.3) * u, Vector2(0.56, 0.36) * u), Color(0.07, 0.07, 0.09))
+			ci.draw_rect(Rect2(hc + Vector2(sx * 0.33 - 0.28, -0.3) * u, Vector2(0.56, 0.36) * u), Color(0.07, 0.07, 0.09), bool(look.get("shades", false)), -1.0 if bool(look.get("shades", false)) else 1.5)
 	ci.draw_line(hc + Vector2(-0.2, 0.56) * u, hc + Vector2(0.2, 0.55) * u, Color(0.08, 0.05, 0.05), maxf(0.06 * u, 1.0))
 
 func _text(font: Font, center_pos: Vector2, text: String, fs: int, col: Color) -> void:

@@ -154,6 +154,16 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Zweites Viertel | S1 (Gebiete) | live | Saltwick: Kanal, Brücke, Fischmarkt, Containerlager, Kai, 3 Kunden | M3 | Screenshots `m_08`–`m_11` | fertig (nur visuell geprüft) |
 | Ruf pro Viertel | S1 (Gebietsfreischaltung) | live | Ruf 0–100 je Viertel, Stufen, Preisfaktor, Freischaltung „rep:viertel:N“ | M3 | `test_reputation_per_district`, `test_missed_deal_costs_standing` | fertig |
 
+## N. Figuren, Casino, Geldautomaten
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Figuren-Stil | Screenshots | live | Eigene, im Code erzeugte Figuren im gleichen Cartoon-Stil | M3 | `tools/char_shots.tscn`, Screenshot `c_13` | fertig (nur visuell geprüft) |
+| Spielautomaten | Screenshots | live | „Hafenglück“, 3 Walzen, 6 eigene Symbole, bis ×500 | M3 | `test_casino.gd`, Screenshots `c_06`/`c_07` | fertig |
+| Kartenspiel | Screenshots | live | „Vier Laternen“, 4 Stufen, bis ×11 | M3 | `test_casino.gd`, Screenshot `c_08` | fertig |
+| Roulette | Leons Wunsch | – | Eine Null, Farbe/Gerade/Dutzend/Zahl | M3 | `test_casino.gd`, Screenshot `c_09` | fertig |
+| Geldautomaten in der Stadt | Screenshots | live | 9 Standorte, auf der Karte | M3 | Screenshots `c_10`/`c_11` | fertig (nur visuell geprüft) |
+
 ## Bewusste Abweichungen
 
 - Pilze, Kokain und Meth tragen echte Namen (Leons Wunsch), werden aber wie alles andere abstrakt hergestellt (Station + Zutaten). Der „Farbwechsel“-Effekt färbt Figuren in Fantasiefarben (Regenbogen, Kosmos-Violett), nicht in andere Hautfarben.

@@ -68,6 +68,12 @@ func open_bag() -> void:
 	open(p)
 	p.setup(player)
 
+## game: "slots" | "cards" | "roulette"
+func open_casino(game: String) -> void:
+	var p := CasinoPanel.new()
+	open(p)
+	p.setup(game)
+
 func open_bank() -> void:
 	var p := BankPanel.new()
 	open(p)

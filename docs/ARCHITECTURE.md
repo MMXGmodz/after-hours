@@ -24,6 +24,7 @@ scripts/
     game_clock     Spielzeit (1 s = 1 Spielminute), Stunden/Tage, Zeitbereiche über Mitternacht
     deal, customer Deal-Zustände (angeboten/angenommen/erledigt/verpasst/abgelehnt/abgelaufen), Kundenzustand
     save_system    Profile, atomares Schreiben, .bak-Fallback, Versionsmigration
+    casino         Regeln und Quoten für Automat, Karten, Roulette (reine Logik)
     data_db        lädt data/*.json
     loc            Texte aus i18n/<lang>.json, Platzhalter {name}
     log            Logger + Ringpuffer für das Debug-Overlay
@@ -32,9 +33,10 @@ scripts/
                    SouthSide (Südstraße, Tankstelle, Müll, Dealer-Treffpunkte), Barn (Scheune, Ernte),
                    StreetLife (Gruppen, Partys, Wardens, Kontrollpunkt), Character (Figuren + Effekte),
                    Saltwick (2. Viertel), Placement (Bau-Modus, Registry verschiebbarer Nodes, Möbel-Katalog),
-                   FurnitureModels (Möbel-Geometrie)
+                   FurnitureModels (Möbel-Geometrie), CharMesh (Figuren-Meshes, zwischengespeichert),
+                   CasinoBuilding (Casino mit Tischen), CasinoArt (Walzen-Symbole als erzeugte Texturen)
   ui/              HUD, Handy (inkl. Kontaktnetz), Shop mit Warenkorb, Station + Vorschau + Rühr-Minispiel,
-                   Container, Pause, Optionen, Debug; IconFactory rendert Item-Symbole aus world/item_models.gd
+                   Container, CasinoPanel, Pause, Optionen, Debug; IconFactory rendert Item-Symbole aus world/item_models.gd
   game.gd          Autoload „Game“: DB, laufende Session, Einstellungen, Profil
   main.gd          Hauptmenü, Weltstart, CI-Modi (--e2e, --smoke-run, --shots)
 data/              Inhalte als JSON (neue Produkte/Kunden/Quests ohne Code)

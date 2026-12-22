@@ -1621,6 +1621,91 @@ func _fmt_time(total: int) -> String:
 	var m := total % 1440
 	return "%02d:%02d" % [m / 60, m % 60]
 
+# ---------------------------------------------------------------- casino
+## Running "Four Lanterns" round: {} or {"bet": int, "cards": Array}.
+var card_game: Dictionary = {}
+
+## Gambling uses cash and stays out of the earned/spent totals, so cycling
+## bets cannot complete "earn X" tasks. The ledger still shows every line.
+func _casino_pay(bet: int) -> bool:
+	if not bet in Casino.BETS or not wallet.can_afford(bet):
+		return false
+	wallet.spend(bet, "casino", "", clock.day(), clock.minute_of_day())
+	wallet.total_spent -= bet
+	return true
+
+## Won but not yet shown (reels still turning); casino_settle() pays it out.
+var casino_pending: int = 0
+
+func casino_settle() -> void:
+	var v := casino_pending
+	casino_pending = 0
+	_casino_win(v)
+
+func _casino_win(amount: int) -> void:
+	if amount > 0:
+		wallet.earn(amount, "casino", "", clock.day(), clock.minute_of_day())
+		wallet.total_earned -= amount
+
+func casino_slot(bet: int) -> Dictionary:
+	casino_settle()
+	if not _casino_pay(bet):
+		return _err("err.no_money")
+	var reels := Casino.spin(rng)
+	var win := bet * Casino.slot_mult(reels)
+	casino_pending = win
+	return {"ok": true, "reels": reels, "win": win}
+
+func casino_roulette(bet: int, kind: String, number: int = 0) -> Dictionary:
+	if not kind in Casino.roulette_kinds() or number < 0 or number > 36:
+		return _err("err.no_money")
+	casino_settle()
+	if not _casino_pay(bet):
+		return _err("err.no_money")
+	var n := rng.randi_range(0, 36)
+	var win := bet * Casino.roulette_mult(kind, number, n)
+	casino_pending = win
+	return {"ok": true, "number": n, "win": win}
+
+func casino_card_start(bet: int) -> Dictionary:
+	if not card_game.is_empty():
+		return _err("err.card_running")
+	if not _casino_pay(bet):
+		return _err("err.no_money")
+	card_game = {"bet": bet, "cards": []}
+	return {"ok": true}
+
+## What the player takes home when stopping now (the stake before round 1).
+func casino_card_value() -> int:
+	if card_game.is_empty():
+		return 0
+	return int(int(card_game["bet"]) * float(Casino.CARD_MULT[(card_game["cards"] as Array).size()]))
+
+func casino_card_guess(choice: String) -> Dictionary:
+	if card_game.is_empty():
+		return _err("err.no_card_game")
+	var cards: Array = card_game["cards"]
+	if not choice in Casino.CHOICES[cards.size()]:
+		return _err("err.no_card_game")
+	var card := Casino.draw(rng, cards)
+	var hit := Casino.card_hit(cards, card, choice)
+	cards.append(card)
+	var out := {"ok": true, "card": card, "hit": hit, "cards": cards.duplicate(), "win": 0, "over": false}
+	if not hit:
+		card_game = {}
+		out["over"] = true
+	elif cards.size() == 4:
+		out["win"] = casino_card_cash()
+		out["over"] = true
+	return out
+
+## Stop and collect. Returns the payout (0 when no round is running).
+func casino_card_cash() -> int:
+	var v := casino_card_value()
+	card_game = {}
+	_casino_win(v)
+	return v
+
 func _err(key: String) -> Dictionary:
 	return {"ok": false, "err": key}
 
@@ -1755,7 +1840,7 @@ func to_dict() -> Dictionary:
 		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
 		"last_favor_day": last_favor_day, "properties": properties, "safe_cash": safe_cash, "mix_names": mix_names, "dealers": _dealers_to_dict(), "staff": staff, "vehicles": vehicles,
-		"placements": placements, "furniture": furniture, "next_furn_id": next_furn_id, "rep": rep,
+		"placements": placements, "furniture": furniture, "next_furn_id": next_furn_id, "rep": rep, "card_game": card_game, "casino_pending": casino_pending,
 		"police": police.to_dict(), "street": street.to_dict(),
 	}
 
@@ -1829,6 +1914,11 @@ func load_dict(d: Dictionary) -> void:
 	furniture = Dictionary(d.get("furniture", {}))
 	next_furn_id = int(d.get("next_furn_id", 1))
 	rep = Dictionary(d.get("rep", {}))
+	# a card round cut off by saving is paid out at its current value
+	card_game = Dictionary(d.get("card_game", {}))
+	casino_card_cash()
+	casino_pending = int(d.get("casino_pending", 0))
+	casino_settle()
 	_init_rep()
 	vehicles = Dictionary(d.get("vehicles", {}))
 	police.load_dict(Dictionary(d.get("police", {})))

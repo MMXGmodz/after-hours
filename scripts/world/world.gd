@@ -8,6 +8,9 @@ signal exit_to_menu
 var player: Player
 var ui: UIRoot
 var sun: DirectionalLight3D
+## Soft light from the viewer that only reaches characters, so that faces stay
+## readable when the sun is behind them.
+var face_light: DirectionalLight3D
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
 var street_lights: Array = []
@@ -156,6 +159,12 @@ func _build_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
+	face_light = DirectionalLight3D.new()
+	face_light.shadow_enabled = false
+	face_light.light_specular = 0.0
+	face_light.light_cull_mask = Character.LIGHT_LAYER
+	face_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(face_light)
 
 func _update_lighting() -> void:
 	var f := Game.session.clock.day_fraction()
@@ -164,6 +173,9 @@ func _update_lighting() -> void:
 	var day := clampf(sin(angle), 0.0, 1.0)
 	sun.rotation = Vector3(-maxf(angle, 0.15) if angle < PI else -0.6, deg_to_rad(-35.0), 0.0)
 	sun.light_energy = 0.08 + day * 1.1
+	face_light.light_energy = 0.12 + day * 0.5
+	if player != null:
+		face_light.rotation = Vector3(deg_to_rad(-20.0), player.rotation.y, 0.0)
 	sun.light_color = Color(0.55, 0.6, 1.0).lerp(Color(1.0, 0.92, 0.8), day)
 	sky_mat.sky_top_color = Color(0.02, 0.02, 0.07).lerp(Color(0.25, 0.45, 0.8), day)
 	sky_mat.sky_horizon_color = Color(0.12, 0.05, 0.18).lerp(Color(0.7, 0.75, 0.85), day)
@@ -332,17 +344,41 @@ func _build_room() -> void:
 	for i in 3:
 		Geo.box(locker, Vector3(0.9, 0.55, 0.04), Vector3(0, 0.35 + i * 0.6, 0.26), Color(0.45, 0.5, 0.55), false)
 	Geo.box(locker, Vector3(0.12, 0.12, 0.05), Vector3(0.35, 1.75, 0.27), UIKit.ACCENT, false, 2.0)
-	# cash machine on the laundromat wall
-	var atm := _interactable(Vector3(-11.9, 0, -8.2), Vector3(0.8, 1.8, 0.5), "prompt.atm", {})
-	Geo.box(atm, Vector3(0.8, 1.8, 0.45), Vector3(0, 0.9, 0), Color(0.22, 0.24, 0.28), false)
-	Geo.box(atm, Vector3(0.5, 0.35, 0.04), Vector3(0, 1.35, 0.24), Color(0.3, 0.75, 1.0), false, 1.4)
-	Geo.box(atm, Vector3(0.5, 0.2, 0.1), Vector3(0, 1.0, 0.27), Color(0.15, 0.15, 0.17), false)
-	Geo.label(atm, "ATM", Vector3(0, 1.95, 0.24), 56, UIKit.ACCENT)
-	atm.action_cb = func(_p: Node) -> void: ui.open_bank()
+	for a in ATMS:
+		_atm(a[0], a[1])
 	locker.action_cb = func(_p: Node) -> void:
 		var st: Dictionary = Game.session.storages["laundry_drop"]
 		ui.open_container(st["inv"], Loc.t("station.drop_locker"))
 	_decorate_room()
+
+## Cash machines around town: [position, yaw]. The map shows them all.
+const ATMS := [
+	[Vector3(-11.9, 0, -8.2), 0.0],     # laundromat
+	[Vector3(3.2, 0, -7.75), 0.0],      # middle block
+	[Vector3(39.0, 0, -7.75), 0.0],     # north-east block
+	[Vector3(-23.6, 0, 10.75), PI],     # THE HUM
+	[Vector3(9.4, 0, 11.75), PI],       # mural block
+	[Vector3(-3.6, 0, 31.2), PI],       # Vesper Fuel
+	[Vector3(66.0, 0, -7.75), 0.0],     # Saltwick, west end
+	[Vector3(88.7, 0, 7.75), PI],       # Saltwick, south row
+	[Vector3(117.75, 0, -5.2), PI / 2]] # inside the casino
+
+func _atm(pos: Vector3, yaw: float) -> void:
+	var atm := _interactable(pos, Vector3(0.85, 1.9, 0.5), "prompt.atm", {})
+	atm.rotation.y = yaw
+	var shell := Color(0.82, 0.84, 0.86)
+	Geo.box(atm, Vector3(0.85, 1.0, 0.5), Vector3(0, 0.5, 0), shell, false)
+	Geo.box(atm, Vector3(0.85, 0.75, 0.3), Vector3(0, 1.35, -0.1), shell, false)
+	for sx in [-0.41, 0.41]:
+		Geo.box(atm, Vector3(0.05, 1.9, 0.56), Vector3(sx, 0.95, 0), Color(0.1, 0.45, 0.42), false)
+	Geo.box(atm, Vector3(0.87, 0.24, 0.5), Vector3(0, 1.82, -0.02), Color(0.1, 0.55, 0.5), false, 0.5)
+	Geo.box(atm, Vector3(0.44, 0.32, 0.03), Vector3(-0.08, 1.38, 0.06), Color(0.15, 0.45, 0.85), false, 1.1)
+	for i in 3:
+		Geo.box(atm, Vector3(0.05, 0.04, 0.02), Vector3(0.24, 1.48 - i * 0.09, 0.06), Color(0.3, 0.32, 0.35), false)
+	Geo.box(atm, Vector3(0.3, 0.03, 0.16), Vector3(-0.1, 1.02, 0.12), Color(0.2, 0.22, 0.25), false)
+	Geo.box(atm, Vector3(0.44, 0.05, 0.03), Vector3(0, 0.72, 0.25), Color(0.08, 0.08, 0.1), false)
+	Geo.label(atm, "ATM", Vector3(0, 1.82, 0.24), 44, Color(1, 1, 1))
+	atm.action_cb = func(_p: Node) -> void: ui.open_bank()
 
 func _decorate_room() -> void:
 	Decor.planks_floor(self, ROOM, 9.0, 7.0)

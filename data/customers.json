@@ -325,7 +325,8 @@
       "hair_style": "mohawk",
       "height": 1.7,
       "lids": 0.25,
-      "glasses": true
+      "glasses": true,
+      "shades": true
     }
   },
   "dima": {
@@ -448,7 +449,8 @@
       "hair_style": "mohawk",
       "height": 1.72,
       "lids": 0.2,
-      "glasses": true
+      "glasses": true,
+      "shades": true
     }
   },
   "tess": {
@@ -638,7 +640,8 @@
       "jacket": "#1a1612",
       "height": 1.86,
       "lids": 0.6,
-      "beard": true
+      "beard": true,
+      "wrinkles": true
     },
     "sample": true
   },
@@ -796,7 +799,8 @@
       "height": 1.78,
       "lids": 0.5,
       "jacket": "#2a2a50",
-      "glasses": true
+      "glasses": true,
+      "wrinkles": true
     }
   }
 }

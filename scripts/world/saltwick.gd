@@ -6,6 +6,8 @@ extends Node3D
 
 const X0 := 63.0
 const X1 := 108.0
+## East of the street: the casino plaza, up to the edge of town.
+const EDGE := 134.0
 
 var world: Node
 
@@ -22,10 +24,10 @@ func build(p_world: Node) -> void:
 	for i in 6:
 		Geo.box(self, Vector3(2.4, 0.025, 0.6), Vector3(84, 0.03, -3.75 + i * 1.5), Color(0.85, 0.85, 0.85), false)
 	# end of town
-	Geo.box(self, Vector3(2, 6, 60), Vector3(X1 + 2, 3, 0), Color(0.15, 0.15, 0.2))
-	Geo.label(self, Loc.t("world.city_edge"), Vector3(X1 + 0.9, 3.5, 0), 96, UIKit.ACCENT2).rotation.y = -PI / 2
+	Geo.box(self, Vector3(2, 6, 60), Vector3(EDGE + 2, 3, 0), Color(0.15, 0.15, 0.2))
+	Geo.label(self, Loc.t("world.city_edge"), Vector3(EDGE + 0.9, 3.5, 15), 96, UIKit.ACCENT2).rotation.y = -PI / 2
 	for z in [-27.0, 22.0]:
-		Geo.box(self, Vector3(X1 - X0 + 6, 6, 2), Vector3((X0 + X1) / 2, 3, z), Color(0.15, 0.15, 0.2))
+		Geo.box(self, Vector3(EDGE - X0 + 6, 6, 2), Vector3((X0 + EDGE) / 2, 3, z), Color(0.15, 0.15, 0.2))
 	# north row: Lyra's house, container yard with crane, Mott's warehouse
 	w._bld(Vector3(12, 9, 12), Vector3(70, 4.5, -14), Color(0.22, 0.27, 0.3))
 	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(70, 1.15, -7.95), Color(0.2, 0.8, 0.8), false, 0.6)
@@ -37,6 +39,9 @@ func build(p_world: Node) -> void:
 	w._bld(Vector3(7, 11, 9), Vector3(91, 5.5, 12.5), Color(0.28, 0.2, 0.24))
 	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(91, 1.15, 7.95), Color(0.95, 0.5, 0.2), false, 0.6)
 	_quay(Vector3(102, 0, 8))
+	var casino := CasinoBuilding.new()
+	add_child(casino)
+	casino.build(w)
 	# lamps
 	for x in range(66, int(X1), 12):
 		for z in [-5.4, 5.4]:
@@ -50,7 +55,9 @@ func build(p_world: Node) -> void:
 			add_child(l)
 			w.street_lights.append(l)
 	Geo.label(self, Loc.t("world.saltwick"), Vector3(70, 7.6, -7.9), 200, Color(0.3, 0.9, 1.0))
-	Geo.label(self, Loc.t("district.saltwick"), Vector3(60, 3.6, -8.6), 72, Color(0.3, 0.9, 1.0)).rotation.y = -PI / 2
+	var front := Geo.label(self, Loc.t("district.saltwick"), Vector3(60, 3.6, -8.6), 72, Color(0.3, 0.9, 1.0))
+	front.rotation.y = -PI / 2
+	front.double_sided = false
 	var back := Geo.label(self, Loc.t("district.lantern"), Vector3(60, 3.6, 8.6), 72, UIKit.ACCENT)
 	back.rotation.y = PI / 2
 	back.double_sided = false

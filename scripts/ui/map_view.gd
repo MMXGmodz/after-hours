@@ -6,7 +6,7 @@ extends Control
 ## Icons are drawn from primitives (no image assets).
 
 const X0 := -64.0
-const X1 := 116.0
+const X1 := 140.0
 const Z0 := -30.0
 const Z1 := 56.0
 
@@ -27,7 +27,8 @@ const LABEL := Color(0.92, 0.92, 0.9)
 const COAST := [
 	Vector2(-60, -21), Vector2(-46, -24), Vector2(-30, -22), Vector2(-12, -24), Vector2(6, -22),
 	Vector2(24, -24.5), Vector2(42, -22.5), Vector2(56, -24), Vector2(74, -22), Vector2(92, -24.5),
-	Vector2(108, -22), Vector2(112, -12), Vector2(111.5, 4), Vector2(112, 19), Vector2(104, 21),
+	Vector2(108, -22), Vector2(124, -20), Vector2(135, -14), Vector2(137, 0), Vector2(135, 13),
+	Vector2(124, 19), Vector2(112, 18), Vector2(104, 21),
 	Vector2(92, 20), Vector2(80, 21.5), Vector2(66, 20), Vector2(56, 18), Vector2(50, 15.5),
 	Vector2(38, 15), Vector2(26, 16), Vector2(20, 19), Vector2(18.6, 30), Vector2(19.5, 42),
 	Vector2(15, 50), Vector2(0, 51.5), Vector2(-16, 50), Vector2(-32, 52), Vector2(-48, 50),
@@ -159,8 +160,10 @@ func pois() -> Array:
 	out.append(["shop", Vector2(World.SHOP.x, World.SHOP.z + 2.5), "spot.kessler", false])
 	out.append(["shop", Vector2(SouthSide.FUEL.x, SouthSide.FUEL.z), "map.fuel", false])
 	out.append(["shop", Vector2(World.DEALER.x, World.DEALER.z), "map.pier_motors", false])
-	out.append(["atm", Vector2(-11.9, -9.6), "map.atm", false])
-	out.append(["recycle", Vector2(SouthSide.RECYCLE.x + 2.0, SouthSide.FUEL.z), "", false])
+	for a in World.ATMS:
+		out.append(["atm", Vector2(a[0].x, a[0].z + (2.6 if a[0].z < 0.0 and a[1] == 0.0 else -2.6 if a[1] == PI else 0.0)), "map.atm", false])
+	out.append(["casino", Vector2(CasinoBuilding.C.x, CasinoBuilding.C.z), "map.casino", false])
+	out.append(["recycle", Vector2(SouthSide.RECYCLE.x + 2.5, SouthSide.FUEL.z + 3.0), "", false])
 	var cp: Array = Game.db.police.get("checkpoint", [-32, 0])
 	out.append(["police", Vector2(float(cp[0]), float(cp[1])), "map.checkpoint", false])
 	out.append(["home", Vector2(World.ROOM.x, World.ROOM.z), "map.home", false])
@@ -186,10 +189,10 @@ func _draw_icons() -> void:
 		_center_text(font, Loc.t(SPOTS[pname]), p + Vector2(0, 15), 11, LABEL)
 	for poi in pois():
 		var p := _px(poi[1].x, poi[1].y)
-		draw_icon(String(poi[0]), p, 11.0, bool(poi[3]))
+		draw_icon(String(poi[0]), p, 8.0 if poi[0] == "atm" else 11.0, bool(poi[3]))
 		# shops and properties get a name above the icon; the rest is in the legend
 		var key := String(poi[2])
-		if key != "" and String(poi[0]) in ["shop", "home"]:
+		if key != "" and String(poi[0]) in ["shop", "home", "casino"]:
 			_center_text(font, Loc.t(key), p + Vector2(0, -16), 11, LABEL if not poi[3] else LABEL.darkened(0.35))
 
 ## One round map icon; also used by the legend.
@@ -237,6 +240,11 @@ func draw_icon(kind: String, p: Vector2, r: float, dim: bool = false) -> void:
 			draw_arc(p, r * 0.5, 0.3, TAU - 0.6, 16, Color(1, 1, 1, a), maxf(1.5, r * 0.18))
 			var tip := p + Vector2(cos(0.3), sin(0.3)) * r * 0.5
 			draw_colored_polygon(PackedVector2Array([tip + Vector2(-r * 0.25, 0), tip + Vector2(r * 0.25, 0), tip + Vector2(0, -r * 0.3)]), Color(1, 1, 1, a))
+		"casino":
+			draw_circle(p, r, Color(0.75, 0.15, 0.4, a))
+			draw_rect(Rect2(p - Vector2(r, r) * 0.52, Vector2(r, r) * 1.04), Color(1, 1, 1, a))
+			for d in [Vector2(-0.27, -0.27), Vector2(0.27, 0.27), Vector2.ZERO, Vector2(0.27, -0.27), Vector2(-0.27, 0.27)]:
+				draw_circle(p + d * r, r * 0.12, Color(0.6, 0.1, 0.3, a))
 		"player":
 			draw_circle(p, r, Color(0.2, 0.5, 1.0))
 		_:
@@ -268,7 +276,7 @@ func _draw_live() -> void:
 func _draw_legend() -> void:
 	var font := get_theme_default_font()
 	var items := [["shop", "map.legend_shop"], ["atm", "map.atm"], ["police", "map.checkpoint"],
-		["home", "map.legend_property"], ["dealer", "map.legend_dealer"], ["player", "map.legend_you"]]
+		["home", "map.legend_property"], ["dealer", "map.legend_dealer"], ["casino", "map.legend_casino"], ["player", "map.legend_you"]]
 	var x := 14.0
 	var y := size.y - 15.0
 	draw_rect(Rect2(4, size.y - 29, size.x - 8, 26), Color(0.1, 0.12, 0.15, 0.75))

@@ -47,6 +47,9 @@ Straßenleben (Vapes, Gruppen, Partys, Deal-Fenster, Fahndung): `godot --path . 
 M3-Rest (Bau-Modus, Möbel, Schmutz, Personal-Rollen, Saltwick, Ruf): `godot --path . -- --m3-shots=/tmp/m3-shots` (Ordner muss existieren)
 Scheunen-Welle (Scheune, Ernte, Mix, Dealer, Gratisprobe, Südstraße, 3. Person, Kontrollpunkt, Transporter, Verpackung, Bank): `godot --path . -- --barn-shots=/tmp/barn-shots`
 
+Casino (am Ostende von Saltwick), Geldautomaten, Karte, Figuren: `godot --path . -- --casino-shots=/tmp/casino-shots` (Ordner muss existieren)
+Alle Kunden-Figuren nebeneinander: `godot --path . res://tools/char_shots.tscn -- --out=/tmp/chars` (Ordner muss existieren)
+
 ## Steuerung
 
 | Aktion | Tastatur/Maus | Controller (Xbox-Layout) |
