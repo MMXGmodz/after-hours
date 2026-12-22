@@ -54,7 +54,7 @@ func build(p_world: Node) -> void:
 	var back := Geo.label(self, Loc.t("district.lantern"), Vector3(60, 3.6, 8.6), 72, UIKit.ACCENT)
 	back.rotation.y = PI / 2
 	back.double_sided = false
-	w.map_rects.append([Rect2(X0, -5, X1 - X0, 10), Color(0.2, 0.2, 0.22)])
+	w.map_rects.append([Rect2(X0, -5, X1 - X0, 10), Color(0.2, 0.2, 0.22), "road"])
 
 ## Canal between the districts, crossed by a bridge on the main street.
 func _canal() -> void:
@@ -65,7 +65,7 @@ func _canal() -> void:
 		Geo.box(self, Vector3(5.6, 0.04, len_z), Vector3(60, 0.02, cz), Color(0.05, 0.14, 0.22), false, 0.2)
 		for x in [57.1, 62.9]:
 			Geo.box(self, Vector3(0.25, 1.0, len_z), Vector3(x, 0.5, cz), Color(0.35, 0.35, 0.38))
-		w.map_rects.append([Rect2(57.2, zz[0], 5.6, len_z), Color(0.1, 0.25, 0.4)])
+		w.map_rects.append([Rect2(57.2, zz[0], 5.6, len_z), Color(0.1, 0.25, 0.4), "water"])
 	# bridge deck with railings
 	Geo.box(self, Vector3(7, 0.08, 17), Vector3(60, 0.04, 0), Color(0.3, 0.3, 0.32))
 	for z in [-8.4, 8.4]:
@@ -104,7 +104,7 @@ func _container_yard(c: Vector3) -> void:
 	warn.omni_range = 6.0
 	add_child(warn)
 	Geo.label(self, Loc.t("world.docks"), c + Vector3(0, 3.0, 6.1), 72, Color(1.0, 0.8, 0.3))
-	w.map_rects.append([Rect2(c.x - 8, c.z - 6, 16, 12), Color(0.45, 0.4, 0.3)])
+	w.map_rects.append([Rect2(c.x - 8, c.z - 6, 16, 12), Color(0.45, 0.4, 0.3), "lot"])
 
 func _warehouse(c: Vector3, size: Vector3, col: Color, sign_text: String) -> void:
 	var w := world as World
@@ -147,4 +147,4 @@ func _quay(c: Vector3) -> void:
 	var b := c + Vector3(0, 0, 10)
 	Geo.box(self, Vector3(2.0, 0.6, 5.0), b + Vector3(0, 0.1, 0), Color(0.85, 0.85, 0.8), false)
 	Geo.box(self, Vector3(1.2, 0.9, 1.2), b + Vector3(0, 0.8, 0.6), Color(0.2, 0.45, 0.7), false)
-	w.map_rects.append([Rect2(c.x - 6, c.z, 12, 6), Color(0.4, 0.38, 0.35)])
+	w.map_rects.append([Rect2(c.x - 6, c.z, 12, 6), Color(0.4, 0.38, 0.35), "lot"])

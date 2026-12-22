@@ -257,7 +257,7 @@ func color_sill() -> Color:
 func _build_park() -> void:
 	var c := Vector3(-48.5, 0, 14)
 	Geo.box(self, Vector3(13, 0.05, 12), c + Vector3(0, 0.03, 0), Color(0.12, 0.25, 0.12), false)
-	map_rects.append([Rect2(c.x - 6.5, c.z - 6, 13, 12), Color(0.15, 0.35, 0.15)])
+	map_rects.append([Rect2(c.x - 6.5, c.z - 6, 13, 12), Color(0.15, 0.35, 0.15), "green"])
 	for p in [Vector3(-52, 0, 17), Vector3(-45, 0, 18.5), Vector3(-50.5, 0, 10.5), Vector3(-43.5, 0, 13)]:
 		Geo.cylinder(self, 0.18, 2.4, p + Vector3(0, 1.2, 0), Color(0.3, 0.22, 0.15))
 		var crown := Geo.cylinder(self, 1.3, 1.8, p + Vector3(0, 3.1, 0), Color(0.15, 0.4, 0.2))
