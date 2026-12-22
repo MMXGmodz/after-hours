@@ -17,6 +17,7 @@ var content_only := false
 var roll_only := false
 var pill_only := false
 var city_only := false
+var town_only := false
 var street_only := false
 var ui_only := false
 var _t: float = 0.0
@@ -50,6 +51,9 @@ func _ready() -> void:
 		elif a.begins_with("--city-shots="):
 			shots_dir = a.split("=")[1]
 			city_only = true
+		elif a.begins_with("--town-shots="):
+			shots_dir = a.split("=")[1]
+			town_only = true
 		elif a.begins_with("--police-shots="):
 			shots_dir = a.split("=")[1]
 			police_only = true
@@ -68,6 +72,8 @@ func _ready() -> void:
 			_run_roll_shots()
 		elif city_only:
 			_run_city_shots()
+		elif town_only:
+			_run_town_shots()
 		elif pill_only:
 			_run_pill_shots()
 		elif police_only:
@@ -977,6 +983,11 @@ func _run_m3_shots() -> void:
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
+## Picture right now, for quick moments.
+func _snap(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(shots_dir.path_join(name + ".png"))
+
 func _shot(name: String) -> void:
 	await _wait(0.6)
 	var img := get_viewport().get_texture().get_image()
@@ -1043,6 +1054,107 @@ func _blocked_legs(points: Array) -> Array:
 	return out
 
 ## Arrest: into the locked cell, door opens, way out to the street is free.
+## Traffic stays on the asphalt and moves; a leased car can be driven and left.
+func _e2e_town(s: GameSession) -> Array:
+	var fails: Array = []
+	world.traffic.set_active(true)
+	var from: Array = world.traffic.cars.map(func(c: Traffic.Car) -> Vector3: return c.node.position)
+	await _wait(6.0)
+	var moved := 0
+	for i in from.size():
+		var c: Traffic.Car = world.traffic.cars[i]
+		var q := Vector2(c.node.position.x, c.node.position.z)
+		if c.node.visible and world.city.plan.road_dist(q, false) > 0.6:
+			fails.append("traffic car %d off the road at %s" % [i, q])
+		if c.node.position.distance_to(from[i]) > 5.0:
+			moved += 1
+	if moved < 3:
+		fails.append("traffic stands still (%d moved)" % moved)
+	for id in ["musician", "brawl", "mugger", "fireworks"]:
+		world.events.start(id)
+		await _wait(0.6)
+		if world.events.current != id:
+			fails.append("street event %s ended at once" % id)
+	world.events.stop()
+	world.traffic.set_active(false)
+	s.wallet.bank += 5000
+	var r := s.fleet.lease("pebble", 0)
+	if not bool(r["ok"]):
+		return fails + ["lease refused"]
+	await _wait(0.1)
+	world.fleet_view.enter(int(r["id"]))
+	var a := world.player.global_position
+	Input.action_press("move_forward")
+	await _wait(1.0)
+	Input.action_release("move_forward")
+	if world.player.ride != "car" or world.player.global_position.distance_to(a) < 1.0:
+		fails.append("leased car does not drive")
+	world._exit_car()
+	await _wait(0.2)
+	if world.player.ride != "":
+		fails.append("cannot leave the leased car")
+	return fails
+
+## A bat against a gang member: hit, fight back, knock-out, loot, wake up.
+func _e2e_melee(s: GameSession) -> Array:
+	var fails: Array = []
+	var p := world.player
+	var t0 := s.clock.total_minutes
+	s.player_inv.add("w_bat", 1)
+	var slot := -1
+	for i in 9:
+		var st := s.player_inv.get_slot(i)
+		if st != null and st.id == "w_bat":
+			slot = i
+	if slot < 0:
+		return ["bat not in the hotbar"]
+	p.select_hotbar(slot)
+	p.set_input_enabled(true)
+	var foe := Passerby.new()
+	foe.nav = world.nav
+	world.add_child(foe)
+	foe.build(4242, Color.GRAY)
+	foe.active_from = 0
+	foe.active_to = 24
+	foe.add_to_group("muggers")
+	p.global_position = Vector3(-60, 0.1, -40)
+	p.rotation.y = 0.0
+	foe.global_position = p.global_position + Vector3(0, -0.1, -1.4)
+	await _wait(0.2)
+	var hp0 := s.combat.hp
+	if not world.melee.swing():
+		fails.append("bat does not swing")
+	await _wait(0.5)
+	var f0 := Engine.get_physics_frames()
+	var b := Brawler.of(foe)
+	if b == null or b.hp >= 50.0:
+		fails.append("bat did not hit")
+	for i in 24:
+		if s.combat.hp < hp0:
+			break
+		await _wait(0.5)
+	print("melee: hit back, hp ", s.combat.hp, " after ", Engine.get_physics_frames() - f0, " physics frames")
+	if s.combat.hp >= hp0:
+		fails.append("mugger does not hit back (hp %s -> %s, state %s, dist %.1f)" % [hp0, s.combat.hp, b.state if b else -1, foe.global_position.distance_to(p.global_position)])
+	for i in 14:
+		var d := foe.global_position - p.global_position
+		p.rotation.y = atan2(-d.x, -d.z)
+		world.melee.swing()
+		await _wait(0.4)
+		if b != null and b.state == Brawler.KO:
+			break
+	if b == null or b.state != Brawler.KO:
+		fails.append("mugger not knocked out")
+	foe.queue_free()
+	await _wait(0.1)
+	s.combat.hurt(500.0)
+	await _wait(3.2)
+	if p.global_position.distance_to(World.ROOM) > 4.0 or s.clock.total_minutes < t0 + 180:
+		fails.append("no wake-up at home after a knock-out")
+	s.combat.hp = 100.0
+	s.player_inv.remove("w_bat", 1)
+	return fails
+
 func _e2e_police(s: GameSession) -> Array:
 	var fails: Array = []
 	s.police.at_least(1)
@@ -1080,6 +1192,173 @@ func _fly(pos: Vector3, target: Vector3) -> void:
 	fly_cam.make_current()
 
 ## The large town from above and from the street.
+## Streets with traffic, events, fireworks, graffiti.
+func _life_shots() -> void:
+	var s := Game.session
+	var ap := Vector3.ZERO
+	world.player.set_third_person(false)
+	world.melee.calm_all()
+	s.clock.total_minutes = 1440 + 15 * 60
+	world.skies.snap()
+	for v in [["street", Vector3(-36, 0.1, -56.4), Vector3(0, 2.5, -63)], ["core", Vector3(-30, 0.1, 5.9), Vector3(10, 2, -2)], ["cedar", Vector3(-30, 0.1, 81.0), Vector3(20, 1.5, 87)], ["gull", Vector3(-57.2, 0.1, 20), Vector3(-62, 2, -30)]]:
+		_aim(v[1], v[2])
+		await _wait(9.0)
+		await _shot("l_0_" + String(v[0]))
+	world.events.start("musician")
+	ap = (world.events._actors[0] as Node3D).global_position
+	var fw: Vector3 = -(world.events._actors[0] as Node3D).global_transform.basis.z
+	_aim(ap + fw.rotated(Vector3.UP, 0.2) * 1.9 + Vector3(0, 0.1, 0), ap + Vector3(0, 1.1, 0))
+	await _wait(2.0)
+	await _shot("l_1_musician")
+	s.clock.total_minutes = 1440 + 22 * 60
+	world.skies.snap()
+	_aim(Vector3(-45, 0.1, -57.0), Vector3(0, 3, -63))
+	world.events.start("brawl")
+	ap = (world.events._actors[0] as Node3D).global_position
+	_aim(ap + Vector3(3.2, 0.1, 3.2), ap + Vector3(0.6, 1.0, 0))
+	await _wait(1.6)
+	await _shot("l_2_brawl")
+	world.events.start("fireworks")
+	_aim(Vector3(-20, 0.1, -100), Vector3(-20, 40, -150))
+	for k in 5:
+		world.events.burst(Vector3(-62 + k * 22, 42 + (k % 2) * 14, -165), Color.from_hsv(k * 0.2, 0.7, 1.0))
+	for k in 2:
+		await get_tree().process_frame
+	await _snap("l_3_fireworks")
+	await _wait(6.0)
+	await _snap("l_4_fireworks")
+	var k2 := 0
+	for c in world.get_children():
+		if c is Graffiti:
+			print("TOWN graffiti ", c.count)
+			for g in c.get_children():
+				if k2 < 3 and (g as Node3D).global_position.length() < 90:
+					s.clock.total_minutes = 1440 + 13 * 60
+					world.skies.snap()
+					var n3 := g as Node3D
+					_aim(n3.global_position + n3.global_transform.basis.z * 5.0 + n3.global_transform.basis.x * 2.0, n3.global_position + Vector3(0, 1.8, 0))
+					await _shot("l_5_graffiti%d" % k2)
+					k2 += 1
+	print("TOWN fps ", Engine.get_frames_per_second(), " draw ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+
+## Clothes shop, pawn shop, dealer, driving, own figure.
+func _run_town_shots() -> void:
+	Game.new_session("ci_town_shots", 788)
+	_start_world()
+	var s := Game.session
+	if OS.has_environment("AH_LATE"):
+		await _wait(1.0)
+		await _life_shots()
+		get_tree().quit(0)
+		return
+	s.rank = 4
+	s.wallet.bank = 60000
+	s.wallet.cash = 2000
+	s.weather.forced = "clear"
+	s.clock.total_minutes = 11 * 60
+	await _wait(1.0)
+	world.skies.snap()
+	_aim(Vector3(-2, 0.1, -64.0), Vector3(-2, 3.2, -70))
+	await _shot("t_00_clothes_front")
+	_aim(Vector3(-2, 0.1, -70.8), Vector3(-1.4, 1.2, -78))
+	await _shot("t_01_clothes_inside")
+	_aim(Vector3(3.6, 0.1, -72.5), Vector3(-5, 1.0, -79))
+	await _shot("t_02_clothes_inside2")
+	world.ui.open_clothes()
+	for id in ["jacket_velvet", "tee_black", "chain_gold", "fedora", "shades", "pants_white", "shoes_gold"]:
+		s.wardrobe.buy(id)
+	(world.ui.current as ClothesPanel).tab = "jacket"
+	world.ui.current.refresh()
+	await _wait(0.4)
+	await _shot("t_03_clothes_panel")
+	world.ui.current.close()
+	world.player.set_third_person(true)
+	_aim(Vector3(-10, 0.1, -62.0), Vector3(-40, 1.0, -62))
+	world.player.arm.rotation.y = PI
+	await _shot("t_04_me")
+	world.player.arm.rotation.y = 0
+	world.player.set_third_person(false)
+	_aim(Vector3(14.2, 0.1, -63.8), Vector3(14.6, 3.0, -70))
+	await _shot("t_05_pawn_front")
+	_aim(Vector3(14.25, 0.1, -71.0), Vector3(13.6, 1.4, -80))
+	await _shot("t_06_pawn_inside")
+	s.player_inv.add("v_watch", 2)
+	s.player_inv.add("v_camera", 1)
+	world.ui.open_pawn()
+	await _wait(12.0)
+	await _shot("t_07_pawn_panel")
+	world.ui.current.close()
+	_aim(Vector3(81, 0.1, -64), Vector3(81, 3.4, -86))
+	await _shot("t_08_autos_front")
+	_aim(Vector3(81.5, 0.1, -87.4), Vector3(74, 0.7, -95))
+	await _shot("t_09_showroom")
+	_aim(Vector3(81.5, 0.1, -87.4), Vector3(90, 0.7, -95))
+	await _shot("t_10_showroom2")
+	_aim(Vector3(66.5, 0.1, -76.5), Vector3(84, 1.4, -82))
+	await _shot("t_11_trucks")
+	for m in ["zephyr", "docker"]:
+		world.ui.open_autos(m)
+		await _wait(0.3)
+		await _shot("t_12_autos_" + m)
+		world.ui.current.close()
+	var id := int(s.fleet.buy("bandit", 0)["id"])
+	s.fleet.lease("mule", 0)
+	world.ui.open_autos()
+	(world.ui.current as AutosPanel)._page(true)
+	await _shot("t_13_garage")
+	world.ui.current.close()
+	_aim(Vector3(76, 0.1, -66.5), Vector3(73, 0.8, -75))
+	await _shot("t_14_yard")
+	world.fleet_view.enter(id)
+	world.player.global_position = Vector3(20, 0.1, -59.5)
+	world.player.rotation.y = PI / 2
+	await _wait(0.3)
+	await _shot("t_15_drive_first")
+	world.player.set_third_person(true)
+	await _shot("t_16_drive_third")
+	s.clock.total_minutes = 22 * 60
+	world.skies.snap()
+	await _wait(0.6)
+	await _shot("t_17_drive_night")
+	world._exit_car()
+	await _wait(0.3)
+	world.player.set_third_person(false)
+	s.clock.total_minutes = 1440 + 13 * 60
+	world.skies.snap()
+	var arms := ["w_bat", "w_machete", "w_knife", "w_baton", "w_knuckles", "w_golf", "w_tennis", "w_bottle"]
+	for i in arms.size():
+		s.player_inv.take_from_slot(0, 99)
+		s.player_inv.add(arms[i], 1)
+		world.player.select_hotbar(0)
+		_aim(Vector3(-60, 0.1, -40), Vector3(-60, 1.2, -60))
+		await _shot("u_%02d_%s" % [i, arms[i]])
+	s.player_inv.take_from_slot(0, 99)
+	s.player_inv.add("w_bat", 1)
+	var who: Array = world.passersby.slice(0, 3)
+	for k in 3:
+		var n: Passerby = who[k]
+		n.active_from = 0
+		n.active_to = 24
+		n.add_to_group("muggers")
+		n.path = PackedVector3Array()
+		n.pause = 9.0
+		n.global_position = Vector3(-61 + k * 1.1, 0, -42.0)
+	await _wait(0.3)
+	world.melee.swing()
+	await _wait(0.2)
+	await _snap("u_10_hit")
+	for k in 6:
+		world.melee.swing()
+		await _wait(0.8)
+	await _snap("u_11_fight")
+	world.player.set_third_person(true)
+	world.melee.swing()
+	await _wait(0.15)
+	await _snap("u_12_third")
+	await _life_shots()
+	print("TOWN exit ride='%s' pos=%s car=%s" % [world.player.ride, world.player.global_position, s.fleet.get_car(id)["pos"]])
+	get_tree().quit(0)
+
 func _run_city_shots() -> void:
 	Game.new_session("ci_city_shots", 787)
 	_start_world()
@@ -1390,6 +1669,8 @@ func _run_e2e() -> void:
 	var fails: Array = []
 	Game.new_session("ci_e2e", 31337)
 	_start_world()
+	# the scripted walks go straight ahead; cars would stop right in the way
+	world.traffic.set_active(false)
 	await _wait(0.3)
 	var s := Game.session
 	# physically walk out of the room through the door (collision check)
@@ -1481,6 +1762,8 @@ func _run_e2e() -> void:
 	if s.stations["room_vat"].type_id != "vat_pro":
 		fails.append("upgrade")
 	fails.append_array(await _e2e_m2(s))
+	fails.append_array(await _e2e_melee(s))
+	fails.append_array(await _e2e_town(s))
 	fails.append_array(await _e2e_police(s))
 	var cash_before := s.wallet.cash
 	Game.save_game()

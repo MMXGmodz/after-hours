@@ -35,6 +35,8 @@ func can_see(target: Vector3, sight: float) -> bool:
 
 ## world calls this each frame: target = player position, sees = can_see().
 func step(delta: float, target: Vector3, sees: bool, wanted: bool, speed_chase: float, hidden: bool) -> void:
+	if Brawler.busy(self):
+		return
 	_t += delta
 	if wanted and sees and not hidden:
 		last_seen = target

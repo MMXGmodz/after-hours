@@ -71,6 +71,8 @@ func is_out() -> bool:
 func _physics_process(delta: float) -> void:
 	if Game.session == null:
 		return
+	if Brawler.busy(self):
+		return
 	var out := is_out()
 	if visible != out:
 		visible = out

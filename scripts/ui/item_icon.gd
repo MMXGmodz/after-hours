@@ -11,6 +11,8 @@ const CAT_COLORS := {
 	"intermediate": Color(0.25, 0.55, 0.65),
 	"product": Color(0.2, 0.7, 0.65),
 	"equipment": Color(0.6, 0.45, 0.3),
+	"weapon": Color(0.75, 0.3, 0.25),
+	"valuable": Color(0.85, 0.68, 0.25),
 }
 
 var item_id := ""

@@ -41,6 +41,11 @@ var staff_views: Dictionary = {}  # worker id -> [Node3D, station uid]
 var _staff_t := 0.0
 var passersby: Array = []
 var street_life: StreetLife
+var shops: TownShops
+var melee: Melee
+var traffic: Traffic
+var events: StreetEvents
+var fleet_view: FleetView
 var south: SouthSide
 var saltwick: Saltwick
 var station: PoliceStation
@@ -83,6 +88,12 @@ func _ready() -> void:
 	saltwick = Saltwick.new()
 	add_child(saltwick)
 	saltwick.build(self)
+	shops = TownShops.new()
+	add_child(shops)
+	shops.build(self)
+	var art := Graffiti.new()
+	add_child(art)
+	art.build(city.plan)
 	city.finish()
 	player = Player.new()
 	add_child(player)
@@ -97,6 +108,16 @@ func _ready() -> void:
 	street_life = StreetLife.new()
 	add_child(street_life)
 	street_life.build(self)
+	melee = Melee.new()
+	add_child(melee)
+	melee.build(self)
+	player.attack_requested.connect(func() -> void: melee.swing())
+	traffic = Traffic.new()
+	add_child(traffic)
+	traffic.build(self)
+	events = StreetEvents.new()
+	add_child(events)
+	events.build(self)
 	ui = UIRoot.new()
 	add_child(ui)
 	ui.build(player, self)
@@ -109,6 +130,9 @@ func _ready() -> void:
 				car_node = null
 			_refresh_car())
 	player.car_exit_requested.connect(_exit_car)
+	fleet_view = FleetView.new()
+	add_child(fleet_view)
+	fleet_view.build(self)
 	_refresh_car()
 	Game.session.rank_up.connect(func(_r: int) -> void: Sfx.play(self, "done"))
 	_refresh_equipment()
@@ -118,13 +142,21 @@ func store_state() -> void:
 		if player.ride == "car":
 			# save as parked, with the player standing beside the driver door
 			var p := player.global_position
-			Game.session.park_car(p.x, p.z, player.rotation.y)
+			park_driven()
 			var st := player.save_state()
-			var side: Vector3 = player.transform.basis.x * -1.7
+			var side: Vector3 = player.transform.basis.x * (-2.1 if player.drive_id > 0 else -1.7)
 			st["pos"] = [p.x + side.x, p.y, p.z + side.z]
 			Game.session.flags["player_state"] = st
 			return
 		Game.session.flags["player_state"] = player.save_state()
+
+## Remember where the car you drive stands now.
+func park_driven() -> void:
+	var p := player.global_position
+	if player.drive_id > 0:
+		Game.session.fleet.park(player.drive_id, p.x, p.z, player.rotation.y)
+	else:
+		Game.session.park_car(p.x, p.z, player.rotation.y)
 
 func _process(delta: float) -> void:
 	var s := Game.session
@@ -567,7 +599,7 @@ func _build_dealer() -> void:
 ## Show the parked car (with a trunk you can open) where it was left.
 func _refresh_car() -> void:
 	var s := Game.session
-	if not s.vehicles.has("car") or player.ride == "car":
+	if not s.vehicles.has("car") or (player.ride == "car" and player.drive_id == 0):
 		if car_node != null:
 			car_node.queue_free()
 			car_node = null
@@ -635,17 +667,18 @@ func _enter_car() -> void:
 	var yaw := car_node.rotation.y
 	car_node.queue_free()
 	car_node = null
+	player.drive_id = 0
+	Game.session.fleet.active = 0
 	player.enter_car(pos, yaw)
 	Sfx.play(self, "door")
 
 func _exit_car() -> void:
-	var p := player.global_position
-	var yaw := player.rotation.y
+	park_driven()
 	if not player.exit_car():
 		Game.session.toast.emit(Loc.t("toast.car_exit_blocked"))
 		return
-	Game.session.park_car(p.x, p.z, yaw)
 	_refresh_car()
+	fleet_view.refresh()
 	Sfx.play(self, "door")
 
 # ------------------------------------------------------------------ meeting spots
@@ -709,7 +742,7 @@ func _build_npcs() -> void:
 
 func _build_passersby() -> void:
 	var cols := [Color(0.35, 0.35, 0.4), Color(0.45, 0.3, 0.3), Color(0.3, 0.4, 0.35), Color(0.5, 0.45, 0.35), Color(0.25, 0.3, 0.45)]
-	for i in 8:
+	for i in 24:
 		var p := Passerby.new()
 		p.nav = nav
 		add_child(p)

@@ -19,6 +19,7 @@ var banner: DealBanner
 var compass: Compass
 var curfew_label: Label
 var district_label: Label
+var hp_bar: ProgressBar
 var unread: int = 0
 
 func _init() -> void:
@@ -102,6 +103,17 @@ func build(p_player: Player) -> void:
 	curfew_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	curfew_label.custom_minimum_size = Vector2(600, 0)
 	add_child(curfew_label)
+	hp_bar = ProgressBar.new()
+	hp_bar.custom_minimum_size = Vector2(300, 14)
+	hp_bar.size = Vector2(300, 14)
+	hp_bar.show_percentage = false
+	hp_bar.max_value = Combat.MAX_HP
+	for e in [["fill", Color(0.95, 0.3, 0.32)], ["background", Color(0.08, 0.05, 0.08, 0.8)]]:
+		var bx := StyleBoxFlat.new()
+		bx.bg_color = e[1]
+		bx.set_corner_radius_all(6)
+		hp_bar.add_theme_stylebox_override(e[0], bx)
+	add_child(hp_bar)
 	var s := Game.session
 	s.deal_completed.connect(banner.show_deal)
 	s.toast.connect(show_toast)
@@ -161,6 +173,9 @@ func _process(_d: float) -> void:
 	hotbar.position = Vector2(vp.x / 2.0 - hotbar.size.x / 2.0, vp.y - hotbar.size.y - 16)
 	hand_label.position = Vector2(vp.x / 2.0 - 300, hotbar.position.y - 28)
 	var held := s.player_inv.get_slot(player.hotbar_index)
+	hp_bar.visible = s.combat.hp < Combat.MAX_HP or held != null and WeaponModels.has(held.id)
+	hp_bar.value = s.combat.hp
+	hp_bar.position = Vector2(vp.x / 2.0 - 150, hotbar.position.y - 60)
 	hand_label.text = "" if held == null else UIKit.stack_text(held).replace("\n", " · ")
 	clock_label.text = "%s  %s" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.time_string()] + "   " + Loc.t("day.short", {"d": s.clock.day() + 1}) + "   " + Loc.t("weather." + s.weather.kind_at(s.clock.total_minutes))
 	cash_label.text = Loc.t("ui.cash", {"cash": s.wallet.cash}) + (Loc.t("hud.bank", {"bank": s.wallet.bank}) if s.wallet.bank > 0 else "") + ("   " + Loc.t("hud.debt", {"debt": s.debt}) if s.debt > 0 else "") + "   " + Loc.t(String(Game.db.ranks[s.rank]["name_key"]))

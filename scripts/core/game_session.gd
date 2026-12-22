@@ -55,6 +55,11 @@ var vehicles: Dictionary = {}
 var police: Police
 var street: Street
 var weather: Weather
+var wardrobe: Wardrobe
+var fleet: Fleet
+var pawn: PawnShop
+var combat: Combat
+var finds: Finds
 var last_favor_day: int = -10
 ## Cash in the barn safe: Wardens never take it.
 var safe_cash: int = 0
@@ -82,6 +87,11 @@ func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	police = Police.new(self)
 	street = Street.new(self)
 	weather = Weather.new(p_seed)
+	wardrobe = Wardrobe.new(self)
+	fleet = Fleet.new(self)
+	pawn = PawnShop.new(self)
+	combat = Combat.new(self)
+	finds = Finds.new(self)
 	police.busted.connect(func(_r: Dictionary) -> void: rep_add(player_district, -8.0))
 	clock.minute_passed.connect(_on_minute)
 
@@ -132,6 +142,7 @@ func _on_minute(_t: int) -> void:
 	_update_deals()
 	_update_orders()
 	police.minute()
+	combat.minute()
 	if clock.minute_of_day() == 7 * 60:
 		_morning_tick()
 	_check_quests()
@@ -142,6 +153,8 @@ func _morning_tick() -> void:
 		rent += int(db.properties.get(pid, {}).get("rent_per_day", 0))
 	_pay_wages()
 	street.morning()
+	fleet.morning()
+	pawn.morning()
 	var unpaid := wallet.charge(rent, "rent", "rent", clock.day(), clock.minute_of_day())
 	if unpaid > 0:
 		debt += unpaid
@@ -1616,7 +1629,7 @@ func _goal_met(g: Dictionary) -> bool:
 		"staff":
 			return staff.size() >= int(g["qty"])
 		"vehicle_owned":
-			return vehicles.size() >= int(g["qty"])
+			return vehicles.size() + fleet.cars.size() >= int(g["qty"])
 		"customers_unlocked":
 			var n := 0
 			for cid in customers:
@@ -1948,6 +1961,7 @@ func to_dict() -> Dictionary:
 		"last_favor_day": last_favor_day, "properties": properties, "safe_cash": safe_cash, "mix_names": mix_names, "pills": pills, "pill_sold": pill_sold, "dealers": _dealers_to_dict(), "staff": staff, "vehicles": vehicles,
 		"placements": placements, "furniture": furniture, "next_furn_id": next_furn_id, "rep": rep, "card_game": card_game, "casino_pending": casino_pending,
 		"police": police.to_dict(), "street": street.to_dict(),
+		"wardrobe": wardrobe.to_dict(), "fleet": fleet.to_dict(), "pawn": pawn.to_dict(), "combat": combat.to_dict(), "finds": finds.to_dict(),
 	}
 
 func load_dict(d: Dictionary) -> void:
@@ -2034,3 +2048,8 @@ func load_dict(d: Dictionary) -> void:
 	vehicles = Dictionary(d.get("vehicles", {}))
 	police.load_dict(Dictionary(d.get("police", {})))
 	street.load_dict(Dictionary(d.get("street", {})))
+	wardrobe.load_dict(Dictionary(d.get("wardrobe", {})))
+	fleet.load_dict(Dictionary(d.get("fleet", {})))
+	pawn.load_dict(Dictionary(d.get("pawn", {})))
+	combat.load_dict(Dictionary(d.get("combat", {})))
+	finds.load_dict(Dictionary(d.get("finds", {})))

@@ -557,5 +557,140 @@
     "has_quality": true,
     "family": "c2b",
     "deal_mult": 1.0
+  },
+  "w_bat": {
+    "name_key": "item.w_bat",
+    "max_stack": 1,
+    "base_value": 60,
+    "category": "weapon",
+    "damage": 22,
+    "reach": 1.75,
+    "cooldown": 0.75,
+    "push": 0.8
+  },
+  "w_machete": {
+    "name_key": "item.w_machete",
+    "max_stack": 1,
+    "base_value": 140,
+    "category": "weapon",
+    "damage": 30,
+    "reach": 1.6,
+    "cooldown": 0.7,
+    "push": 0.4
+  },
+  "w_knife": {
+    "name_key": "item.w_knife",
+    "max_stack": 1,
+    "base_value": 45,
+    "category": "weapon",
+    "damage": 17,
+    "reach": 1.15,
+    "cooldown": 0.36,
+    "push": 0.15
+  },
+  "w_baton": {
+    "name_key": "item.w_baton",
+    "max_stack": 1,
+    "base_value": 80,
+    "category": "weapon",
+    "damage": 18,
+    "reach": 1.5,
+    "cooldown": 0.5,
+    "push": 0.5
+  },
+  "w_knuckles": {
+    "name_key": "item.w_knuckles",
+    "max_stack": 1,
+    "base_value": 55,
+    "category": "weapon",
+    "damage": 15,
+    "reach": 1.05,
+    "cooldown": 0.32,
+    "push": 0.6
+  },
+  "w_golf": {
+    "name_key": "item.w_golf",
+    "max_stack": 1,
+    "base_value": 70,
+    "category": "weapon",
+    "damage": 25,
+    "reach": 1.95,
+    "cooldown": 0.95,
+    "push": 0.9
+  },
+  "w_tennis": {
+    "name_key": "item.w_tennis",
+    "max_stack": 1,
+    "base_value": 35,
+    "category": "weapon",
+    "damage": 13,
+    "reach": 1.7,
+    "cooldown": 0.55,
+    "push": 0.7
+  },
+  "w_bottle": {
+    "name_key": "item.w_bottle",
+    "max_stack": 3,
+    "base_value": 6,
+    "category": "weapon",
+    "damage": 19,
+    "reach": 1.15,
+    "cooldown": 0.42,
+    "push": 0.2,
+    "break_chance": 0.22
+  },
+  "v_watch": {
+    "name_key": "item.v_watch",
+    "max_stack": 5,
+    "base_value": 120,
+    "category": "valuable"
+  },
+  "v_ring": {
+    "name_key": "item.v_ring",
+    "max_stack": 5,
+    "base_value": 90,
+    "category": "valuable"
+  },
+  "v_oldphone": {
+    "name_key": "item.v_oldphone",
+    "max_stack": 5,
+    "base_value": 35,
+    "category": "valuable"
+  },
+  "v_camera": {
+    "name_key": "item.v_camera",
+    "max_stack": 5,
+    "base_value": 75,
+    "category": "valuable"
+  },
+  "v_handheld": {
+    "name_key": "item.v_handheld",
+    "max_stack": 5,
+    "base_value": 60,
+    "category": "valuable"
+  },
+  "v_lighter": {
+    "name_key": "item.v_lighter",
+    "max_stack": 5,
+    "base_value": 25,
+    "category": "valuable"
+  },
+  "v_guitar": {
+    "name_key": "item.v_guitar",
+    "max_stack": 5,
+    "base_value": 110,
+    "category": "valuable"
+  },
+  "v_record": {
+    "name_key": "item.v_record",
+    "max_stack": 5,
+    "base_value": 20,
+    "category": "valuable"
+  },
+  "v_necklace": {
+    "name_key": "item.v_necklace",
+    "max_stack": 5,
+    "base_value": 150,
+    "category": "valuable"
   }
 }

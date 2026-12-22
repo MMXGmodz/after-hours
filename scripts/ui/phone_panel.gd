@@ -170,7 +170,9 @@ func refresh() -> void:
 func _refresh_rep() -> void:
 	UIKit.clear(rep_box)
 	var s := Game.session
-	var row := UIKit.hbox(rep_box, 18)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 18)
+	rep_box.add_child(row)
 	UIKit.label(row, Loc.t("phone.rep_title") + ":", 16, UIKit.ACCENT2)
 	for dist in Game.db.districts:
 		var col := UIKit.ACCENT if s.player_district == dist else UIKit.TEXT

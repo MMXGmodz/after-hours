@@ -45,6 +45,12 @@ static func stream(name: String) -> AudioStream:
 			"step": _cache[name] = _make([90.0], 0.06, "noise", 0.12)
 			"door": _cache[name] = _make([140.0, 90.0], 0.14, "noise", 0.22)
 			"siren": _cache[name] = _make([620.0, 830.0, 620.0, 830.0], 1.6, "sine", 0.12)
+			"whoosh": _cache[name] = _make([200.0], 0.16, "noise", 0.1)
+			"hit": _cache[name] = _make([170.0, 95.0, 60.0], 0.17, "square", 0.3)
+			"glass": _cache[name] = _make([2900.0, 3700.0, 2300.0, 4100.0], 0.3, "sine", 0.25)
+			"honk": _cache[name] = _make([392.0, 392.0], 0.32, "square", 0.12)
+			"boom": _cache[name] = _rumble(0.9)
+			"pluck": _cache[name] = _make([523.0], 0.4, "sine", 0.22)
 			"thunder": _cache[name] = _rumble(2.6)
 			_: _cache[name] = _make([440.0], 0.1)
 	return _cache[name]
@@ -92,6 +98,20 @@ static func loop(name: String) -> AudioStreamWAV:
 	w.loop_end = n
 	_cache[key] = w
 	return w
+
+## Same, but heard from where it happens.
+static func play_at(parent: Node3D, name: String, pitch: float = 1.0, db: float = 0.0) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = stream(name)
+	p.pitch_scale = pitch
+	p.volume_db = db
+	p.unit_size = 6.0
+	p.max_distance = 45.0
+	parent.add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
 
 static func play(parent: Node, name: String, pitch: float = 1.0) -> void:
 	if parent == null or not parent.is_inside_tree():

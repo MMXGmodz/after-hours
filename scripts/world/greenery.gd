@@ -128,7 +128,7 @@ func _street_trees() -> void:
 			for i in range(13 if side > 0 else 4, line.size() - 4, 17):
 				var n: Vector2 = (line[mini(i + 1, line.size() - 1)] - line[i]).normalized().orthogonal() * side
 				var p := line[i] + n * (float(r["w"]) / 2.0 + 0.6)
-				if plan.road_dist(p, true, r) < 2.0 or plan.in_keep(p) or plan.is_bridge(p):
+				if plan.road_dist(p, true, r) < 2.0 or plan.in_keep(p) or plan.is_bridge(p) or plan.in_reserved(p, 8.0):
 					continue
 				b.box(Transform3D(Basis(), City.v3(p, 0.09)), Vector3(1.1, 0.03, 1.1), Vector3.ZERO, Color(0.2, 0.15, 0.1))
 				tree(p, [0, 0, 2, 3][rng.randi_range(0, 3)], rng.randf_range(0.7, 0.95))

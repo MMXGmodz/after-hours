@@ -1,0 +1,341 @@
+{
+ "tee_white": {
+  "slot": "top",
+  "name_key": "cloth.tee_white",
+  "price": 15,
+  "style": 0,
+  "look": {
+   "shirt": "#e8e6df"
+  }
+ },
+ "tee_black": {
+  "slot": "top",
+  "name_key": "cloth.tee_black",
+  "price": 15,
+  "style": 0,
+  "look": {
+   "shirt": "#1d1e22"
+  }
+ },
+ "tee_red": {
+  "slot": "top",
+  "name_key": "cloth.tee_red",
+  "price": 15,
+  "style": 0,
+  "look": {
+   "shirt": "#b8342c"
+  }
+ },
+ "tee_stripe": {
+  "slot": "top",
+  "name_key": "cloth.tee_stripe",
+  "price": 28,
+  "style": 1,
+  "look": {
+   "shirt": "#e8e6df",
+   "stripe": "#27406b"
+  }
+ },
+ "hoodie_grey": {
+  "slot": "top",
+  "name_key": "cloth.hoodie_grey",
+  "price": 45,
+  "style": 1,
+  "look": {
+   "shirt": "#7d8086",
+   "long": true,
+   "hood": true
+  }
+ },
+ "hoodie_neon": {
+  "slot": "top",
+  "name_key": "cloth.hoodie_neon",
+  "price": 70,
+  "style": 2,
+  "look": {
+   "shirt": "#38d06b",
+   "long": true,
+   "hood": true
+  }
+ },
+ "hoodie_purple": {
+  "slot": "top",
+  "name_key": "cloth.hoodie_purple",
+  "price": 55,
+  "style": 1,
+  "look": {
+   "shirt": "#5a3a8c",
+   "long": true,
+   "hood": true
+  }
+ },
+ "shirt_tie": {
+  "slot": "top",
+  "name_key": "cloth.shirt_tie",
+  "price": 85,
+  "style": 2,
+  "look": {
+   "shirt": "#dfe5ee",
+   "tie": "#8b1e3a"
+  }
+ },
+ "jacket_leather": {
+  "slot": "jacket",
+  "name_key": "cloth.jacket_leather",
+  "price": 180,
+  "style": 3,
+  "look": {
+   "jacket": "#1a1718"
+  }
+ },
+ "jacket_denim": {
+  "slot": "jacket",
+  "name_key": "cloth.jacket_denim",
+  "price": 110,
+  "style": 2,
+  "look": {
+   "jacket": "#3f5f86"
+  }
+ },
+ "jacket_bomber": {
+  "slot": "jacket",
+  "name_key": "cloth.jacket_bomber",
+  "price": 140,
+  "style": 2,
+  "look": {
+   "jacket": "#4c5638"
+  }
+ },
+ "jacket_velvet": {
+  "slot": "jacket",
+  "name_key": "cloth.jacket_velvet",
+  "price": 320,
+  "style": 4,
+  "look": {
+   "jacket": "#6a1531"
+  }
+ },
+ "suit_white": {
+  "slot": "jacket",
+  "name_key": "cloth.suit_white",
+  "price": 420,
+  "style": 5,
+  "look": {
+   "jacket": "#ece7da"
+  }
+ },
+ "vest_down": {
+  "slot": "jacket",
+  "name_key": "cloth.vest_down",
+  "price": 80,
+  "style": 1,
+  "look": {
+   "vest": "#d4672a"
+  }
+ },
+ "jeans_blue": {
+  "slot": "legs",
+  "name_key": "cloth.jeans_blue",
+  "price": 40,
+  "style": 0,
+  "look": {
+   "pants": "#2c4163"
+  }
+ },
+ "jeans_black": {
+  "slot": "legs",
+  "name_key": "cloth.jeans_black",
+  "price": 40,
+  "style": 1,
+  "look": {
+   "pants": "#17181c"
+  }
+ },
+ "pants_cargo": {
+  "slot": "legs",
+  "name_key": "cloth.pants_cargo",
+  "price": 50,
+  "style": 1,
+  "look": {
+   "pants": "#6c6548"
+  }
+ },
+ "pants_jogger": {
+  "slot": "legs",
+  "name_key": "cloth.pants_jogger",
+  "price": 35,
+  "style": 0,
+  "look": {
+   "pants": "#8a8d93"
+  }
+ },
+ "pants_white": {
+  "slot": "legs",
+  "name_key": "cloth.pants_white",
+  "price": 120,
+  "style": 3,
+  "look": {
+   "pants": "#e6e1d4"
+  }
+ },
+ "shoes_white": {
+  "slot": "shoes",
+  "name_key": "cloth.shoes_white",
+  "price": 60,
+  "style": 1,
+  "look": {
+   "shoes": "#eeeeea"
+  }
+ },
+ "shoes_red": {
+  "slot": "shoes",
+  "name_key": "cloth.shoes_red",
+  "price": 75,
+  "style": 1,
+  "look": {
+   "shoes": "#c22f2a"
+  }
+ },
+ "shoes_boots": {
+  "slot": "shoes",
+  "name_key": "cloth.shoes_boots",
+  "price": 95,
+  "style": 1,
+  "look": {
+   "shoes": "#3a2517"
+  }
+ },
+ "shoes_gold": {
+  "slot": "shoes",
+  "name_key": "cloth.shoes_gold",
+  "price": 260,
+  "style": 4,
+  "look": {
+   "shoes": "#e0b13a"
+  }
+ },
+ "cap_green": {
+  "slot": "head",
+  "name_key": "cloth.cap_green",
+  "price": 25,
+  "style": 1,
+  "look": {
+   "hair_style": "cap",
+   "cap": "#2f7a45"
+  }
+ },
+ "cap_black": {
+  "slot": "head",
+  "name_key": "cloth.cap_black",
+  "price": 25,
+  "style": 1,
+  "look": {
+   "hair_style": "cap",
+   "cap": "#1b1c20"
+  }
+ },
+ "beanie_orange": {
+  "slot": "head",
+  "name_key": "cloth.beanie_orange",
+  "price": 22,
+  "style": 1,
+  "look": {
+   "hair_style": "beanie",
+   "cap": "#d8742a"
+  }
+ },
+ "fedora": {
+  "slot": "head",
+  "name_key": "cloth.fedora",
+  "price": 130,
+  "style": 3,
+  "look": {
+   "hair_style": "fedora",
+   "cap": "#3b2c25"
+  }
+ },
+ "cowboy": {
+  "slot": "head",
+  "name_key": "cloth.cowboy",
+  "price": 150,
+  "style": 3,
+  "look": {
+   "hair_style": "cowboy",
+   "cap": "#8a5a30"
+  }
+ },
+ "crown": {
+  "slot": "head",
+  "name_key": "cloth.crown",
+  "price": 900,
+  "style": 6,
+  "look": {
+   "hair_style": "crown",
+   "cap": "#f0c040"
+  }
+ },
+ "headband_red": {
+  "slot": "head",
+  "name_key": "cloth.headband_red",
+  "price": 15,
+  "style": 0,
+  "look": {
+   "headband": "#c8322c"
+  }
+ },
+ "glasses_round": {
+  "slot": "eyes",
+  "name_key": "cloth.glasses_round",
+  "price": 30,
+  "style": 0,
+  "look": {
+   "glasses": true
+  }
+ },
+ "shades": {
+  "slot": "eyes",
+  "name_key": "cloth.shades",
+  "price": 55,
+  "style": 2,
+  "look": {
+   "glasses": true,
+   "shades": true
+  }
+ },
+ "bandana_black": {
+  "slot": "face",
+  "name_key": "cloth.bandana_black",
+  "price": 25,
+  "style": 0,
+  "look": {
+   "bandana": "#1a1b1f"
+  }
+ },
+ "bandana_skull": {
+  "slot": "face",
+  "name_key": "cloth.bandana_skull",
+  "price": 25,
+  "style": 0,
+  "look": {
+   "bandana": "#9c2323"
+  }
+ },
+ "chain_silver": {
+  "slot": "neck",
+  "name_key": "cloth.chain_silver",
+  "price": 150,
+  "style": 2,
+  "look": {
+   "chain": "#cfd4da"
+  }
+ },
+ "chain_gold": {
+  "slot": "neck",
+  "name_key": "cloth.chain_gold",
+  "price": 480,
+  "style": 5,
+  "look": {
+   "chain": "#f0bc3a"
+  }
+ }
+}

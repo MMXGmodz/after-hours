@@ -191,6 +191,21 @@ func open_vehicles() -> void:
 	open(p)
 	p.setup()
 
+func open_clothes() -> void:
+	var p := ClothesPanel.new()
+	open(p)
+	p.setup()
+
+func open_pawn() -> void:
+	var p := PawnPanel.new()
+	open(p)
+	p.setup()
+
+func open_autos(model: String = "") -> void:
+	var p := AutosPanel.new()
+	open(p)
+	p.setup(model)
+
 func open_phone() -> void:
 	var p := PhonePanel.new()
 	open(p)

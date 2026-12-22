@@ -74,3 +74,8 @@ schrittweise an (v1→v2 und v2→v3 sind implementiert und getestet). Autosave:
 - Mehrere Immobilien: `stations`/`storages` sind bereits nach UID adressiert; Immobilie = Gruppe von UIDs (M3).
 - Mitarbeiter: arbeiten über dieselben Kommandos (`transfer`, `station_start`, `collect_output`) wie der Spieler (M3).
 - Koop: Session bleibt auf dem Host; Kommandos werden serialisiert; Gast-Inventare als eigene `Inventory`-Instanzen (M5).
+
+## Große Stadt, Läden, Nahkampf
+- **Regeln (ohne Szene testbar, `scripts/core`)**: `CityPlan` (Straßen, Grundstücke), `Weather`, `Wardrobe`, `PawnShop`, `Fleet`, `Combat`, `Finds`. Alle hängen an `GameSession` und werden mit gespeichert.
+- **Welt (`scripts/world`)**: `City` + `Batch` (viele gleiche Teile als MultiMesh je Kachel), `Greenery`, `SkyWeather`, `TownShops` (muss vor `City.finish()` gebaut werden), `FleetView`, `Traffic`, `StreetEvents`, `Graffiti`.
+- **Nahkampf**: `Melee` findet Treffer und zeigt die Waffe, `Brawler` hängt als Kind an einer getroffenen Person und übernimmt ihre Bewegung, solange `Brawler.busy(person)` gilt. Zahlen stehen in `Combat.FOES` und `data/items.json`.

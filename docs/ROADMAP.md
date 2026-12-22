@@ -27,8 +27,8 @@ Start → Einkauf → Herstellung (Minispiel, Qualität) → Verpackung (Phiole,
 
 ## M4 – Gegenspieler & Polish
 - „Curfew Wardens“: Hitze-Stufen, Kontrollen, Verfolgungen, Konsequenzen (Beschlagnahme, Geldstrafe – kein Save-Verlust).
-- Rivalen-Crew „Static Choir“: Gebietseinfluss, Ereignisse, Konflikte; stilisierter Nahkampf mit Rückzug/Alternativen.
-- Endgame-Management, Aktivitäten (Arcade, Einrichtung, Kleidung), Barrierefreiheit (Farbmodi, Untertitel, Halten/Umschalten), Performance (viele NPCs), Musik.
+- Rivalen-Crew „Static Choir“: Gebietseinfluss, Ereignisse, Konflikte; stilisierter Nahkampf mit Rückzug/Alternativen. (Nahkampf ✅ in der Stadt-Welle)
+- Endgame-Management, Aktivitäten (Arcade, Einrichtung, Kleidung ✅), Barrierefreiheit (Farbmodi, Untertitel, Halten/Umschalten), Performance (viele NPCs), Musik.
 
 ## M5 – Koop & Release
 Host + Gast, danach bis 4 Spieler; Host-Autorität über Geld/Inventar/Welt/Zeit; Reconnect; getrennte Inventare; Tests für Doppelkäufe und gleichzeitigen Stationszugriff. Saves unter Last, Release-Build, Abgleich mit der Feature-Matrix.
