@@ -205,6 +205,10 @@ func _build_party(pid: String) -> void:
 	parties[pid] = {"root": root, "lights": lights, "guests": guests}
 
 # ------------------------------------------------------------------ queries
+## Fog and rain shorten how far everybody sees.
+func sight_mult() -> float:
+	return Game.session.weather.fx(Game.session.clock.total_minutes, "sight")
+
 func active_party_at(pos: Vector3) -> String:
 	for pid in Game.session.street.active_parties():
 		var root: Node3D = parties[pid]["root"]
@@ -221,7 +225,7 @@ func in_gang_turf(pos: Vector3) -> bool:
 ## "civil" (business people or passers-by close by) or "".
 func witness_at(pos: Vector3) -> String:
 	var pol: Dictionary = Game.db.police
-	var wr := float(pol.get("witness_radius", 12.0))
+	var wr := float(pol.get("witness_radius", 12.0)) * sight_mult()
 	for o in officers:
 		if (o as PoliceOfficer).can_see(pos, wr):
 			return "police"
@@ -268,7 +272,7 @@ func _process(delta: float) -> void:
 		_sight_t = 0.25
 		_seen = false
 		if not hidden:
-			var sight := float(Game.db.police.get("sight_radius", 16.0))
+			var sight := float(Game.db.police.get("sight_radius", 16.0)) * sight_mult()
 			for o in officers:
 				if (o as PoliceOfficer).can_see(player.global_position, sight):
 					_seen = true

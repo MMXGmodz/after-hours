@@ -16,18 +16,15 @@ func build(p_world: Node) -> void:
 	var w := world as World
 	_canal()
 	# street, sidewalks, lane marks
-	Geo.box(self, Vector3(X1 - X0 + 2, 0.02, 10), Vector3((X0 + X1) / 2, 0.01, 0), Color(0.08, 0.08, 0.09), false)
+	World.street_slab(self, Vector3(X1 - X0 + 2, 0.02, 10), Vector3((X0 + X1) / 2, 0.015, 0), "asphalt")
 	for z in [-6.5, 6.5]:
-		Geo.box(self, Vector3(X1 - X0 + 2, 0.06, 3), Vector3((X0 + X1) / 2, 0.03, z), Color(0.33, 0.31, 0.3))
+		World.street_slab(self, Vector3(X1 - X0 + 2, 0.07, 3), Vector3((X0 + X1) / 2, 0.035, z), "pave")
 	for x in range(int(X0) + 2, int(X1), 6):
 		Geo.box(self, Vector3(2.5, 0.03, 0.18), Vector3(x, 0.03, 0), Color(0.8, 0.75, 0.4), false, 0.2)
 	for i in 6:
 		Geo.box(self, Vector3(2.4, 0.025, 0.6), Vector3(84, 0.03, -3.75 + i * 1.5), Color(0.85, 0.85, 0.85), false)
-	# end of town
-	Geo.box(self, Vector3(2, 6, 60), Vector3(EDGE + 2, 3, 0), Color(0.15, 0.15, 0.2))
-	Geo.label(self, Loc.t("world.city_edge"), Vector3(EDGE + 0.9, 3.5, 15), 96, UIKit.ACCENT2).rotation.y = -PI / 2
-	for z in [-27.0, 22.0]:
-		Geo.box(self, Vector3(EDGE - X0 + 6, 6, 2), Vector3((X0 + EDGE) / 2, 3, z), Color(0.15, 0.15, 0.2))
+	# Net Lane leaves the street towards the harbour
+	World.street_slab(self, Vector3(4.6, 0.02, 3.2), Vector3(66.5, 0.066, 6.5), "asphalt")
 	# north row: Lyra's house, container yard with crane, Mott's warehouse
 	w._bld(Vector3(12, 9, 12), Vector3(70, 4.5, -14), Color(0.22, 0.27, 0.3))
 	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(70, 1.15, -7.95), Color(0.2, 0.8, 0.8), false, 0.6)
@@ -65,16 +62,11 @@ func build(p_world: Node) -> void:
 
 ## Canal between the districts, crossed by a bridge on the main street.
 func _canal() -> void:
-	var w := world as World
-	for zz in [[-30.0, -8.6], [8.6, 30.0]]:
-		var len_z: float = zz[1] - zz[0]
-		var cz: float = (zz[0] + zz[1]) / 2.0
-		Geo.box(self, Vector3(5.6, 0.04, len_z), Vector3(60, 0.02, cz), Color(0.05, 0.14, 0.22), false, 0.2)
-		for x in [57.1, 62.9]:
-			Geo.box(self, Vector3(0.25, 1.0, len_z), Vector3(x, 0.5, cz), Color(0.35, 0.35, 0.38))
-		w.map_rects.append([Rect2(57.2, zz[0], 5.6, len_z), Color(0.1, 0.25, 0.4), "water"])
 	# bridge deck with railings
-	Geo.box(self, Vector3(7, 0.08, 17), Vector3(60, 0.04, 0), Color(0.3, 0.3, 0.32))
+	Geo.box(self, Vector3(6.4, 0.6, 17), Vector3(60, -0.31, 0), Color(0.3, 0.3, 0.32), false)
+	World.street_slab(self, Vector3(7, 0.02, 10), Vector3(60, 0.012, 0), "asphalt")
+	for z in [-6.6, 6.6]:
+		World.street_slab(self, Vector3(7, 0.07, 3.4), Vector3(60, 0.034, z), "pave")
 	for z in [-8.4, 8.4]:
 		Geo.box(self, Vector3(6, 1.0, 0.15), Vector3(60, 0.5, z), Color(0.45, 0.47, 0.5))
 		for x in [57.2, 60, 62.8]:
@@ -144,7 +136,9 @@ func _fish_market(c: Vector3) -> void:
 func _quay(c: Vector3) -> void:
 	var w := world as World
 	Geo.box(self, Vector3(12, 0.06, 6), c + Vector3(0, 0.03, 3), Color(0.4, 0.38, 0.35), false)
-	Geo.box(self, Vector3(14, 0.05, 14), c + Vector3(0, -0.01, 13), Color(0.05, 0.12, 0.2), false, 0.15)
+	World.street_slab(self, Vector3(14, 0.05, 14), c + Vector3(0, 0.0, 13), "water")
+	for e in [[Vector3(14.6, 0.5, 0.4), Vector3(0, 0.2, 20.2)], [Vector3(0.4, 0.5, 14), Vector3(-7.2, 0.2, 13)], [Vector3(0.4, 0.5, 14), Vector3(7.2, 0.2, 13)]]:
+		Geo.box(self, e[0], c + (e[1] as Vector3), Color(0.5, 0.49, 0.47))
 	Geo.box(self, Vector3(12, 1.0, 0.2), c + Vector3(0, 0.5, 6.1), Color(0.35, 0.35, 0.38))
 	for x in [-4.5, -1.5, 1.5, 4.5]:
 		Geo.cylinder(self, 0.18, 0.6, c + Vector3(x, 0.3, 5.6), Color(0.15, 0.15, 0.17))

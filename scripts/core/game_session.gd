@@ -54,6 +54,7 @@ var staff: Dictionary = {}
 var vehicles: Dictionary = {}
 var police: Police
 var street: Street
+var weather: Weather
 var last_favor_day: int = -10
 ## Cash in the barn safe: Wardens never take it.
 var safe_cash: int = 0
@@ -80,6 +81,7 @@ func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	player_inv = Inventory.new(9, db)
 	police = Police.new(self)
 	street = Street.new(self)
+	weather = Weather.new(p_seed)
 	police.busted.connect(func(_r: Dictionary) -> void: rep_add(player_district, -8.0))
 	clock.minute_passed.connect(_on_minute)
 
@@ -1888,10 +1890,10 @@ func _init_rep() -> void:
 		if not rep.has(dist):
 			rep[dist] = float(db.districts[dist].get("start_rep", 0))
 
-func district_at(x: float) -> String:
+func district_at(x: float, z: float = 0.0) -> String:
 	for dist in db.districts:
 		var dd: Dictionary = db.districts[dist]
-		if x >= float(dd.get("x_min", -1e9)) and x < float(dd.get("x_max", 1e9)):
+		if x >= float(dd.get("x_min", -1e9)) and x < float(dd.get("x_max", 1e9)) and z >= float(dd.get("z_min", -1e9)) and z < float(dd.get("z_max", 1e9)):
 			return dist
 	return "lantern"
 
@@ -1951,6 +1953,7 @@ func to_dict() -> Dictionary:
 func load_dict(d: Dictionary) -> void:
 	seed_value = int(d.get("seed", 1337))
 	rng.seed = seed_value
+	weather = Weather.new(seed_value)
 	if d.has("rng_state"):
 		rng.state = String(d["rng_state"]).to_int()
 	clock.total_minutes = int(d.get("time", 420))

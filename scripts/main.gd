@@ -7,6 +7,7 @@ var menu: CanvasLayer
 var world: World
 var smoke_seconds: float = -1.0
 var screenshot_path: String = ""
+var fly_cam: Camera3D
 var shots_dir: String = ""
 var barn_only := false
 var casino_only := false
@@ -15,6 +16,7 @@ var m3_only := false
 var content_only := false
 var roll_only := false
 var pill_only := false
+var city_only := false
 var street_only := false
 var ui_only := false
 var _t: float = 0.0
@@ -45,6 +47,9 @@ func _ready() -> void:
 		elif a.begins_with("--pill-shots="):
 			shots_dir = a.split("=")[1]
 			pill_only = true
+		elif a.begins_with("--city-shots="):
+			shots_dir = a.split("=")[1]
+			city_only = true
 		elif a.begins_with("--police-shots="):
 			shots_dir = a.split("=")[1]
 			police_only = true
@@ -61,6 +66,8 @@ func _ready() -> void:
 			_run_barn_shots()
 		elif roll_only:
 			_run_roll_shots()
+		elif city_only:
+			_run_city_shots()
 		elif pill_only:
 			_run_pill_shots()
 		elif police_only:
@@ -1063,6 +1070,65 @@ func _e2e_police(s: GameSession) -> Array:
 	return fails
 
 ## Police tour: uniforms, patrol car, station inside and out, map.
+func _fly(pos: Vector3, target: Vector3) -> void:
+	if fly_cam == null:
+		fly_cam = Camera3D.new()
+		fly_cam.fov = 65
+		add_child(fly_cam)
+	fly_cam.position = pos
+	fly_cam.look_at(target)
+	fly_cam.make_current()
+
+## The large town from above and from the street.
+func _run_city_shots() -> void:
+	Game.new_session("ci_city_shots", 787)
+	_start_world()
+	var s := Game.session
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	await _wait(2.0)
+	print("batch nodes: ", world.city.get_child_count(), " trees ", world.city.greenery.tree_count, " plants ", world.city.greenery.plant_count, " lots ", world.city.plan.lots.size())
+	world.ui.visible = false
+	var views := [["overview", Vector3(-40, 190, 190), Vector3(10, 0, 0)], ["north", Vector3(-60, 40, -110), Vector3(10, 0, -40)], ["south", Vector3(-70, 30, 130), Vector3(-10, 0, 60)], ["harbour", Vector3(30, 22, 75), Vector3(60, 0, 20)], ["heron", Vector3(150, 25, 60), Vector3(225, 0, 25)]]
+	for i in views.size():
+		_fly(views[i][1], views[i][2])
+		await _wait(0.5)
+		await _shot("v_%02d_%s" % [i, views[i][0]])
+	world.player.camera.make_current()
+	var walks := [["beacon", Vector3(-45, 0.1, -55.6), Vector3(0, 3, -66)], ["beacon_east", Vector3(20, 0.1, -58), Vector3(-30, 3, -58)], ["cedar", Vector3(-80, 0.1, 82), Vector3(-50, 1.5, 94)], ["park", Vector3(42, 0.1, -72), Vector3(42, 1, -90)], ["woods", Vector3(-100, 0.1, 111), Vector3(-72, 1.5, 128)],
+		["west", Vector3(-140, 0.1, -5.5), Vector3(-100, 2, -2)], ["industry", Vector3(140, 0.1, -48), Vector3(110, 2, -46)], ["core", Vector3(-50, 0.1, 5.8), Vector3(0, 3, -3)], ["island", Vector3(204, 0.1, 17), Vector3(240, 1.5, 40)], ["court", Vector3(-91, 0.1, 6.5), Vector3(-91, 1, 20)]]
+	for i in walks.size():
+		_aim(walks[i][1], walks[i][2])
+		await _wait(0.6)
+		await _shot("w_%02d_%s" % [i, walks[i][0]])
+	var wx := [["dawn", 6.6, "clear", Vector3(-45, 0.1, -55.6), Vector3(0, 6, -60)], ["dusk", 19.3, "clear", Vector3(66, 0.1, 46), Vector3(20, 2, 34)], ["night", 23.0, "clear", Vector3(20, 0.1, -56), Vector3(-30, 4, -66)], ["rain", 15.0, "rain", Vector3(-45, 0.1, 5.8), Vector3(0, 3, -3)],
+		["storm", 22.0, "storm", Vector3(-20, 0.1, -108), Vector3(-20, 14, -140)], ["fog", 8.0, "fog", Vector3(-80, 0.1, 82), Vector3(-50, 1.5, 94)], ["night_rain", 22.0, "rain", Vector3(-10, 0.1, -66), Vector3(-45, 3, -60)], ["cloudy", 12.0, "cloudy", Vector3(46, 0.1, -80), Vector3(42, 1, -92)]]
+	for i in wx.size():
+		var e: Array = wx[i]
+		s.weather.forced = e[2]
+		s.clock.total_minutes = s.clock.day() * 1440 + int(float(e[1]) * 60)
+		_aim(e[3], e[4])
+		world.skies.snap()
+		await _wait(1.6)
+		if e[2] == "storm":
+			world.player.rotation.y = 0.0
+			world.skies.strike()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(shots_dir.path_join("x_%02d_%s.png" % [i, e[0]]))
+			continue
+		await _shot("x_%02d_%s" % [i, e[0]])
+	s.weather.forced = ""
+	world.ui.visible = true
+	world.ui.open_phone()
+	await _wait(0.4)
+	var ph := world.ui.current as PhonePanel
+	ph.tabs.current_tab = 4
+	await _shot("y_00_map_near")
+	ph.map_view.show_all()
+	await _shot("y_01_map_all")
+	print("fps ", Engine.get_frames_per_second(), " draw ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prims ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	get_tree().quit(0)
+
 func _icons_done() -> void:
 	var f := IconFactory.instance()
 	while f != null and (not f._queue.is_empty() or f._busy != ""):

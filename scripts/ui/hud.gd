@@ -162,7 +162,7 @@ func _process(_d: float) -> void:
 	hand_label.position = Vector2(vp.x / 2.0 - 300, hotbar.position.y - 28)
 	var held := s.player_inv.get_slot(player.hotbar_index)
 	hand_label.text = "" if held == null else UIKit.stack_text(held).replace("\n", " · ")
-	clock_label.text = "%s  %s" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.time_string()] + "   " + Loc.t("day.short", {"d": s.clock.day() + 1})
+	clock_label.text = "%s  %s" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.time_string()] + "   " + Loc.t("day.short", {"d": s.clock.day() + 1}) + "   " + Loc.t("weather." + s.weather.kind_at(s.clock.total_minutes))
 	cash_label.text = Loc.t("ui.cash", {"cash": s.wallet.cash}) + (Loc.t("hud.bank", {"bank": s.wallet.bank}) if s.wallet.bank > 0 else "") + ("   " + Loc.t("hud.debt", {"debt": s.debt}) if s.debt > 0 else "") + "   " + Loc.t(String(Game.db.ranks[s.rank]["name_key"]))
 	phone_hint.text = Loc.t("hud.unread", {"n": unread, "key": InputSetup.key_name("phone")}) if unread > 0 else Loc.t("hud.phone", {"key": InputSetup.key_name("phone")})
 	district_label.text = Loc.t("hud.district", {"district": Loc.t(String(Game.db.districts.get(s.player_district, {}).get("name_key", ""))), "tier": Loc.t("rep.tier%d" % s.rep_tier(s.player_district))})

@@ -1,6 +1,16 @@
 # Source of truth for game texts. Run: python3 tools/i18n_source.py  -> writes i18n/de.json + i18n/en.json
 import json, os
 T = {
+"weather.clear": ("Klar", "Clear"), "weather.cloudy": ("Bewölkt", "Cloudy"), "weather.fog": ("Nebel", "Fog"), "weather.rain": ("Regen", "Rain"), "weather.storm": ("Gewitter", "Storm"),
+"toast.weather.clear": ("Der Himmel reißt auf.", "The sky clears up."), "toast.weather.cloudy": ("Wolken ziehen auf.", "Clouds roll in."),
+"toast.weather.fog": ("Nebel vom Meer. Die Wardens sehen nicht weit.", "Fog from the sea. The Wardens can't see far."),
+"toast.weather.rain": ("Es regnet. Weniger Leute, weniger Zeugen, rutschige Straßen.", "It's raining. Fewer people, fewer witnesses, slippery roads."),
+"toast.weather.storm": ("Gewitter! Kaum jemand ist draußen.", "Thunderstorm! Hardly anyone is out."),
+"phone.weather": ("Wetter", "Weather"),
+"district.beacon": ("Beacon Heights", "Beacon Heights"), "district.cedar": ("Cedar Hollow", "Cedar Hollow"),
+"city.canal_park": ("Kanalpark", "Canal Park"), "city.cedar_park": ("Cedar-Spielplatz", "Cedar Playground"), "city.court": ("Basketballplatz", "Basketball court"), "city.skatepark": ("Skatepark", "Skate park"),
+"city.heron": ("Heron Island", "Heron Island"), "map.zoom_hint": ("Mausrad: Zoom · Ziehen: verschieben", "Wheel: zoom · drag: move"),
+"map.clothes": ("Tide Thrift", "Tide Thrift"), "map.pawn": ("Pfandhaus", "Pawn shop"), "map.autos": ("Vesper Autos", "Vesper Autos"),
 # --- items / recipes / stations / shop
 "item.glowspore": ("Glühsporen", "Glowspores"),
 "item.resin": ("Trägerharz", "Carrier resin"),
@@ -652,7 +662,6 @@ T = {
 "pill.pt.solid": ("Einfarbig", "Solid"), "pill.pt.split": ("Halb/halb", "Half and half"), "pill.pt.speckle": ("Gesprenkelt", "Speckled"), "pill.pt.ring": ("Rand", "Rim"), "pill.pt.stripes": ("Streifen", "Stripes"),
 "err.pill_invalid": ("Dieser Entwurf geht so nicht.", "This design doesn't work."), "err.pill_name_taken": ("Diesen Namen hat schon eine andere Tablette.", "Another tablet already has this name."), "err.pill_full": ("Kein Platz für weitere Entwürfe. Entferne zuerst einen.", "No room for more designs. Remove one first."),
 # --- world signs
-"world.city_edge": ("SPERRZONE – Viertel folgt", "RESTRICTED – district coming"),
 "world.laundry_sign": ("WASCHSALON 24", "LAUNDRY 24"),
 "world.room_note": ("Kessel → Abfüllbank → Regal → Kunde", "Vat → bench → shelf → customer"),
 "world.mural": ("LEUCHTE TROTZDEM", "GLOW ANYWAY"),

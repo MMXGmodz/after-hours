@@ -40,11 +40,12 @@ func build(p_world: World) -> void:
 
 # ------------------------------------------------------------------ road
 func _road() -> void:
-	Geo.box(self, Vector3(74, 0.02, 5), Vector3(-19.5, 0.012, ROAD_Z), Color(0.08, 0.08, 0.09), false)
+	World.street_slab(self, Vector3(76, 0.02, 5), Vector3(-20.5, 0.014, ROAD_Z), "asphalt")
+	World.street_slab(self, Vector3(5, 0.02, 2.0), Vector3(-25, 0.066, ROAD_Z + 3.3), "asphalt")
 	for x in range(-54, 16, 6):
 		Geo.box(self, Vector3(2.4, 0.03, 0.16), Vector3(x, 0.03, ROAD_Z), Color(0.8, 0.75, 0.4), false, 0.2)
-	Geo.box(self, Vector3(74, 0.06, 1.2), Vector3(-19.5, 0.03, ROAD_Z - 3.1), Color(0.3, 0.3, 0.32), false)
-	Geo.box(self, Vector3(74, 0.06, 1.6), Vector3(-19.5, 0.03, ROAD_Z + 3.3), Color(0.3, 0.3, 0.32), false)
+	World.street_slab(self, Vector3(75, 0.07, 1.2), Vector3(-20, 0.034, ROAD_Z - 3.1), "pave")
+	World.street_slab(self, Vector3(75, 0.07, 1.6), Vector3(-20, 0.034, ROAD_Z + 3.3), "pave")
 	# path from the park down to the road
 	Geo.box(self, Vector3(3, 0.04, 2.2), Vector3(-48.5, 0.025, 20.6), Color(0.45, 0.38, 0.28), false)
 	world.map_rects.append([Rect2(-56.5, ROAD_Z - 2.5, 74, 5), Color(0.2, 0.2, 0.22), "road"])
@@ -173,35 +174,10 @@ func _curfew_signs() -> void:
 		Geo.label(self, Loc.t("world.curfew"), p + Vector3(0, 2.2, -0.04), 26, Color(0.1, 0.1, 0.1)).rotation.y = float(e[1])
 
 func _bounds() -> void:
-	var col := Color(0.15, 0.15, 0.2)
-	Geo.box(self, Vector3(75, 4, 1.5), Vector3(-19, 2, 47), col)
-	Geo.box(self, Vector3(1.5, 4, 29), Vector3(17.8, 2, 32.5), col)
-	Geo.box(self, Vector3(2, 6, 17), Vector3(-56, 3, 38.5), col)
-	Geo.label(self, Loc.t("world.city_edge"), Vector3(-19, 3.0, 46.2), 96, UIKit.ACCENT2).rotation.y = PI
 	Geo.label(self, Loc.t("world.field_lane"), Vector3(-40, 1.6, 21.6), 50, Color(0.9, 0.85, 0.6)).rotation.y = PI
 
-## Pines, bushes and a bench along the back road.
+## Benches along the back road (the plants come from Greenery).
 func _nature() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4711
-	var spots := [Vector3(-54, 0, 31), Vector3(-53, 0, 44), Vector3(-27, 0, 31), Vector3(-26, 0, 41), Vector3(-24, 0, 45),
-		Vector3(-1.5, 0, 31.5), Vector3(-0.5, 0, 42), Vector3(12, 0, 41), Vector3(15, 0, 31), Vector3(-20, 0, 37),
-		Vector3(3, 0, 44.5), Vector3(14.5, 0, 45)]
-	for p in spots:
-		var h := rng.randf_range(4.0, 6.5)
-		Geo.cylinder(self, 0.18, h * 0.35, p + Vector3(0, h * 0.175, 0), Color(0.3, 0.2, 0.13))
-		for k in 3:
-			var r := (1.3 - k * 0.35) * (h / 5.0)
-			var cone := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.02
-			cm.bottom_radius = r
-			cm.height = h * 0.4
-			cone.mesh = cm
-			cone.material_override = Geo.mat(Color(0.1, 0.28 + k * 0.04, 0.15))
-			cone.position = p + Vector3(0, h * 0.3 + k * h * 0.22, 0)
-			cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			add_child(cone)
 	for p in [Vector3(-20, 0, 29.4), Vector3(-44, 0, 29.4)]:
 		Geo.box(self, Vector3(2.0, 0.45, 0.6), p + Vector3(0, 0.23, 0), Color(0.4, 0.3, 0.2))
 		Geo.box(self, Vector3(2.0, 0.5, 0.1), p + Vector3(0, 0.7, 0.3), Color(0.4, 0.3, 0.2), false)
