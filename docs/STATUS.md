@@ -84,8 +84,8 @@ Leons Wünsche vom 22.12.: Vapes mit eigenen Liquids, Polizei mit 6 Stufen, Gesc
 
 ## Scheunen-Welle (nach Straßenleben, eigener PR)
 Leons Screenshots vom 22.12. (Scheune, Dealer-Verwaltung, Deal-Banner, Kunden-Effekte, Skateboard in 3. Person, Tankstelle, Sperrstunde, Mix-Station, Ernte, Recycling, Kontrollpunkt, Gratisproben) plus „Mushrooms, Kokain und Meth noch als Droge rein“. Eigene Umsetzung, Herstellung bleibt abstrakt.
-- **Neue Produkte:** Pilze (Sporen + Substrat → Beet → frische Pilze → Trockengestell), Kokain (Blätter + Reagenz → Laborplatz → Paste → Trockengestell), Meth (Kristallbasis + Katalysator → Reaktor). Ziegelpresse macht aus 10 Einheiten einen Ziegel (×10 Wert). Lieferant Vex ab Rang 3/4. Neue Kunden Milo, Vera, Rudi, Bea; Geschäftsleute/Biker/Hippies/Choir kaufen passende Ware.
-- **Scheune** am Feldweg südlich des Parks (ab Rang 3, Kaution 1400 $, 140 $/Tag): 4 Pilzbeete mit sichtbar wachsenden Pilzen und weißer Befeuchter-Maschine, 2 Trockengestelle mit Inhalt, Laborplatz, Reaktor, Ziegelpresse, Mix-Station, 3 große Regale, die zeigen, was drin liegt, Safe (Bargeld bleibt bei Festnahme). Personal kann an den Scheunen-Stationen arbeiten. Reife Beete erntet man per Klick auf 8 Pilzgruppen (Ernte x/8).
+- **Neue Produkte:** Pilze (Sporen + Substrat → Beet → frische Pilze → Trockengestell), Kokain (Blätter + Reagenz → Laborplatz → Paste → Trockengestell), Meth (Kristallbasis + Katalysator → Reaktor). Brick-Presse macht aus 10 Einheiten einen Ziegel (×10 Wert). Lieferant Vex ab Rang 3/4. Neue Kunden Milo, Vera, Rudi, Bea; Geschäftsleute/Biker/Hippies/Choir kaufen passende Ware.
+- **Scheune** am Feldweg südlich des Parks (ab Rang 3, Kaution 1400 $, 140 $/Tag): 4 Pilzbeete mit sichtbar wachsenden Pilzen und weißer Befeuchter-Maschine, 2 Trockengestelle mit Inhalt, Laborplatz, Reaktor, Brick-Presse, Mix-Station, 3 große Regale, die zeigen, was drin liegt, Safe (Bargeld bleibt bei Festnahme). Personal kann an den Scheunen-Stationen arbeiten. Reife Beete erntet man per Klick auf 8 Pilzgruppen (Ernte x/8).
 - **Mix-Station:** Produkt + Zusatz → „?“ unbekannte Mischung; beim ersten Mal „Neuer Mix entdeckt!“ mit Würfel-Name, eigenem Namen, Effekten und Marktwert. 9 neue Effekte (Leuchtend, Zombie, Zyklop, Winzig, Toxisch, Inferno, Neon, Gnom, Untotes Feuer) mit Reaktionen.
 - **Sichtbare Wirkung:** Kunden leuchten, qualmen, brennen am Kopf, bekommen Funkenbögen, ein Auge, schrumpfen, werden zombiegrün oder ganz in Regenbogen-/Kosmos-Farben eingefärbt (statt Hautfarbe zu ändern).
 - **Dealer:** Nico (ab Rang 2) und Sasha (ab Rang 3) anheuern, an ihrem Treffpunkt Ware geben und Einnahmen holen (Gespräch mit Antworten 1–4). Handy-Tab „Dealer“: wechseln mit < >, Kasse, Anteil, Ware, zugeteilte Kunden x/8 mit X, Kunden zuteilen. Dealer verkaufen alle paar Minuten an ihre Kunden und behalten ihren Anteil.
@@ -119,7 +119,17 @@ Leons „Mach weiter“: die letzten drei M3-Punkte.
 - **9 Geldautomaten** in Lantern Row, an der Tankstelle, in Saltwick und im Casino; alle auf der Handy-Karte, Casino mit eigenem Symbol.
 - Geprüft: 6 Tests in `test_casino.gd`, Screenshot-Tour `-- --casino-shots=DIR` (13 Bilder), Figuren-Übersicht `tools/char_shots.tscn` (alle Kunden). **Nicht getestet:** Windows/echte Grafikkarte, Spielgefühl in Echtzeit, zu Fuß oder mit dem Auto von Hand ins Casino gehen. Die Gäste und Croupiers im Casino sind Kulisse (keine Dialoge).
 
+## Polizei, Drehtisch und Brick-Presse (gleicher PR wie M3-Rest)
+- **Uniformen:** Streife (hellblau, Schirmmütze), Verkehr (Warnweste), Wachleitung (weißes Hemd), Einsatztrupp (Weste, Helm) ab dem 4. Beamten.
+- **Polizeiauto:** eigenes Modell mit Blaulicht und Sirene; Streifenfahrt 18–2 Uhr, Verfolgung ab 3 Abzeichen, steht auch an der Kontrolle und vor dem Revier.
+- **Revier** in der Lantern Row, begehbar: Anmeldung, Büro, 2 Zellen. Festnahme endet 6 Sekunden in der Zelle, danach gilt die Ausgangssperre 60 Spielminuten nicht. Bei 1–2 Abzeichen kann man am Schalter zahlen (90/180 $) und behält die Ware; ab 3 Abzeichen wird man dort festgenommen.
+- **Drehtisch** (Kessler, 90 $): Zigaretten, Joints (Blüten oder Hash, Hash-Effekt bleibt), Kokaretten; Drehen von Hand bringt Qualität. Tabak, Papers, Filter bei Kessler und Tankstelle.
+- **Brick-Presse:** Kokain- und Meth-Bricks werden mit dem Hebel gepresst (3 Hübe, bis +12 Qualität); Stempel und fertige Bricks sind an der Presse sichtbar.
+- **Kunden:** Gruppen auf der Straße kaufen die neuen Sachen. Stammkunden fragen erst danach, wenn man sie einmal hergestellt hat. Zigaretten sind legal: keine Fahndung, werden nicht beschlagnahmt.
+- Geprüft: `test_rolling.gd` (6), `test_desk_fine`, `test_release_pass`, E2E mit Festnahme und Weg durchs Revier, Touren `--police-shots` (15 Bilder) und `--roll-shots` (11 Bilder). **Nicht getestet:** Windows/echte Grafikkarte, Spielgefühl in Echtzeit, Minispiele von Hand mit Maus oder Controller.
+
 ## Letzter Testlauf
+- `tools/run_tests.sh` (Polizei + Drehtisch): 132/132 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (Figuren + Casino): 124/124 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - Vorher `tools/run_tests.sh` (M3-Rest): 118/118 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - Vorher `tools/run_tests.sh` (Scheunen-Welle inkl. Transporter/Verpackung/Bank): 110/110 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.

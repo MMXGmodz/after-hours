@@ -261,7 +261,7 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 ## Station uid for an equipment slot: the desk sits in the room, the
 ## hash stations in the garage.
 func station_uid_for_slot(slot: String) -> String:
-	if slot in ["desk", "vat", "bench", "mixer"]:
+	if slot in ["desk", "vat", "bench", "mixer", "roller"]:
 		return "room_" + slot
 	return "garage_" + slot
 
@@ -780,20 +780,22 @@ func _dealer_sell(did: String, cid: String) -> bool:
 	var inv: Inventory = dealers[did]["inv"]
 	var fams: Array = d.get("families", []).duplicate()
 	fams.shuffle()
-	for fam in fams:
-		var ids: Array = family_products(String(fam))
+	var offers: Array = fams.map(func(f): return family_products(String(f)))
+	for id in d.get("also", []):
+		offers.append([String(id)])
+	for ids in offers:
 		var minq := int(d["min_quality"])
 		var have := inv.count_family(ids, minq, "")
 		if have <= 0:
 			continue
-		var unit := float(d["price_anchor"]) * (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
+		var unit := (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
 		var want := rng.randi_range(int(d["qty_min"]), int(d["qty_max"]))
 		var given := inv.remove_any(ids, mini(want, have), minq, "")
 		var total := 0.0
 		var units := 0
 		var spent := 0.0
 		for st in given:
-			var each := unit * float(db.item(st.id).get("deal_mult", 1.0)) * (1.0 + (Effects.value_mult(db, st.variant) - 1.0) * 0.5)
+			var each := unit * _anchor_price(d, st.id) * (1.0 + (Effects.value_mult(db, st.variant) - 1.0) * 0.5)
 			for k in st.qty:
 				if spent + each > float(d["budget"]) and units > 0:
 					inv.add(st.id, 1, st.quality, st.variant)  # over budget: back to stock
@@ -1121,12 +1123,14 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 	var fams: Array = d.get("families", ["lumen"])
 	x.family = String(fams[rng.randi_range(0, fams.size() - 1)])
 	x.product = _pick_product(d, x.family)
-	var price := float(d["price_anchor"]) * (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
-	if x.product != "":
-		price *= float(db.item(x.product).get("deal_mult", 1.0))
+	var extras := _side_products(d)
+	if forced_qty < 0 and forced_effect == "" and not extras.is_empty() and rng.randf() < SIDE_CHANCE:
+		x.product = String(extras[rng.randi_range(0, extras.size() - 1)])
+		x.family = String(db.item(x.product)["family"])
+	var price := _anchor_price(d, x.product) * (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
 	# Sometimes customers ask for a specific (discovered) effect and pay more.
 	x.req_effect = forced_effect
-	if x.req_effect == "" and forced_qty < 0 and rng.randf() < float(d.get("effect_request_chance", 0.0)):
+	if x.req_effect == "" and forced_qty < 0 and not (x.product in extras) and rng.randf() < float(d.get("effect_request_chance", 0.0)):
 		var liked: Array = d.get("likes_effects", [])
 		if not liked.is_empty():
 			x.req_effect = String(liked[rng.randi_range(0, liked.size() - 1)])
@@ -1134,7 +1138,7 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 		price *= 1.3
 	x.price = int(round(price))
 	var max_by_budget: int = maxi(1, int(d["budget"]) / maxi(1, x.price))
-	var q := rng.randi_range(int(d["qty_min"]), int(d["qty_max"]))
+	var q := rng.randi_range(int(d["qty_min"]), int(d["qty_max"])) * int(db.item(x.product).get("bulk", 1))
 	x.qty = forced_qty if forced_qty > 0 else mini(q, max_by_budget)
 	x.min_quality = int(d["min_quality"])
 	x.spot = String(d["spot"])
@@ -1149,6 +1153,22 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 		"product": deal_product_name(x), "fx": _fx_name(x.req_effect)}, x.id)
 	deals_changed.emit()
 	return x
+
+## Things a customer also buys now and then ("also" list: cigarettes,
+## joints, ...), but only once the player has made them.
+const SIDE_CHANCE := 0.35
+
+func _side_products(d: Dictionary) -> Array:
+	return (d.get("also", []) as Array).filter(func(id): return int(stats["produced"].get(String(id), 0)) > 0)
+
+## Unit price before trust and reputation. The anchor is what a customer
+## pays for their usual goods; side products go by their own value.
+func _anchor_price(d: Dictionary, product: String) -> float:
+	if product == "":
+		return float(d["price_anchor"])
+	if product in (d.get("also", []) as Array):
+		return float(db.item(product).get("base_value", 1)) * 1.25
+	return float(d["price_anchor"]) * float(db.item(product).get("deal_mult", 1.0))
 
 ## Customers with a "wants" list ask for one specific product, but only for
 ## products the player has made before (or the first one in the list), so
@@ -1302,7 +1322,8 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 	else:
 		send_message(x.customer, "msg.cust.thanks", {"tip": tip}, x.id)
 	var pct := satisfaction_percent(satisfaction, liked_hits > 0 or x.req_effect != "", any_fx, x.complaint == Deal.Complaint.OPEN)
-	police.on_sale(x.qty, witness)
+	if not db.is_legal(given[0].id):
+		police.on_sale(x.qty, witness)
 	stats["deals_done"] = int(stats["deals_done"]) + 1
 	stats["sold_units"] = int(stats["sold_units"]) + x.qty
 	add_xp(10 + x.qty * 4 + int(satisfaction * 10))

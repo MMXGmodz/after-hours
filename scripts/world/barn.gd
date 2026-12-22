@@ -253,11 +253,17 @@ func _press_mesh(it: Node3D) -> void:
 	Geo.box(it, Vector3(1.2, 0.08, 0.9), Vector3(0, 0.95, 0), Color(0.75, 0.75, 0.77), false)
 	Geo.box(it, Vector3(1.25, 0.06, 0.95), Vector3(0, 0.9, 0), red, false)
 	Geo.box(it, Vector3(0.5, 0.9, 0.5), Vector3(0, 0.45, 0), Color(0.15, 0.15, 0.17), false)
-	Geo.box(it, Vector3(0.6, 0.3, 0.45), Vector3(-0.1, 1.12, 0.05), Color(0.1, 0.1, 0.12), false)
-	Geo.box(it, Vector3(0.28, 2.3, 0.28), Vector3(0.42, 1.95, -0.2), red, false)
-	Geo.box(it, Vector3(0.2, 1.6, 0.2), Vector3(0.1, 1.85, -0.3), red.darkened(0.15), false)
+	# open steel mould; the ram above it is part of the live state
+	Geo.box(it, Vector3(0.62, 0.05, 0.46), Vector3(-0.1, 1.01, 0.05), Color(0.1, 0.1, 0.12), false)
+	for sx in [-1.0, 1.0]:
+		Geo.box(it, Vector3(0.05, 0.2, 0.46), Vector3(-0.1 + sx * 0.285, 1.1, 0.05), Color(0.1, 0.1, 0.12), false)
+	Geo.box(it, Vector3(0.62, 0.2, 0.05), Vector3(-0.1, 1.1, 0.255), Color(0.1, 0.1, 0.12), false)
+	Geo.box(it, Vector3(0.28, 2.3, 0.28), Vector3(0.42, 1.95, 0.28), red, false)
+	Geo.box(it, Vector3(0.2, 2.1, 0.12), Vector3(-0.1, 2.05, 0.36), red.darkened(0.15), false)
+	# cross beam that carries the ram
+	Geo.box(it, Vector3(0.95, 0.2, 0.34), Vector3(0.1, 2.45, 0.16), red, false)
 	for a in 4:
-		Geo.box(it, Vector3(0.35, 0.04, 0.04), Vector3(0.42, 1.9, -0.36), Color(0.7, 0.7, 0.72), false).rotation.z = a * PI / 4
+		Geo.box(it, Vector3(0.35, 0.04, 0.04), Vector3(0.42, 1.9, 0.12), Color(0.7, 0.7, 0.72), false).rotation.z = a * PI / 4
 
 ## Packaging table: steel top, a shelf of zip bags, two trays, a scale.
 func _pack_mesh(it: Node3D) -> void:
@@ -338,6 +344,8 @@ func _process(delta: float) -> void:
 			_show_bed(show, s.stations.get(uid))
 		elif uid.begins_with("barn_rack"):
 			_show_rack(show, s.stations.get(uid))
+		elif uid == "barn_press":
+			_show_press(show, s.stations.get(uid))
 		elif uid.begins_with("barn_store"):
 			_show_storage(show, s.storages.get(uid, {}).get("inv"))
 
@@ -357,6 +365,32 @@ func _inv_count(inv: Inventory) -> int:
 		if st != null:
 			n += st.qty
 	return n
+
+## The ram comes down on the powder while a job runs; finished bricks are
+## stacked beside the mould.
+func _show_press(show: Node3D, st: Station) -> void:
+	if st == null:
+		return
+	var p := st.progress() if st.is_busy() else 0.0
+	var steel := Color(0.72, 0.73, 0.76)
+	var bottom := 1.75
+	if st.is_busy():
+		var h := lerpf(0.2, 0.12, minf(1.0, p * 1.4))
+		var white := String(st.job.get("recipe", "")) == "brick_coke"
+		Geo.box(show, Vector3(0.5, h, 0.36), Vector3(-0.1, 1.035 + h / 2, 0.05), Color(0.96, 0.96, 0.97) if white else Color(0.45, 0.75, 0.95), false, 0.15)
+		bottom = 1.035 + h
+	Geo.box(show, Vector3(0.48, 0.08, 0.34), Vector3(-0.1, bottom + 0.04, 0.05), steel, false)
+	Geo.cylinder(show, 0.05, 2.5 - bottom, Vector3(-0.1, bottom + (2.5 - bottom) / 2, 0.05), steel)
+	var k := 0
+	for i in st.output.size():
+		var o := st.output.get_slot(i)
+		if o == null:
+			continue
+		for j in o.qty:
+			var m := ItemModels.build(show, o.id)
+			m.position = Vector3(0.42, 0.99 + (k % 6) * 0.125, -0.22)
+			m.rotation.y = PI / 2 + (k % 3 - 1) * 0.06
+			k += 1
 
 ## Mushrooms grow with the job; finished ones wait in full size.
 func _show_bed(show: Node3D, st: Station) -> void:

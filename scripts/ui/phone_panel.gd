@@ -490,7 +490,7 @@ func _refresh_recipes() -> void:
 		fl.add_child(chip)
 		var txt := "%s ×%.2f" % [Loc.t(String(fx["name_key"])), float(fx["mult"])] if known else "? ? ?"
 		UIKit.label(chip, txt, 15, UIKit.TEXT if known else UIKit.DIM)
-	for fam in ["lumen", "pulse", "haze", "vape", "shroom", "coke", "meth"]:
+	for fam in ["lumen", "pulse", "haze", "vape", "shroom", "coke", "meth", "smoke"]:
 		UIKit.label(recipes_box, Loc.t("family." + fam), 17, UIKit.ACCENT2)
 		var found: Array = s.discovered.get(fam, [])
 		if found.is_empty():

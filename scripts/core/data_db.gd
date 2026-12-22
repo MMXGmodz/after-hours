@@ -84,6 +84,10 @@ func family_products(family: String) -> Array:
 	out.sort()
 	return out
 
+## Legal goods (cigarettes): no heat when sold, not taken by the Wardens.
+func is_legal(id: String) -> bool:
+	return bool(item(id).get("legal", false))
+
 func is_additive(id: String) -> bool:
 	return String(item(id).get("category", "")) == "additive"
 
@@ -129,6 +133,6 @@ func grade_text(item_or_family: String, q: int) -> String:
 	var fam := item_or_family
 	if items.has(item_or_family):
 		fam = String(items[item_or_family].get("family", ""))
-	if fam in ["haze", "vape", "shroom", "coke", "meth"]:
+	if fam in ["haze", "vape", "shroom", "coke", "meth", "smoke"]:
 		return "★".repeat(star_count(q))
 	return Loc.t(quality_grade(q))

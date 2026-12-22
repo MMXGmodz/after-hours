@@ -17,7 +17,7 @@ var game_box: VBoxContainer
 var preview_row: HBoxContainer
 var preview_fx: Label
 var _preview_key := ""
-var minigame: StirMinigame
+var minigame: Control  # StirMinigame or PressMinigame
 
 func setup(p_station: Station) -> void:
 	station = p_station
@@ -197,24 +197,42 @@ func _process(_d: float) -> void:
 func _on_start() -> void:
 	var rid := _selected_recipe()
 	var r: Dictionary = Game.db.recipes.get(rid, {})
-	if String(r.get("minigame", "")) == "stir":
-		minigame = StirMinigame.new()
-		game_box.add_child(minigame)
-		minigame.finished.connect(func(bonus: int) -> void:
+	var kind := String(r.get("minigame", ""))
+	if kind != "":
+		var on_done := func(bonus: int) -> void:
 			minigame.queue_free()
 			minigame = null
-			_begin(rid, bonus))
-		minigame.start()
+			_hand_mode(false)
+			_begin(rid, bonus)
+		var top := int(r.get("hand_max", 25))
+		_hand_mode(true)
+		if kind == "press":
+			var pm := PressMinigame.new()
+			minigame = pm
+			game_box.add_child(pm)
+			pm.finished.connect(on_done)
+			pm.start(top, String(r["quality_from"]))
+		else:
+			var sm := StirMinigame.new()
+			minigame = sm
+			game_box.add_child(sm)
+			sm.finished.connect(on_done)
+			sm.start(top, kind, String((r["outputs"] as Dictionary).keys()[0]))
 		refresh()
 	else:
 		_begin(rid, 0)
+
+## While working by hand the panel makes room for the minigame.
+func _hand_mode(on: bool) -> void:
+	for c in [info, start_btn, progress, status, clean_btn, dirt_label]:
+		(c as Control).visible = not on
 
 func _begin(rid: String, bonus: int) -> void:
 	var res := Game.session.station_start(station.uid, rid, bonus)
 	if res["ok"]:
 		Sfx.play(self, "stir")
 		if bonus > 0:
-			Game.session.toast.emit(Loc.t("toast.stir_bonus", {"n": bonus}))
+			Game.session.toast.emit(Loc.t("toast.%s_bonus" % String(Game.db.recipes[rid].get("minigame", "stir")), {"n": bonus}))
 	else:
 		Sfx.play(self, "error")
 		Game.session.toast.emit(Loc.t(String(res["err"])))

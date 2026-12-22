@@ -52,7 +52,10 @@
       "vest": "#5a4a3a",
       "beard": true,
       "hair": "#2a1a10"
-    }
+    },
+    "also": [
+      "cigarette"
+    ]
   },
   "juno": {
     "name": "Juno Reyes",
@@ -217,7 +220,11 @@
       "hair": "#3a2a1a",
       "height": 1.8,
       "lids": 0.6
-    }
+    },
+    "also": [
+      "cigarette",
+      "joint"
+    ]
   },
   "ines": {
     "name": "Ines Okafor",
@@ -327,7 +334,10 @@
       "lids": 0.25,
       "glasses": true,
       "shades": true
-    }
+    },
+    "also": [
+      "joint"
+    ]
   },
   "dima": {
     "name": "Dima Rook",
@@ -353,7 +363,8 @@
       "haze_sift",
       "frost_sift",
       "haze_premium",
-      "static_sift"
+      "static_sift",
+      "joint"
     ],
     "schedule": [
       [
@@ -415,7 +426,8 @@
       "fresh_frost",
       "haze_mousse",
       "haze_premium",
-      "static_sift"
+      "static_sift",
+      "joint"
     ],
     "schedule": [
       [
@@ -476,7 +488,8 @@
     "wants": [
       "vape_pen",
       "vape_liquid",
-      "thc_vape"
+      "thc_vape",
+      "joint"
     ],
     "schedule": [
       [
@@ -558,7 +571,10 @@
       "lids": 0.5,
       "beard": true
     },
-    "sample": true
+    "sample": true,
+    "also": [
+      "joint"
+    ]
   },
   "vera": {
     "name": "Vera Kade",
@@ -581,7 +597,8 @@
     ],
     "wants": [
       "cocaine",
-      "coke_brick"
+      "coke_brick",
+      "kokarette"
     ],
     "likes_effects": [
       "neon",
@@ -643,7 +660,11 @@
       "beard": true,
       "wrinkles": true
     },
-    "sample": true
+    "sample": true,
+    "also": [
+      "cigarette",
+      "kokarette"
+    ]
   },
   "bea": {
     "name": "Bea Lindqvist",
@@ -683,7 +704,10 @@
       "height": 1.64,
       "lids": 0.1,
       "glasses": true
-    }
+    },
+    "also": [
+      "joint"
+    ]
   },
   "lyra": {
     "name": "Lyra Voss",
@@ -721,7 +745,10 @@
       "height": 1.7,
       "lids": 0.2,
       "jacket": "#1a3040"
-    }
+    },
+    "also": [
+      "joint"
+    ]
   },
   "hask": {
     "name": "Hask Morrow",
@@ -745,7 +772,8 @@
     ],
     "wants": [
       "cocaine",
-      "coke_brick"
+      "coke_brick",
+      "kokarette"
     ],
     "likes_effects": [
       "inferno",
@@ -762,7 +790,10 @@
       "height": 1.84,
       "lids": 0.4,
       "beard": true
-    }
+    },
+    "also": [
+      "cigarette"
+    ]
   },
   "mott": {
     "name": "Mott Duran",
@@ -801,6 +832,10 @@
       "jacket": "#2a2a50",
       "glasses": true,
       "wrinkles": true
-    }
+    },
+    "also": [
+      "cigarette",
+      "kokarette"
+    ]
   }
 }

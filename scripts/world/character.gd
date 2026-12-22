@@ -10,7 +10,7 @@ extends RefCounted
 ## glasses (bool), shades (bool, dark lenses), wrinkles (bool), mood (-1..1 mouth), brows (color),
 ## beard_style ("goatee" | "full" | "mustache"), vest (color), beard (bool), tie (color), jacket (color,
 ## open long jacket), bandana (color, over mouth and nose), headband (color),
-## badge (bool, gold badge on chest and cap: Curfew Warden uniform)
+## uniform ("patrol" | "traffic" | "sergeant" | "tactical": see Uniform, sets hair_style "peaked" / "helmet")
 
 ## Render layer of all character meshes (bit 11), lit by World.face_light.
 const LIGHT_LAYER := 1 << 10
@@ -145,11 +145,11 @@ static func build(parent: Node3D, look: Dictionary) -> Node3D:
 	if look.has("tie"):
 		_part(root, _box(Vector3(0.1, 0.045, 0.03)), Vector3(0, 1.485, -0.068), Color(0.95, 0.95, 0.95))
 		_part(root, _box(Vector3(0.036, 0.4, 0.012)), Vector3(0, 1.26, -0.104), c(look["tie"], Color.RED))
-	if bool(look.get("badge", false)):
-		_mesh(root, _box(Vector3(0.05, 0.06, 0.02)), Vector3(-0.075, 1.33, -0.108), Color(1.0, 0.82, 0.3), Vector3.ZERO, Vector3.ONE, 0.6)
+	if look.has("uniform"):
+		Uniform.dress(root, look)
 	# arms: long sleeves under a jacket, else a T-shirt sleeve and bare arm
 	for side in [-1.0, 1.0]:
-		if look.has("jacket") or look.has("tie") or bool(look.get("badge", false)):
+		if look.has("jacket") or look.has("tie"):
 			_part(root, CharMesh.arm(side, 0.0, 1.0, 0.008), Vector3.ZERO, sleeve)
 		else:
 			_part(root, CharMesh.arm(side, 0.01, 0.97, 0.0), Vector3.ZERO, skin, "skin")
@@ -234,8 +234,8 @@ static func _build_hair(head: Node3D, look: Dictionary, hair: Color) -> void:
 			_part(head, CharMesh.hat(style), Vector3.ZERO, col)
 			if style == "cap":
 				_part(head, CharMesh.visor(), Vector3.ZERO, col.darkened(0.15))
-			if bool(look.get("badge", false)):
-				_mesh(head, _box(Vector3(0.06, 0.055, 0.02)), Vector3(0, 0.215, -0.17), Color(1.0, 0.82, 0.3), Vector3(-0.4, 0, 0), Vector3.ONE, 0.6)
+		"peaked", "helmet":
+			Uniform.headgear(head, look, hair)
 
 static func _ball(r: float) -> SphereMesh:
 	var m := _sphere(r)

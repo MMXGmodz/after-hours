@@ -384,7 +384,9 @@
     },
     "minutes": 30,
     "quality_from": "cocaine",
-    "per_batch_time": false
+    "per_batch_time": false,
+    "minigame": "press",
+    "hand_max": 12
   },
   "brick_meth": {
     "name_key": "recipe.brick_meth",
@@ -397,7 +399,9 @@
     },
     "minutes": 30,
     "quality_from": "meth",
-    "per_batch_time": false
+    "per_batch_time": false,
+    "minigame": "press",
+    "hand_max": 12
   },
   "mix_shrooms": {
     "name_key": "recipe.mix_shrooms",
@@ -499,5 +503,70 @@
     "quality_from": "meth",
     "quality_add": 8,
     "per_batch_time": false
+  },
+  "roll_cigarette": {
+    "name_key": "recipe.roll_cigarette",
+    "station_kind": "roller",
+    "inputs": {
+      "tobacco": 1,
+      "rolling_papers": 4,
+      "filter_tip": 4
+    },
+    "outputs": {
+      "cigarette": 4
+    },
+    "minutes": 8,
+    "base_quality": 50,
+    "minigame": "roll"
+  },
+  "roll_joint": {
+    "name_key": "recipe.roll_joint",
+    "station_kind": "roller",
+    "inputs": {
+      "haze_herb": 2,
+      "rolling_papers": 2,
+      "filter_tip": 2
+    },
+    "outputs": {
+      "joint": 2
+    },
+    "minutes": 10,
+    "base_quality": 45,
+    "minigame": "roll"
+  },
+  "roll_joint_hash": {
+    "name_key": "recipe.roll_joint_hash",
+    "station_kind": "roller",
+    "inputs": {
+      "haze_sift": 1,
+      "haze_herb": 1,
+      "rolling_papers": 2,
+      "filter_tip": 2
+    },
+    "outputs": {
+      "joint": 2
+    },
+    "minutes": 12,
+    "quality_from": "haze_sift",
+    "quality_add": 5,
+    "per_batch_time": false,
+    "minigame": "roll",
+    "hand_max": 10
+  },
+  "roll_kokarette": {
+    "name_key": "recipe.roll_kokarette",
+    "station_kind": "roller",
+    "inputs": {
+      "cocaine": 1,
+      "cigarette": 2
+    },
+    "outputs": {
+      "kokarette": 2
+    },
+    "minutes": 12,
+    "quality_from": "cocaine",
+    "per_batch_time": false,
+    "minigame": "roll",
+    "hand_max": 10
   }
 }

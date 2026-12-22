@@ -44,6 +44,7 @@ static func stream(name: String) -> AudioStream:
 			"stir": _cache[name] = _make([300.0], 0.12, "noise", 0.2)
 			"step": _cache[name] = _make([90.0], 0.06, "noise", 0.12)
 			"door": _cache[name] = _make([140.0, 90.0], 0.14, "noise", 0.22)
+			"siren": _cache[name] = _make([620.0, 830.0, 620.0, 830.0], 1.6, "sine", 0.12)
 			_: _cache[name] = _make([440.0], 0.1)
 	return _cache[name]
 

@@ -145,7 +145,7 @@ func _process(_d: float) -> void:
 	party_label.position = Vector2(vp.x / 2.0 - 300, 130 if wanted.visible else 40)
 	curfew_label.position = Vector2(vp.x / 2.0 - 300, party_label.position.y + 22)
 	banner.position = Vector2(vp.x / 2.0 - 260, curfew_label.position.y + 30)
-	if s.police.curfew_active() and not s.police.hidden:
+	if s.police.curfew_active() and not s.police.hidden and s.police.level() == 0:
 		curfew_label.text = Loc.t("hud.curfew") if s.police.seen else Loc.t("hud.curfew_on")
 	else:
 		curfew_label.text = ""

@@ -129,7 +129,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
 | Großer Produktionsort | Screenshots (Scheune) | live | Scheune mit Beeten, Gestellen, Labor, Reaktor, Presse, Mix-Station, Regalen, Safe | M3 | `test_barn_rank_and_furnish` | fertig |
-| Pilze / Kokain / Meth | Leon | live | Abstrakte Ketten, Ziegelpresse | M3 | `test_mushroom_chain`, `test_cocaine_chain_and_brick`, `test_meth_chain` | fertig |
+| Pilze / Kokain / Meth | Leon | live | Abstrakte Ketten, Brick-Presse | M3 | `test_mushroom_chain`, `test_cocaine_chain_and_brick`, `test_meth_chain` | fertig |
 | Ernte per Klick | Screenshot (2/8) | live | 8 Pilzgruppen pro Beet | M3 | Screenshot `b_05` | fertig (nur visuell geprüft) |
 | Mix-Entdeckung mit Namen | Screenshots | live | „Neuer Mix entdeckt“, Würfel-Name, Marktwert | M3 | `test_mix_station_reaction_and_name` | fertig |
 | Sichtbare Kunden-Effekte | Screenshots | live | Glühen, Rauch, Flammen, Funken, Zyklop, Schrumpfen, Zombie, Regenbogen/Kosmos | M3 | `test_every_new_effect_has_visuals` | fertig |
@@ -163,6 +163,15 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Kartenspiel | Screenshots | live | „Vier Laternen“, 4 Stufen, bis ×11 | M3 | `test_casino.gd`, Screenshot `c_08` | fertig |
 | Roulette | Leons Wunsch | – | Eine Null, Farbe/Gerade/Dutzend/Zahl | M3 | `test_casino.gd`, Screenshot `c_09` | fertig |
 | Geldautomaten in der Stadt | Screenshots | live | 9 Standorte, auf der Karte | M3 | Screenshots `c_10`/`c_11` | fertig (nur visuell geprüft) |
+
+## O. Polizei, Rauchwaren, Bricks
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Uniformen, Polizeiauto | Leons Wunsch | – | 4 Uniform-Arten, Streifenwagen mit Blaulicht und Sirene | M3 | Screenshots `p_02`–`p_06` | fertig (nur visuell geprüft) |
+| Polizeirevier | Leons Wunsch | – | Begehbar, Zelle nach Festnahme, Bußgeld am Schalter | M3 | `test_desk_fine`, `test_release_pass`, E2E | fertig |
+| Bricks pressen | Leons Wunsch | – | Hebel-Minispiel, sichtbare Bricks | M3 | `test_press_bonus_on_brick`, Screenshots `r_05`–`r_09` | fertig |
+| Joints, Zigaretten, Kokaretten | Leons Wunsch | – | Drehtisch mit Handarbeit, neue Käufer | M3 | `test_rolling.gd`, Screenshots `r_01`–`r_04` | fertig |
 
 ## Bewusste Abweichungen
 

@@ -164,6 +164,7 @@ func pois() -> Array:
 		out.append(["atm", Vector2(a[0].x, a[0].z + (2.6 if a[0].z < 0.0 and a[1] == 0.0 else -2.6 if a[1] == PI else 0.0)), "map.atm", false])
 	out.append(["casino", Vector2(CasinoBuilding.C.x, CasinoBuilding.C.z), "map.casino", false])
 	out.append(["recycle", Vector2(SouthSide.RECYCLE.x + 2.5, SouthSide.FUEL.z + 3.0), "", false])
+	out.append(["station", Vector2(PoliceStation.C.x, PoliceStation.C.z), "map.police_station", false])
 	var cp: Array = Game.db.police.get("checkpoint", [-32, 0])
 	out.append(["police", Vector2(float(cp[0]), float(cp[1])), "map.checkpoint", false])
 	out.append(["home", Vector2(World.ROOM.x, World.ROOM.z), "map.home", false])
@@ -192,7 +193,7 @@ func _draw_icons() -> void:
 		draw_icon(String(poi[0]), p, 8.0 if poi[0] == "atm" else 11.0, bool(poi[3]))
 		# shops and properties get a name above the icon; the rest is in the legend
 		var key := String(poi[2])
-		if key != "" and String(poi[0]) in ["shop", "home", "casino"]:
+		if key != "" and String(poi[0]) in ["shop", "home", "casino", "station"]:
 			_center_text(font, Loc.t(key), p + Vector2(0, -16), 11, LABEL if not poi[3] else LABEL.darkened(0.35))
 
 ## One round map icon; also used by the legend.
@@ -225,6 +226,13 @@ func draw_icon(kind: String, p: Vector2, r: float, dim: bool = false) -> void:
 				var rr := r * (0.62 if i % 2 == 0 else 0.27)
 				pts.append(p + Vector2(cos(ang), sin(ang)) * rr)
 			draw_colored_polygon(pts, Color(0.35, 0.25, 0.05, a))
+		"station":
+			draw_circle(p, r, Color(0.15, 0.32, 0.72, a))
+			var sh := PackedVector2Array()
+			for q in [Vector2(-0.5, -0.5), Vector2(0, -0.66), Vector2(0.5, -0.5), Vector2(0.48, 0.1), Vector2(0, 0.68), Vector2(-0.48, 0.1)]:
+				sh.append(p + q * r)
+			draw_colored_polygon(sh, Color(1, 1, 1, a))
+			draw_circle(p + Vector2(0, -r * 0.05), r * 0.22, Color(0.98, 0.75, 0.2, a))
 		"home":
 			draw_circle(p, r, Color(0.2, 0.42, 0.75, a) if dim else Color(0.98, 0.72, 0.2))
 			var base := p + Vector2(0, r * 0.15)
@@ -275,7 +283,7 @@ func _draw_live() -> void:
 
 func _draw_legend() -> void:
 	var font := get_theme_default_font()
-	var items := [["shop", "map.legend_shop"], ["atm", "map.atm"], ["police", "map.checkpoint"],
+	var items := [["shop", "map.legend_shop"], ["atm", "map.atm"], ["station", "map.police_station"], ["police", "map.checkpoint"],
 		["home", "map.legend_property"], ["dealer", "map.legend_dealer"], ["casino", "map.legend_casino"], ["player", "map.legend_you"]]
 	var x := 14.0
 	var y := size.y - 15.0

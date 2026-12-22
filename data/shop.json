@@ -120,6 +120,18 @@
       {
         "item": "aroma_cola",
         "price": 4
+      },
+      {
+        "item": "tobacco",
+        "price": 4
+      },
+      {
+        "item": "rolling_papers",
+        "price": 1
+      },
+      {
+        "item": "filter_tip",
+        "price": 1
       }
     ],
     "equipment": [
@@ -197,6 +209,11 @@
         "price": 420,
         "slot": "mixer",
         "min_rank": 2
+      },
+      {
+        "id": "roll_table",
+        "price": 90,
+        "slot": "roller"
       }
     ]
   },
@@ -327,6 +344,18 @@
       {
         "item": "vape_pen_empty",
         "price": 4
+      },
+      {
+        "item": "tobacco",
+        "price": 5
+      },
+      {
+        "item": "rolling_papers",
+        "price": 1
+      },
+      {
+        "item": "filter_tip",
+        "price": 1
       }
     ],
     "equipment": []

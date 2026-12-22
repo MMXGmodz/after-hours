@@ -277,8 +277,21 @@ static func hat(style: String) -> Mesh:
 		if style == "beanie":
 			var line := func(aa: float) -> float: return lerpf(0.14, 0.05, smoothstep(0.6, 2.4, aa))
 			return _shell(line, func(_a: float, t: float) -> float: return 0.026 if t < 0.25 else 0.018 + 0.02 * t, 20, 7, true)
+		if style == "helmet":
+			var line4 := func(aa: float) -> float: return lerpf(0.13, -0.09, smoothstep(0.75, 1.3, aa))
+			return _shell(line4, func(_a: float, t: float) -> float: return 0.036 + 0.008 * t, 24, 7, true)
 		var line3 := func(aa: float) -> float: return lerpf(0.15, 0.10, smoothstep(0.6, 2.4, aa))
 		return _shell(line3, func(_a: float, t: float) -> float: return 0.016 + 0.014 * t, 20, 6, true))
+
+## Parts of a peaked police cap: "band", "trim", wide flat "crown".
+static func peaked(part: String) -> Mesh:
+	return _cached("peaked_" + part, func() -> Mesh:
+		match part:
+			"band":
+				return tube([[0.13, 0.172, 0.18], [0.135, 0.193, 0.2], [0.205, 0.19, 0.198], [0.21, 0.17, 0.18]], 26)
+			"trim":
+				return tube([[0.2, 0.18, 0.19], [0.202, 0.196, 0.204], [0.214, 0.196, 0.204], [0.216, 0.18, 0.19]], 26)
+		return tube([[0.212, 0.185, 0.193], [0.25, 0.225, 0.236, 0, -0.008], [0.275, 0.236, 0.248, 0, -0.012], [0.292, 0.222, 0.234, 0, -0.012], [0.302, 0.15, 0.16, 0, -0.01], [0.304, 0.05, 0.05]], 26))
 
 ## Curved cap visor.
 static func visor() -> Mesh:
@@ -310,6 +323,17 @@ static func band(y0: float, y1: float, off: float) -> Mesh:
 # ----------------------------------------------------------------------- body
 static func torso() -> Mesh:
 	return _cached("torso", func() -> Mesh: return tube(TORSO, 18))
+
+## Ring around the chest between two heights (reflective stripes).
+static func torso_band(y0: float, y1: float, off: float) -> Mesh:
+	return _cached("tband%.2f_%.2f" % [y0, y1], func() -> Mesh:
+		var rings: Array = []
+		for r in 4:
+			var y := y0 if r < 2 else y1
+			var p := _profile(TORSO, y)
+			var o := off if r in [1, 2] else 0.0
+			rings.append([y, p.x + o, p.y + o])
+		return tube(rings, 24))
 
 ## Open jacket or vest: cloth shell around the torso with a gap in front.
 static func coat(gap: float, y0: float, y1: float, off: float) -> Mesh:

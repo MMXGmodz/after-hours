@@ -23,6 +23,9 @@ var shelf_mesh: Node3D
 var desk_node: Interactable
 var mixer_node: Interactable
 var mixer_mesh: Node3D
+var roller_node: Interactable
+var roller_show: Node3D
+var _roller_key := ""
 var vat_light: OmniLight3D
 var vat_glow: MeshInstance3D
 var desk_light: OmniLight3D
@@ -39,6 +42,7 @@ var passersby: Array = []
 var street_life: StreetLife
 var south: SouthSide
 var saltwick: Saltwick
+var station: PoliceStation
 var placement: Placement
 var room_items: Dictionary = {}  # place key -> node (room)
 var _grime_t := 0.0
@@ -129,6 +133,7 @@ func _process(delta: float) -> void:
 	_update_staff_views(delta)
 	_update_van_shelves(delta)
 	_update_grime(delta)
+	_update_roller()
 	_update_district(delta)
 
 # ------------------------------------------------------------------ environment
@@ -199,11 +204,14 @@ func _build_city() -> void:
 	Geo.box(self, Vector3(2, 6, 60), Vector3(-56, 3, 0), Color(0.15, 0.15, 0.2))
 	Geo.label(self, Loc.t("world.city_edge"), Vector3(-54.9, 3.5, 0), 96, UIKit.ACCENT2).rotation.y = PI / 2
 	# north row (behind room and shop)
-	var north := [[-42, 14, 10, Color(0.22, 0.2, 0.26)], [-1, 12, 9, Color(0.2, 0.24, 0.26)], [36, 16, 12, Color(0.24, 0.2, 0.2)]]
+	var north := [[-42, 14, 10, Color(0.22, 0.2, 0.26)], [36, 16, 12, Color(0.24, 0.2, 0.2)]]
 	for b in north:
 		_bld(Vector3(b[1], b[2], 12), Vector3(b[0], b[2] / 2.0, -14), b[3])
 	Geo.box(self, Vector3(12, 9, 2), Vector3(-18, 4.5, -16.6), Color(0.25, 0.22, 0.3))
 	Geo.box(self, Vector3(14, 8, 2), Vector3(16, 4, -17.1), Color(0.26, 0.24, 0.22))
+	station = PoliceStation.new()
+	add_child(station)
+	station.build(self)
 	# narrow house between the middle block and Kessler: Juno's studio
 	_bld(Vector3(5.4, 7, 10), Vector3(8, 3.5, -13), Color(0.24, 0.18, 0.28))
 	# filler between Lantern Room and the middle block
@@ -338,6 +346,16 @@ func _build_room() -> void:
 	mixer_node.action_cb = func(_p: Node) -> void:
 		if Game.session.stations.has("room_mixer"):
 			ui.open_station(Game.session.stations["room_mixer"])
+	# Rolling table at the east wall (only present once bought)
+	roller_node = _interactable(ROOM + Vector3(3.9, 0, 0.45), Vector3(1.6, 1.0, 0.7), "prompt.use_station", {"name": Loc.t("station.roll_table")})
+	roller_node.rotation.y = -PI / 2
+	SmokeModels.table(roller_node)
+	roller_show = Node3D.new()
+	roller_node.add_child(roller_show)
+	room_items["room_roller"] = roller_node
+	roller_node.action_cb = func(_p: Node) -> void:
+		if Game.session.stations.has("room_roller"):
+			ui.open_station(Game.session.stations["room_roller"])
 	# Drop locker outside, next to the laundromat entrance (supplier deliveries)
 	var locker := _interactable(Vector3(-14.4, 0, -8.15), Vector3(1.0, 1.9, 0.5), "prompt.open", {"name": Loc.t("station.drop_locker")})
 	Geo.box(locker, Vector3(1.0, 1.9, 0.5), Vector3(0, 0.95, 0), Color(0.35, 0.4, 0.45), false)
@@ -467,6 +485,9 @@ func _refresh_equipment() -> void:
 	if mixer_id != "":
 		ItemModels.build(mixer_mesh, mixer_id).scale = Vector3.ONE * 2.2
 		mixer_node.prompt_args = {"name": Loc.t("station." + mixer_id)}
+	var has_roller: bool = Game.session.stations.has("room_roller")
+	roller_node.visible = has_roller
+	roller_node.collision_layer = (1 | 2) if has_roller else 0
 	var has_desk: bool = Game.session.stations.has("room_desk")
 	desk_node.visible = has_desk
 	desk_node.collision_layer = (1 | 2) if has_desk else 0
@@ -626,7 +647,7 @@ func _build_spots() -> void:
 	for pname in nav.places:
 		homes[pname] = nav.place_pos(pname)
 	# doors of the new homes
-	for door in [[Vector3(-44, 1.15, -7.95), Color(0.3, 0.5, 0.8)], [Vector3(-4, 1.15, -7.95), Color(0.8, 0.5, 0.3)], [Vector3(8, 1.15, -7.95), Color(0.5, 0.2, 0.6)]]:
+	for door in [[Vector3(-44, 1.15, -7.95), Color(0.3, 0.5, 0.8)], [Vector3(-39, 1.15, -7.95), Color(0.8, 0.5, 0.3)], [Vector3(8, 1.15, -7.95), Color(0.5, 0.2, 0.6)]]:
 		Geo.box(self, Vector3(1.4, 2.3, 0.1), door[0], door[1], false, 0.6)
 	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(18, 1.15, 11.95), Color(0.9, 0.7, 0.2), false, 0.6)
 	# club "The Hum"
@@ -724,7 +745,7 @@ func _setup_placement() -> void:
 	add_child(placement)
 	placement.setup(self)
 	var sizes := {"room_vat": Vector2(1.5, 1.3), "room_bench": Vector2(2.2, 0.8), "room_shelf": Vector2(0.8, 2.0),
-		"room_bed": Vector2(2.0, 1.2), "room_desk": Vector2(1.6, 0.9), "room_mixer": Vector2(1.0, 0.7)}
+		"room_bed": Vector2(2.0, 1.2), "room_desk": Vector2(1.6, 0.9), "room_mixer": Vector2(1.0, 0.7), "room_roller": Vector2(1.6, 0.7)}
 	for key in room_items:
 		placement.register(key, room_items[key], "room", sizes[key], "furn.bed" if key == "room_bed" else "")
 	for r in [[Vector3(2.2, 0, -3.1), Vector2(1.4, 0.4)], [Vector3(-1.6, 0, 2.95), Vector2(0.6, 0.5)],
@@ -760,6 +781,18 @@ func _clear_staff_views() -> void:
 	for wid in staff_views:
 		(staff_views[wid][0] as Node3D).queue_free()
 	staff_views.clear()
+
+## Rolled goods lie on the tray of the rolling table until collected.
+func _update_roller() -> void:
+	var st: Station = Game.session.stations.get("room_roller")
+	if st == null:
+		return
+	var key := "%s|%d" % [st.output.to_array(), int(st.is_busy())]
+	if key == _roller_key:
+		return
+	_roller_key = key
+	UIKit.clear(roller_show)
+	SmokeModels.tray(roller_show, st.output, st.is_busy())
 
 ## Floor stains on grimy stations (one per 20 % grime).
 func _update_grime(delta: float) -> void:
@@ -836,7 +869,8 @@ func _base_stand_pos(uid: String) -> Vector3:
 	match uid:
 		"room_vat": return ROOM + Vector3(-3.0, 0, -1.3)
 		"room_bench": return ROOM + Vector3(0.6, 0, -2.0)
-		"room_desk": return ROOM + Vector3(3.3, 0, 1.0)
+		"room_desk": return ROOM + Vector3(2.1, 0, 1.9)
+		"room_roller": return ROOM + Vector3(3.0, 0, 0.45)
 		"room_mixer": return ROOM + Vector3(2.3, 0, -2.0)
 		"garage_sieve": return Garage.CENTER + Vector3(-3.0, 0, -2.0)
 		"garage_freezer": return Garage.CENTER + Vector3(0, 0, -2.4)

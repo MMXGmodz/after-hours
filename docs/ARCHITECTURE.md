@@ -35,8 +35,9 @@ scripts/
                    Saltwick (2. Viertel), Placement (Bau-Modus, Registry verschiebbarer Nodes, Möbel-Katalog),
                    FurnitureModels (Möbel-Geometrie), CharMesh (Figuren-Meshes, zwischengespeichert),
                    CasinoBuilding (Casino mit Tischen), CasinoArt (Walzen-Symbole als erzeugte Texturen)
+                   Uniform (Kleidung), PoliceCar, PoliceStation (Revier mit Zelle), SmokeModels (Drehtisch, Rauchwaren)
   ui/              HUD, Handy (inkl. Kontaktnetz), Shop mit Warenkorb, Station + Vorschau + Rühr-Minispiel,
-                   Container, CasinoPanel, Pause, Optionen, Debug; IconFactory rendert Item-Symbole aus world/item_models.gd
+                   Container, CasinoPanel, StirMinigame/PressMinigame (Rezeptfeld `minigame`), Pause, Optionen, Debug; IconFactory rendert Item-Symbole aus world/item_models.gd
   game.gd          Autoload „Game“: DB, laufende Session, Einstellungen, Profil
   main.gd          Hauptmenü, Weltstart, CI-Modi (--e2e, --smoke-run, --shots)
 data/              Inhalte als JSON (neue Produkte/Kunden/Quests ohne Code)

@@ -10,8 +10,10 @@ var screenshot_path: String = ""
 var shots_dir: String = ""
 var barn_only := false
 var casino_only := false
+var police_only := false
 var m3_only := false
 var content_only := false
+var roll_only := false
 var street_only := false
 var ui_only := false
 var _t: float = 0.0
@@ -36,6 +38,12 @@ func _ready() -> void:
 		elif a.begins_with("--casino-shots="):
 			shots_dir = a.substr(15)
 			casino_only = true
+		elif a.begins_with("--roll-shots="):
+			shots_dir = a.split("=")[1]
+			roll_only = true
+		elif a.begins_with("--police-shots="):
+			shots_dir = a.split("=")[1]
+			police_only = true
 		elif a.begins_with("--barn-shots="):
 			shots_dir = a.split("=")[1]
 			barn_only = true
@@ -47,6 +55,10 @@ func _ready() -> void:
 			_run_m3_shots()
 		elif barn_only:
 			_run_barn_shots()
+		elif roll_only:
+			_run_roll_shots()
+		elif police_only:
+			_run_police_shots()
 		elif casino_only:
 			_run_casino_shots()
 		elif street_only:
@@ -1007,6 +1019,207 @@ func _e2e_m2(s: GameSession) -> Array:
 ## In-engine end-to-end check of the M1 loop through real world nodes
 ## (shop counter, stations, NPC walking to the spot, delivery by interaction,
 ## upgrade, save, reload via the main scene). Exit code 0 = pass.
+## Steps the player's collider along waypoints; returns the blocked legs.
+func _blocked_legs(points: Array) -> Array:
+	var out: Array = []
+	var p := world.player
+	for i in points.size() - 1:
+		var from: Vector3 = points[i] + Vector3(0, 0.12, 0)
+		if p.test_move(Transform3D(p.global_transform.basis, from), points[i + 1] - points[i]):
+			out.append("%s -> %s" % [points[i], points[i + 1]])
+	return out
+
+## Arrest: into the locked cell, door opens, way out to the street is free.
+func _e2e_police(s: GameSession) -> Array:
+	var fails: Array = []
+	s.police.at_least(1)
+	world.street_life._bust()
+	await _wait(0.3)
+	if world.player.global_position.distance_to(PoliceStation.CELL) > 1.5 or not world.station.locked():
+		fails.append("arrest did not end in the cell: %s" % str(world.player.global_position))
+	var out := [PoliceStation.CELL, Vector3(-4.1, 0, -17.4), Vector3(-4.1, 0, -15.4)]
+	if _blocked_legs(out).is_empty():
+		fails.append("cell door does not block")
+	await _wait(PoliceStation.CELL_TIME + 1.0)
+	var way := out + [Vector3(1.9, 0, -14.3), Vector3(3.0, 0, -13.2), Vector3(3.0, 0, -11.0), Vector3(-1, 0, -10.2), Vector3(-1, 0, -6.5)]
+	var blocked := _blocked_legs(way)
+	if not blocked.is_empty():
+		fails.append("way out of the station blocked: %s" % str(blocked))
+	blocked = _blocked_legs([Vector3(100, 0, 0), Vector3(114, 0, 0), Vector3(121, 0, 0), Vector3(121, 0, -5)])
+	if not blocked.is_empty():
+		fails.append("casino entrance blocked: %s" % str(blocked))
+	world.player.global_position = Vector3(-1, 0.1, -10.0)
+	s.police.at_least(3)
+	await _wait(2.2)
+	if s.police.level() != 0 or not world.station.locked():
+		fails.append("walking in with 3 badges should end in the cell")
+	world.player.global_position = World.ROOM + Vector3(0, 0.1, 0)
+	return fails
+
+## Police tour: uniforms, patrol car, station inside and out, map.
+## Rolling table, joints, cigarettes, kokarettes and the hand press.
+func _run_roll_shots() -> void:
+	Game.new_session("ci_roll_shots", 785)
+	_start_world()
+	var s := Game.session
+	s.wallet.earn(9000, "debug", "shots")
+	s.add_xp(3000)
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	s.rent_property("barn")
+	s.buy_equipment("roll_table")
+	s.buy_equipment("desk_basic")
+	var table: Station = s.stations["room_roller"]
+	table.output.add("joint", 12, 70)
+	table.output.add("kokarette", 6, 70)
+	for e in [["joint", 8], ["cigarette", 20], ["kokarette", 6], ["tobacco", 10], ["rolling_papers", 40], ["filter_tip", 40], ["haze_herb", 12], ["coke_brick", 1]]:
+		s.player_inv.add(String(e[0]), int(e[1]), 70)
+	for id in ["cocaine", "roll_table"]:
+		IconFactory.get_icon(id)
+	await _wait(3.0)
+	world.ui.open_station(table)
+	await _wait(1.0)
+	world.ui.current.close()
+	while IconFactory.instance() != null and (not IconFactory.instance()._queue.is_empty() or IconFactory.instance()._busy != ""):
+		await _wait(0.2)
+	_aim(World.ROOM + Vector3(1.0, 0.1, 0.1), World.ROOM + Vector3(3.9, 0.7, 0.45))
+	await _wait(0.8)
+	await _shot("r_01_table_room")
+	_aim(World.ROOM + Vector3(3.05, 0.1, 0.45), World.ROOM + Vector3(3.9, 0.85, 0.45))
+	await _shot("r_02_table_close")
+	table.input.add("haze_herb", 6)
+	table.input.add("rolling_papers", 6)
+	table.input.add("filter_tip", 6)
+	world.ui.open_station(table)
+	await _wait(1.5)
+	var pn := world.ui.current as StationPanel
+	pn.recipe_pick.select(pn.recipe_ids.find("roll_joint"))
+	pn.refresh()
+	await _shot("r_03_roll_panel")
+	pn._on_start()
+	await _wait(0.4)
+	(pn.minigame as StirMinigame)._hit()
+	await _wait(1.0)
+	await _shot("r_04_rolling")
+	(pn.minigame as StirMinigame)._hit()
+	(pn.minigame as StirMinigame)._hit()
+	while pn.minigame != null:
+		await _wait(0.1)
+	print("rolling job: ", table.job)
+	world.ui.current.close()
+	# hand press in the barn
+	var press: Station = s.stations["barn_press"]
+	press.input.add("cocaine", 20, 60)
+	world.ui.open_station(press)
+	await _wait(1.0)
+	await _shot("r_05_press_panel")
+	pn = world.ui.current as StationPanel
+	pn._on_start()
+	for k in 3:
+		var pm := pn.minigame as PressMinigame
+		pm.hold()
+		while pm.holding and pm.pressure < pm.zone_center:
+			await get_tree().process_frame
+		if k == 1:
+			await _shot("r_06_pressing")
+		pm.release()
+		if k == 2:
+			await _wait(0.2)
+			await _shot("r_07_brick_done")
+	while pn.minigame != null:
+		await _wait(0.1)
+	print("press job: ", press.job)
+	world.ui.current.close()
+	s.advance_minutes(12)
+	_aim(Barn.CENTER + Vector3(5.6, 0.1, -6.2), Barn.CENTER + Vector3(6.5, 1.15, -4.2))
+	await _wait(1.0)
+	await _shot("r_08_press_running")
+	s.advance_minutes(30)
+	press.output.add("coke_brick", 3, 65)
+	await _wait(1.0)
+	await _shot("r_09_bricks")
+	var shop_at := s.clock.day() * 1440 + 13 * 60
+	s.clock.total_minutes = shop_at
+	world.ui.open_shop("kessler")
+	await _wait(2.5)
+	for sc in world.ui.current.find_children("*", "ScrollContainer", true, false):
+		(sc as ScrollContainer).scroll_vertical = 900
+	await _shot("r_10_shop")
+	world.ui.current.close()
+	world.ui.open_bag()
+	await _wait(1.5)
+	await _shot("r_11_bag")
+	world.ui.current.close()
+	get_tree().quit(0)
+
+func _run_police_shots() -> void:
+	Game.new_session("ci_police_shots", 784)
+	_start_world()
+	var s := Game.session
+	s.wallet.earn(3000, "debug", "shots")
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	await _wait(3.0)
+	_aim(Vector3(-1.5, 0.1, 4.6), Vector3(-1.0, 2.9, -8))
+	await _shot("p_01_station_day")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var line := Node3D.new()
+	world.add_child(line)
+	var kinds := ["patrol", "patrol", "sergeant", "traffic", "tactical"]
+	for i in kinds.size() * 2:
+		var n := Node3D.new()
+		n.position = Vector3(20.0 + (i % 5) * 0.95 + (0.0 if i < 5 else 6.0), 0, 5.8)
+		n.rotation.y = PI if i < 5 else 0.0
+		line.add_child(n)
+		Character.build(n, Uniform.look(kinds[i % 5], rng))
+	_aim(Vector3(21.9, 0.1, 9.2), Vector3(21.9, 1.15, 5.8))
+	await _shot("p_02_uniforms_front")
+	_aim(Vector3(22.6, 0.1, 7.5), Vector3(22.4, 1.55, 5.8))
+	await _shot("p_03_uniforms_close")
+	_aim(Vector3(27.9, 0.1, 9.2), Vector3(27.9, 1.15, 5.8))
+	await _shot("p_04_uniforms_back")
+	line.queue_free()
+	_aim(Vector3(-9.2, 0.1, -0.6), Vector3(-5.6, 0.75, -4.0))
+	await _shot("p_05_car_front")
+	_aim(Vector3(-2.6, 0.1, 0.2), Vector3(-5.0, 0.8, -4.0))
+	await _shot("p_06_car_side")
+	_aim(Vector3(1.5, 0.1, -8.6), Vector3(-2.2, 1.2, -13.0))
+	await _shot("p_07_lobby")
+	_aim(Vector3(1.6, 0.1, -13.4), Vector3(3.2, 1.0, -18.0))
+	await _shot("p_08_office")
+	_aim(Vector3(-0.4, 0.1, -13.4), Vector3(-4.2, 1.3, -17.5))
+	await _shot("p_09_cells")
+	s.police.at_least(2)
+	world.player.set_physics_process(true)
+	_aim(Vector3(-1.2, 0.1, -10.6), Vector3(-1.2, 1.4, -13.0))
+	await _wait(0.4)
+	await _shot("p_10_desk_fine")
+	s.police.heat = 0.0
+	s.police.at_least(1)
+	world.street_life._bust()
+	await _wait(0.5)
+	await _shot("p_11_in_the_cell")
+	s.clock.total_minutes = s.clock.day() * 1440 + 21 * 60
+	await _wait(PoliceStation.CELL_TIME)
+	_aim(Vector3(-3.5, 0.1, 4.8), Vector3(-1.0, 2.6, -8))
+	await _shot("p_12_station_night")
+	_aim(Vector3(-38.5, 0.1, 1.0), Vector3(-29.0, 1.0, -2.8))
+	await _shot("p_13_checkpoint")
+	s.police.at_least(5)
+	_aim(Vector3(20.0, 0.1, 3.0), Vector3(12.0, 1.0, -0.5))
+	world.street_life._car_x = 8.0
+	world.street_life._car_dir = 1.0
+	await _wait(0.6)
+	var k := 0
+	for o in world.street_life.officers:
+		(o as Node3D).global_position = Vector3(12.5 + (k % 3) * 1.2, 0, -2.6 + (k / 3) * 1.4)
+		k += 1
+	await _shot("p_14_chase")
+	s.police.heat = 0.0
+	world.ui.open_phone()
+	world.ui.current.tabs.current_tab = 4
+	await _shot("p_15_map")
+	get_tree().quit()
+
 func _run_e2e() -> void:
 	var fails: Array = []
 	Game.new_session("ci_e2e", 31337)
@@ -1102,6 +1315,7 @@ func _run_e2e() -> void:
 	if s.stations["room_vat"].type_id != "vat_pro":
 		fails.append("upgrade")
 	fails.append_array(await _e2e_m2(s))
+	fails.append_array(await _e2e_police(s))
 	var cash_before := s.wallet.cash
 	Game.save_game()
 	load_profile("ci_e2e")

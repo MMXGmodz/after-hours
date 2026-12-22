@@ -131,6 +131,11 @@ func walkup_offer(gid: String, offer: Inventory, price: int, ctx: Dictionary = {
 			s.police.report()
 		return {"ok": false, "err": "err.walkup_refused", "chance": chance}
 	var units := offer.total_items()
+	var illegal := 0
+	for i in offer.size():
+		var st := offer.get_slot(i)
+		if st != null and not s.db.is_legal(st.id):
+			illegal += st.qty
 	offer.clear()
 	var cut := 0
 	if bool(ctx.get("in_turf", false)) and gid != "gang":
@@ -143,7 +148,8 @@ func walkup_offer(gid: String, offer: Inventory, price: int, ctx: Dictionary = {
 	if cut > 0:
 		s.toast.emit(Loc.t("toast.gang_cut", {"cut": cut}))
 	var pd: Dictionary = s.db.parties.get(party, {})
-	s.police.on_sale(units, String(ctx.get("witness", "")), float(pd.get("heat_mult", 1.0)))
+	if illegal > 0:
+		s.police.on_sale(illegal, String(ctx.get("witness", "")), float(pd.get("heat_mult", 1.0)))
 	walkup_sales += 1
 	s.stats["sold_units"] = int(s.stats["sold_units"]) + units
 	s.add_xp(2 + units * 2)

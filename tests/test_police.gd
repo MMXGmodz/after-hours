@@ -109,3 +109,35 @@ func test_police_state_saved() -> void:
 	var s2 := GameSession.new(TestHelpers.db())
 	t.check(SaveSystem.load_into(s2, "t_police"), "loaded")
 	t.eq(s2.police.level(), 3, "badges kept")
+
+func test_desk_fine() -> void:
+	var s := _s()
+	var r := s.police.pay_fine()
+	t.eq([r["ok"], r["error"]], [false, "say.desk_clean"], "nothing to pay")
+	s.police.at_least(2)
+	t.check(s.police.can_pay_fine(), "2 badges can be settled")
+	t.eq(s.police.fine_amount(), 180, "60 x 1.5 x 2")
+	s.wallet.cash = 100
+	s.wallet.bank = 0
+	t.eq(s.police.pay_fine()["error"], "say.desk_no_money", "too poor")
+	t.eq([s.wallet.cash, s.police.level()], [100, 2], "nothing changed")
+	s.wallet.cash = 1000
+	t.check(s.police.pay_fine()["ok"], "paid")
+	t.eq([s.wallet.cash, s.police.level()], [820, 0], "clean again")
+	s.police.at_least(3)
+	t.eq(s.police.pay_fine()["error"], "say.desk_arrest", "3 badges: arrested instead")
+	t.eq(s.wallet.cash, 820, "no money taken")
+
+func test_release_pass() -> void:
+	var s := _s()
+	while s.clock.hour() != 22:
+		s.clock.advance(30)
+	t.check(s.police.curfew_active(), "curfew at 22:00")
+	s.police.at_least(1)
+	s.police.bust()
+	t.check(not s.police.curfew_active(), "released with a pass")
+	var s2 := GameSession.new(TestHelpers.db())
+	s2.load_dict(s.to_dict())
+	t.check(not s2.police.curfew_active(), "pass is saved")
+	s.clock.advance(61)
+	t.check(s.police.curfew_active(), "pass runs out after an hour")

@@ -112,7 +112,8 @@ func missing_for(recipe_id: String) -> Dictionary:
 			miss[item_id] = need - have
 	return miss
 
-## quality_bonus: extra points from the interactive minigame (0..25).
+## quality_bonus: extra points from the hand minigame (up to the recipe's
+## "hand_max"). Recipes that inherit quality add it on top.
 func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool:
 	last_error = ""
 	if is_busy():
@@ -173,7 +174,7 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 					groups[key] = int(groups.get(key, 0)) + per
 			for key in groups:
 				var parts: PackedStringArray = String(key).split("|")
-				outputs.append({"id": out_id, "qty": int(groups[key]), "q": clampi(int(parts[0]) + int(r.get("quality_add", 0)) - pen, 0, 100), "v": parts[1]})
+				outputs.append({"id": out_id, "qty": int(groups[key]), "q": clampi(int(parts[0]) + int(r.get("quality_add", 0)) + quality_bonus - pen, 0, 100), "v": parts[1]})
 		else:
 			var q: int = clampi(int(r.get("base_quality", 50)) + int(def.get("quality_bonus", 0)) + quality_bonus - pen, 0, 100)
 			outputs.append({"id": out_id, "qty": per * batches, "q": q})
@@ -252,3 +253,9 @@ func load_dict(d: Dictionary) -> void:
 	job = Dictionary(d.get("job", {}))
 	dirt = float(d.get("dirt", 0.0))
 	changed.emit()
+
+## Hand press: 1 inside the green zone, falling to 0 a little outside of it.
+const PRESS_ZONE := 0.08
+
+static func press_points(pressure: float, center: float) -> float:
+	return clampf(1.0 - (absf(pressure - center) - PRESS_ZONE) / 0.2, 0.0, 1.0)
