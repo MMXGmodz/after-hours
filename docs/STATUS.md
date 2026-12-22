@@ -73,8 +73,17 @@ Leons Wunschliste vom 21.12. Entscheidung Leon: echte Produktnamen, Herstellung 
 M3-Abnahme (aus ROADMAP): ✓ Immobilie mieten (Werkhalle), ✓ Mitarbeiter mit Station/Lager/Lohn, ✓ Bankkonto, ✓ Skateboard + erstes Fahrzeug, ✓ Buchhaltung (Ledger + Finanzen-Tab). Offen: freies Platzieren von Geräten, Transport/Reinigungs-Rollen, Provisionshändler, zweites Viertel mit Ruf pro Viertel.
 - Geprüft: 18 neue Tests (Hash-Linie 6, Personal 4, Fahrzeuge 4, Geld 2, Inventar 2), Inhalts-Screenshot-Tour (`-- --content-shots=DIR`, 13 Bilder) unter Xvfb/OpenGL. Fahrgefühl, Kollision des Autos mit Gebäuden und alles auf Windows/echter Grafikkarte: **nicht getestet**.
 
+## Straßenleben-Welle (nach Inhaltswelle, eigener PR)
+Leons Wünsche vom 22.12.: Vapes mit eigenen Liquids, Polizei mit 6 Stufen, Geschäftsleute/Banden/Biker/Hippies, Partys, Deal-Fenster mit Prozent-Chance (Muster aus seinen Screenshots, eigene Umsetzung).
+- **Vapes & Liquids:** Liquid-Mixer im Zimmer. Liquid-Basis → Liquid, dann Aromen (Mango, Beere, Menthol, Vanille, Zitrus, Cola). 7 Geschmäcker entstehen nur durch Kombinieren (z. B. Beere + Menthol = Frostbeere, Tropical + Menthol = Tropical Ice) und werden beim Einsammeln entdeckt. Rezeptbuch zeigt „x von 13 Geschmäckern“. Vapes und THC-Vapes an der Abfüllbank; Aromen gehen nur in Liquids, Glow-Zusätze nicht. Kundin Tess.
+- **Curfew Wardens:** Fahndung 0–6 als eigene Abzeichen oben in der Mitte (rot/blau blinkend, wenn du gesehen wirst), getrennt von den Qualitätssternen. Hitze durch Deals, ×3 mit Zeugen, mindestens 2 Stufen, wenn ein Warden zusieht; Geschäftsleute rufen manchmal die Polizei. Abkühlen nur außer Sicht, im Zimmer oder in der Werkhalle 5× schneller. Mehr Polizisten je Stufe, Streifenwagen ab 3, Kessler verkauft ab 3 nicht, ab 5 kauft niemand. Festnahme: Produkte auf dir (ab 4 auch Kofferraum) weg, 60 $ pro Stufe, kein Spielstandverlust.
+- **Gruppen:** Geschäftsleute (tagsüber auf der Straße, zahlen viel, melden manchmal), Static Choir (Ecke mit Graffiti-Wand, abends; Revierabgabe 25 % nach einer Warnung), Iron Gulls (Biker am Pier mit Motorrädern), Hippies (Park, mögen Geschmäcker).
+- **Partys:** Klubnacht im THE HUM (Fr/Sa ab 22 Uhr), Park-Rave (Sa ab 20 Uhr), Pier-Grillfest (Mi/So ab 18 Uhr). Tanzende Menge, Lichter, bessere Preise und Chancen, ein Polizist mehr. Mara schreibt morgens.
+- **Deal-Fenster:** „Angebot machen“ (4 Plätze, Preis mit −100/−10/−1/+1/+10/+100, fairer Preis, farbige Erfolgschance bis höchstens 100 %) und „Deal abschließen“ für Handy-Deals (erwartete Produkte in die Plätze, „X zahlt Y $ für …“). Hover-Karte mit Name, Sternen und farbigen Effekten. Danach Sprechblase und kurzer Konsum mit Dampfwolke.
+- Geprüft: 16 neue Tests (Vapes 7, Polizei/Gruppen/Partys 9), E2E nutzt jetzt das Übergabe-Fenster, Straßen-Screenshot-Tour (`-- --street-shots=DIR`, 13 Bilder). **Nicht getestet:** wie sich Verfolgungen in echter Spielzeit anfühlen (Polizisten laufen über Wegpunkte und können an Hausecken abkürzen), Windows/echte Grafikkarte.
+
 ## Letzter Testlauf
-- `tools/run_tests.sh`: 77/77 Unit-/Smoke-/Bot-Tests (Stand Inhaltswelle; Bedien-Pass 59/59), E2E OK (M1- und M2-Teil), Weltlauf OK.
+- `tools/run_tests.sh`: 93/93 Unit-/Smoke-/Bot-Tests (Stand Straßenleben; Inhaltswelle 77/77), E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.
 - Bot-Kennzahlen (Seed 4711, 10 Tage): Endkasse 3837 $, Rang 3, 65 Deals, Tagesgewinn ab Tag 5 ca. 190–590 $.
 
@@ -84,7 +93,7 @@ M3-Abnahme (aus ROADMAP): ✓ Immobilie mieten (Werkhalle), ✓ Mitarbeiter mit 
 - „Ruf pro Viertel“ ist nach M3 verschoben, weil es erst ein Viertel gibt.
 - Der Bot findet in 10 Tagen nur 2 Mischungen; die Hauptaufgabe „3 Mischungen entdecken“ braucht gezieltes Ausprobieren.
 - Keine Musik (nur prozedurale Effekte). Grafik ist bewusst prozedurale Low-Poly-Platzhaltergeometrie.
-- Polizei, Rivalen, Immobilienkauf (nur Miete), freies Platzieren: noch nicht begonnen (M3–M4).
+- Rivalen-Ereignisse, Immobilienkauf (nur Miete), freies Platzieren: noch nicht begonnen (M3–M4). Polizei: Grundsystem steht (siehe Straßenleben).
 - Autofahren ist bewusst einfach (keine Physik-Federung, keine Verkehrs-NPCs).
 
 ## Nächster Schritt

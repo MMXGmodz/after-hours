@@ -96,7 +96,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
-| Polizei, abgestufte Aufmerksamkeit, Verfolgung | S1 („increasing law enforcement“) | live | „Curfew Wardens“, Hitze-Stufen, Kontrollen | M4 | Hitze steigt/fällt, Kontrolle löst aus | offen |
+| Polizei, abgestufte Aufmerksamkeit, Verfolgung | S1 („increasing law enforcement“) | live | „Curfew Wardens“, Hitze-Stufen, Kontrollen | M4 | Hitze steigt/fällt, Kontrolle löst aus | teilweise (Fahndung 0–6, Polizisten, Streifenwagen, Festnahme; test_police) |
 | Rivalen, Gebietseinfluss | S1, S2 (Rivalen-Familie, Graffiti-Einfluss, Überfälle) | live | Rivalen-Crew „Static Choir“, Einfluss pro Viertel | M4 | Einfluss ändert Preise | offen |
 | Kampf | S1 (Fäuste, Nahkampf, Schusswaffen) | live | Stilisierter Nahkampf, Rückzug, Alternativen (Bestechung/Flucht) | M4 | Trefferpunkte, K.O. ohne Save-Verlust | offen |
 
@@ -126,5 +126,5 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 ## Bewusste Abweichungen
 
-- Lumen und Pulse sind **fiktiv**. Die Hash-Linie trägt auf Leons Wunsch echte Produktnamen (Drysift, Frozen, Static, WPFF, Hash, Wax, La Mousse, THC-Liquid). Die Herstellung bleibt überall abstrakt (Station + Zutaten → Charge), ohne reale Verfahren, Mengen oder Temperaturen.
+- Lumen und Pulse sind **fiktiv**. Die Hash-Linie trägt auf Leons Wunsch echte Produktnamen (Drysift, Frozen, Static, WPFF, Hash, Wax, La Mousse, THC-Liquid), ebenso Vapes/Liquids mit Aromen. Die Herstellung bleibt überall abstrakt (Station + Zutaten → Charge), ohne reale Verfahren, Mengen oder Temperaturen.
 - Eigene Stadt, Figuren, Texte und prozedurale Low-Poly-Optik; keine Assets aus der Referenz.
