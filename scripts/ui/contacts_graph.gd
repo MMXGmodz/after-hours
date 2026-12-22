@@ -158,30 +158,56 @@ static func portrait(ci: CanvasItem, p: Vector2, rn: float, look: Dictionary) ->
 		var a := lerpf(a0, PI - a0, float(i) / 16.0)
 		sh.append(p + Vector2(cos(a), sin(a)) * (rn - 1.0))
 	ci.draw_colored_polygon(sh, shirt)
-	# head
-	var hc := p + Vector2(0, -rn * 0.12)
-	ci.draw_circle(hc, rn * 0.5, skin)
+	# head: egg shape, wide crown and narrow chin, like the 3D models
+	var hc := p + Vector2(0, -rn * 0.08)
+	var u := rn * 0.6
+	var egg := func(grow: float, from: float, to: float) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for i in 25:
+			var a := lerpf(from, to, i / 24.0)
+			var wide := 0.78 - 0.13 * sin(a)
+			out.append(hc + Vector2(cos(a) * (wide + grow), sin(a) * (1.0 + grow)) * u)
+		return out
 	var style := String(look.get("hair_style", "short"))
-	if style != "bald":
-		var pts := PackedVector2Array()
-		for i in 13:
-			var a := PI + PI * float(i) / 12.0
-			pts.append(hc + Vector2(cos(a), sin(a) * 0.8) * rn * 0.54)
-		pts.append(hc + Vector2(rn * 0.54, rn * 0.02))
-		ci.draw_colored_polygon(pts, hair)
-		if style == "long":
-			ci.draw_rect(Rect2(hc + Vector2(-rn * 0.56, -rn * 0.05), Vector2(rn * 0.18, rn * 0.55)), hair)
-			ci.draw_rect(Rect2(hc + Vector2(rn * 0.38, -rn * 0.05), Vector2(rn * 0.18, rn * 0.55)), hair)
-	if look.has("cap"):
-		ci.draw_rect(Rect2(hc + Vector2(-rn * 0.55, -rn * 0.5), Vector2(rn * 1.1, rn * 0.22)), Color(String(look["cap"])))
-	var eye := Color(0.08, 0.08, 0.1)
-	ci.draw_circle(hc + Vector2(-rn * 0.18, rn * 0.05), rn * 0.07, eye)
-	ci.draw_circle(hc + Vector2(rn * 0.18, rn * 0.05), rn * 0.07, eye)
+	if style == "long":
+		ci.draw_rect(Rect2(hc + Vector2(-0.95, -0.45) * u, Vector2(1.9, 1.35) * u), hair)
+	ci.draw_colored_polygon(egg.call(0.0, 0.0, TAU - 0.01), skin)
+	if style == "mohawk":
+		ci.draw_rect(Rect2(hc + Vector2(-0.12, -1.25) * u, Vector2(0.24, 0.5) * u), hair)
+	elif style in ["cap", "beanie"]:
+		var cap := Color(String(look.get("cap", "#33995a")))
+		ci.draw_colored_polygon(egg.call(0.1, PI + 0.42, TAU - 0.42), cap)
+		ci.draw_rect(Rect2(hc + Vector2(-0.85, -0.52) * u, Vector2(1.7, 0.14) * u), cap.darkened(0.2))
+	elif style != "bald":
+		ci.draw_colored_polygon(egg.call(0.08, PI + 0.45, TAU - 0.45), hair)
+		if style == "bun":
+			ci.draw_circle(hc + Vector2(0, -1.12) * u, 0.24 * u, hair)
 	if bool(look.get("beard", false)):
-		ci.draw_circle(hc + Vector2(0, rn * 0.3), rn * 0.25, hair)
+		match Character.beard_style(look):
+			"full":
+				ci.draw_colored_polygon(egg.call(0.03, 0.5, PI - 0.5), hair)
+			"mustache":
+				ci.draw_rect(Rect2(hc + Vector2(-0.3, 0.34) * u, Vector2(0.6, 0.12) * u), hair)
+			_:
+				ci.draw_rect(Rect2(hc + Vector2(-0.32, 0.34) * u, Vector2(0.64, 0.46) * u), hair, false, maxf(0.11 * u, 1.0))
+	var lids := clampf(float(look.get("lids", 0.2)), 0.0, 1.0)
+	for sx in [-1.0, 1.0]:
+		var e := hc + Vector2(sx * 0.33, -0.12) * u
+		ci.draw_circle(e + Vector2(0, 0.03) * u, 0.33 * u, skin.darkened(0.3))
+		ci.draw_circle(e, 0.27 * u, skin.darkened(0.06))
+		# white part between the lids
+		var open := lerpf(0.21, 0.11, lids)
+		var white := PackedVector2Array()
+		for i in 16:
+			var a := TAU * i / 16.0
+			white.append(e + Vector2(cos(a) * 0.26, sin(a) * open) * u)
+		ci.draw_colored_polygon(white, Color(0.97, 0.97, 0.95))
+		ci.draw_circle(e, 0.085 * u, Color(0.05, 0.05, 0.06))
+		ci.draw_line(hc + Vector2(sx * 0.12, -0.46) * u, hc + Vector2(sx * 0.6, -0.48) * u, hair, maxf(0.12 * u, 1.0))
 	if bool(look.get("glasses", false)):
-		ci.draw_arc(hc + Vector2(-rn * 0.18, rn * 0.05), rn * 0.13, 0, TAU, 12, Color(0.9, 0.9, 0.95), 1.5)
-		ci.draw_arc(hc + Vector2(rn * 0.18, rn * 0.05), rn * 0.13, 0, TAU, 12, Color(0.9, 0.9, 0.95), 1.5)
+		for sx in [-1.0, 1.0]:
+			ci.draw_rect(Rect2(hc + Vector2(sx * 0.33 - 0.28, -0.3) * u, Vector2(0.56, 0.36) * u), Color(0.07, 0.07, 0.09))
+	ci.draw_line(hc + Vector2(-0.2, 0.56) * u, hc + Vector2(0.2, 0.55) * u, Color(0.08, 0.05, 0.05), maxf(0.06 * u, 1.0))
 
 func _text(font: Font, center_pos: Vector2, text: String, fs: int, col: Color) -> void:
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

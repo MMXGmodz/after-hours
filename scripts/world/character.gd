@@ -1,13 +1,14 @@
 class_name Character
 extends RefCounted
-## Stylised low-poly cartoon people built from primitives: big oval head,
-## slim limbs, drawn eyes with lids, hair/cap, simple clothing. Faces -Z,
+## Stylised cartoon people built from procedural meshes (CharMesh): egg-shaped
+## head, big lidded eyes, slim limbs, simple clothing. Faces -Z,
 ## so look_at() turns them toward where they walk. No external assets.
 ##
 ## look keys (all optional): skin, shirt, pants, shoes, hair (color),
-## hair_style ("short" | "long" | "bun" | "cap" | "bald" | "mohawk"),
+## hair_style ("short" | "curly" | "long" | "bun" | "cap" | "beanie" | "bald" | "mohawk"),
 ## cap (color), lids (0 = wide awake .. 1 = sleepy), height (meters),
-## glasses (bool), vest (color), beard (bool), tie (color), jacket (color,
+## glasses (bool), wrinkles (bool), mood (-1..1 mouth), brows (color),
+## beard_style ("goatee" | "full" | "mustache"), vest (color), beard (bool), tie (color), jacket (color,
 ## open long jacket), bandana (color, over mouth and nose), headband (color),
 ## badge (bool, gold badge on chest and cap: Curfew Warden uniform)
 
@@ -24,8 +25,8 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 	var shirts := [Color(0.25, 0.45, 0.7), Color(0.7, 0.3, 0.3), Color(0.35, 0.55, 0.35), Color(0.8, 0.65, 0.25), Color(0.45, 0.35, 0.6), Color(0.3, 0.3, 0.33)]
 	var pants := [Color(0.2, 0.22, 0.35), Color(0.25, 0.25, 0.25), Color(0.35, 0.3, 0.25), Color(0.15, 0.15, 0.18)]
 	var hairs := [Color(0.12, 0.08, 0.05), Color(0.35, 0.22, 0.1), Color(0.75, 0.6, 0.3), Color(0.5, 0.5, 0.52), Color(0.6, 0.25, 0.15)]
-	var styles := ["short", "short", "long", "bun", "cap", "bald"]
-	return {
+	var styles := ["short", "short", "curly", "long", "bun", "cap", "beanie", "bald"]
+	var look := {
 		"skin": SKINS[rng.randi_range(0, SKINS.size() - 1)],
 		"shirt": shirts[rng.randi_range(0, shirts.size() - 1)],
 		"pants": pants[rng.randi_range(0, pants.size() - 1)],
@@ -35,6 +36,13 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		"lids": rng.randf_range(0.0, 0.6),
 		"height": rng.randf_range(1.62, 1.85),
 	}
+	if rng.randf() < 0.3:
+		look["jacket"] = [Color(0.55, 0.35, 0.12), Color(0.2, 0.22, 0.28), Color(0.35, 0.15, 0.12), Color(0.3, 0.35, 0.25)][rng.randi_range(0, 3)]
+	if rng.randf() < 0.3:
+		look["beard"] = true
+	if rng.randf() < 0.25:
+		look["wrinkles"] = true
+	return look
 
 static func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, rot: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE, emission: float = 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -76,114 +84,155 @@ static func _box(s: Vector3) -> BoxMesh:
 	m.size = s
 	return m
 
+static func _part(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, part: String = "") -> MeshInstance3D:
+	var mi := _mesh(parent, mesh, pos, color)
+	if part != "":
+		mi.set_meta("part", part)
+	return mi
+
+## Marks lids, brows, shadows and glasses so the cyclops effect can hide them.
+static func _eye_area(mi: MeshInstance3D) -> void:
+	mi.set_meta("eye_area", true)
+
+static var _shade_mats: Dictionary = {}
+
+## Unlit-looking soft shadow tone for the rings around the eyes.
+static func _shade_mat(skin: Color) -> StandardMaterial3D:
+	var key := skin.to_html()
+	if not _shade_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = skin.darkened(0.68)
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 1.0
+		_shade_mats[key] = m
+	return _shade_mats[key]
+
+## Which beard a person wears: look.beard_style, else a stable pick.
+static func beard_style(look: Dictionary) -> String:
+	if look.has("beard_style"):
+		return String(look["beard_style"])
+	return ["goatee", "full", "mustache"][absi(hash(str(look.get("hair")) + str(look.get("shirt")))) % 3]
+
 ## Builds the body under a new child node "Body" and returns it.
 static func build(parent: Node3D, look: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Body"
 	parent.add_child(root)
-	var hgt := float(look.get("height", 1.75))
-	var k := hgt / 1.75
-	root.scale = Vector3(1, k, 1)
+	root.scale = Vector3(1, float(look.get("height", 1.75)) / 1.75, 1)
 	var skin := c(look.get("skin"), SKINS[0])
 	var shirt := c(look.get("shirt"), Color(0.3, 0.5, 0.7))
 	var pants := c(look.get("pants"), Color(0.2, 0.22, 0.3))
-	var shoes := c(look.get("shoes"), Color(0.12, 0.1, 0.1))
-	var hair := c(look.get("hair"), Color(0.15, 0.1, 0.06))
-	# legs + shoes
-	for sx in [-0.1, 0.1]:
-		_mesh(root, _capsule(0.075, 0.86), Vector3(sx, 0.47, 0), pants).set_meta("leg", sx)
-		_mesh(root, _box(Vector3(0.13, 0.08, 0.24)), Vector3(sx, 0.04, -0.04), shoes).set_meta("shoe", sx)
-	# hips + torso (slightly tapered)
-	_mesh(root, _box(Vector3(0.32, 0.16, 0.2)), Vector3(0, 0.88, 0), pants)
-	var torso := CylinderMesh.new()
-	torso.top_radius = 0.2
-	torso.bottom_radius = 0.16
-	torso.height = 0.56
-	torso.radial_segments = 10
-	_mesh(root, torso, Vector3(0, 1.2, 0), shirt, Vector3.ZERO, Vector3(1, 1, 0.7))
-	if look.has("vest"):
-		_mesh(root, _box(Vector3(0.38, 0.42, 0.3)), Vector3(0, 1.2, 0), c(look["vest"], Color.ORANGE))
+	var shoes := c(look.get("shoes"), Color(0.16, 0.11, 0.08))
+	# legs, shoes, hips, belt
+	for sx in [-0.072, 0.072]:
+		_part(root, CharMesh.leg(), Vector3(sx, 0.47, 0), pants).set_meta("leg", sx)
+		_part(root, CharMesh.shoe(), Vector3(sx, 0.04, -0.01), shoes).set_meta("shoe", sx)
+	_part(root, CharMesh.hips(), Vector3.ZERO, pants)
+	_part(root, CharMesh.belt(), Vector3.ZERO, Color(0.1, 0.08, 0.07))
+	_part(root, _box(Vector3(0.05, 0.036, 0.012)), Vector3(0, 0.965, -0.104), Color(0.78, 0.78, 0.74))
+	# torso and outer clothing
+	_part(root, CharMesh.torso(), Vector3.ZERO, shirt)
+	var sleeve := shirt
 	if look.has("jacket"):
-		var jc := c(look["jacket"], Color(0.1, 0.08, 0.06))
-		for side in [-1.0, 1.0]:
-			_mesh(root, _box(Vector3(0.17, 0.62, 0.3)), Vector3(side * 0.12, 1.15, 0.01), jc)
+		sleeve = c(look["jacket"], Color(0.1, 0.08, 0.06))
+		_part(root, CharMesh.coat(0.42, 0.91, 1.49, 0.016), Vector3.ZERO, sleeve)
+	if look.has("vest"):
+		_part(root, CharMesh.coat(0.05, 0.98, 1.44, 0.014), Vector3.ZERO, c(look["vest"], Color.ORANGE))
 	if look.has("tie"):
-		_mesh(root, _box(Vector3(0.1, 0.05, 0.02)), Vector3(0, 1.43, -0.15), Color(0.95, 0.95, 0.95))
-		_mesh(root, _box(Vector3(0.05, 0.36, 0.02)), Vector3(0, 1.24, -0.15), c(look["tie"], Color.RED), Vector3(-0.1, 0, 0))
+		_part(root, _box(Vector3(0.1, 0.045, 0.03)), Vector3(0, 1.485, -0.068), Color(0.95, 0.95, 0.95))
+		_part(root, _box(Vector3(0.036, 0.4, 0.012)), Vector3(0, 1.26, -0.104), c(look["tie"], Color.RED))
 	if bool(look.get("badge", false)):
-		_mesh(root, _box(Vector3(0.06, 0.07, 0.02)), Vector3(-0.09, 1.33, -0.145), Color(1.0, 0.82, 0.3), Vector3.ZERO, Vector3.ONE, 0.6)
-	# shoulders/sleeves, arms, hands
+		_mesh(root, _box(Vector3(0.05, 0.06, 0.02)), Vector3(-0.075, 1.33, -0.108), Color(1.0, 0.82, 0.3), Vector3.ZERO, Vector3.ONE, 0.6)
+	# arms: long sleeves under a jacket, else a T-shirt sleeve and bare arm
 	for side in [-1.0, 1.0]:
-		_mesh(root, _sphere(0.085), Vector3(side * 0.22, 1.42, 0), shirt)
-		_mesh(root, _capsule(0.055, 0.62), Vector3(side * 0.26, 1.12, 0), skin, Vector3(0, 0, side * 0.12))
-		_mesh(root, _sphere(0.06), Vector3(side * 0.3, 0.8, 0), skin)
-	# neck + head: long oval head, slightly forward
-	_mesh(root, CylinderMesh.new(), Vector3(0, 1.52, 0), skin, Vector3.ZERO, Vector3(0.12, 0.12, 0.12))
+		if look.has("jacket") or look.has("tie") or bool(look.get("badge", false)):
+			_part(root, CharMesh.arm(side, 0.0, 1.0, 0.008), Vector3.ZERO, sleeve)
+		else:
+			_part(root, CharMesh.arm(side, 0.01, 0.97, 0.0), Vector3.ZERO, skin, "skin")
+			_part(root, CharMesh.arm(side, 0.58, 1.001, 0.009), Vector3.ZERO, sleeve)
+		_part(root, CharMesh.hand(side), Vector3.ZERO, skin, "skin")
+		_part(root, CharMesh.thumb(side), Vector3.ZERO, skin, "skin")
+	_part(root, CharMesh.neck(), Vector3.ZERO, skin, "skin")
+	_build_head(root, look, skin)
+	return root
+
+## Egg-shaped head with big bulging eyes, heavy lids, dark rings, blocky
+## brows, a plain line mouth and flat beards that follow the face.
+static func _build_head(root: Node3D, look: Dictionary, skin: Color) -> void:
+	var hair := c(look.get("hair"), Color(0.15, 0.1, 0.06))
 	var head := Node3D.new()
 	head.name = "Head"
 	head.position = Vector3(0, 1.8, -0.02)
 	root.add_child(head)
-	_mesh(head, _sphere(0.2, 0.52), Vector3.ZERO, skin)
-	# eyes: white, pupil, lid
+	_part(head, CharMesh.head(), Vector3.ZERO, skin, "skin")
 	var lids := clampf(float(look.get("lids", 0.2)), 0.0, 1.0)
+	var gaze := float(look.get("gaze", (absi(hash(str(look.get("shirt")))) % 5 - 2) * 0.09))
 	for side in [-1.0, 1.0]:
-		var e := Vector3(side * 0.075, 0.05, -0.17)
-		_mesh(head, _sphere(0.048), e, Color(0.97, 0.97, 0.95))
-		_mesh(head, _sphere(0.02), e + Vector3(0, -0.004, -0.04), Color(0.06, 0.05, 0.05))
-		# lid: flattened skin-colored sphere sliding down over the eye
-		_mesh(head, _sphere(0.053), e + Vector3(0, 0.05 - lids * 0.032, -0.004), skin.darkened(0.1), Vector3.ZERO, Vector3(1.04, 0.5, 1.04))
-		# brow
-		_mesh(head, _box(Vector3(0.07, 0.012, 0.02)), e + Vector3(0, 0.07, -0.03), hair.darkened(0.2), Vector3(0, 0, side * -0.15))
-	# nose + mouth
-	_mesh(head, _capsule(0.022, 0.1), Vector3(0, -0.04, -0.2), skin.darkened(0.05), Vector3(0.5, 0, 0))
-	_mesh(head, _box(Vector3(0.07, 0.01, 0.01)), Vector3(0, -0.12, -0.175), Color(0.3, 0.12, 0.1), Vector3(-0.2, 0, 0))
-	if bool(look.get("glasses", false)):
-		_mesh(head, _box(Vector3(0.26, 0.06, 0.02)), Vector3(0, 0.05, -0.21), Color(0.08, 0.08, 0.1), Vector3.ZERO, Vector3.ONE, 0.0)
-	if look.has("bandana"):
-		_mesh(head, _sphere(0.205, 0.3, true), Vector3(0, -0.09, -0.03), c(look["bandana"], Color.PURPLE), Vector3(PI, 0, 0), Vector3(1.02, 1.0, 1.05))
-	if look.has("headband"):
-		_mesh(head, _cyl(0.205, 0.035), Vector3(0, 0.1, 0.0), c(look["headband"], Color.RED))
+		var shade := MeshInstance3D.new()
+		shade.mesh = CharMesh.eye_shade(side)
+		shade.material_override = _shade_mat(skin)
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		head.add_child(shade)
+		_eye_area(shade)
+		var e := Vector3(side * CharMesh.EYE_X, CharMesh.EYE_Y, CharMesh.EYE_Z)
+		_part(head, _ball(CharMesh.EYE_R), e, Color(0.97, 0.97, 0.95), "eye")
+		var look_dir := Vector3(sin(gaze), -0.06, -cos(gaze)).normalized()
+		var pupil := _part(head, _ball(0.0155), e + look_dir * (CharMesh.EYE_R - 0.0005), Color(0.05, 0.045, 0.045), "pupil")
+		pupil.scale = Vector3(1, 1, 0.16)
+		pupil.rotation.y = -gaze
+		var up := _part(head, CharMesh.lid(lerpf(44.0, 12.0, lids), 115.0), e, skin, "skin")
+		var low := _part(head, CharMesh.lid(-115.0, lerpf(-46.0, -24.0, lids)), e, skin, "skin")
+		var brow := _part(head, CharMesh.brow(side), Vector3.ZERO, c(look.get("brows"), hair))
+		for n in [up, low, brow]:
+			_eye_area(n)
+		if bool(look.get("wrinkles", false)):
+			for w in CharMesh.wrinkles(side):
+				_eye_area(_part(head, w, Vector3.ZERO, skin.darkened(0.28)))
 	if bool(look.get("beard", false)):
-		_mesh(head, _sphere(0.12, 0.16, true), Vector3(0, -0.13, -0.09), hair, Vector3(PI, 0, 0))
-	# hair styles
-	match String(look.get("hair_style", "short")):
-		"short":
-			_mesh(head, _sphere(0.205, 0.36, true), Vector3(0, 0.11, 0.015), hair, Vector3(-0.3, 0, 0))
-		"long":
-			_mesh(head, _sphere(0.21, 0.38, true), Vector3(0, 0.11, 0.015), hair, Vector3(-0.25, 0, 0))
-			_mesh(head, _box(Vector3(0.4, 0.42, 0.14)), Vector3(0, -0.06, 0.12), hair)
-			for side in [-1.0, 1.0]:
-				_mesh(head, _box(Vector3(0.05, 0.38, 0.2)), Vector3(side * 0.19, -0.04, 0.0), hair)
-		"bun":
-			_mesh(head, _sphere(0.205, 0.36, true), Vector3(0, 0.11, 0.015), hair, Vector3(-0.3, 0, 0))
-			_mesh(head, _sphere(0.09), Vector3(0, 0.22, 0.14), hair)
-		"mohawk":
-			_mesh(head, _box(Vector3(0.05, 0.12, 0.34)), Vector3(0, 0.25, 0.03), hair, Vector3(-0.2, 0, 0))
-		"cap":
-			var cap := c(look.get("cap"), Color(0.2, 0.6, 0.3))
-			_mesh(head, _sphere(0.21, 0.36, true), Vector3(0, 0.12, 0.0), cap)
-			_mesh(head, _box(Vector3(0.3, 0.025, 0.2)), Vector3(0, 0.13, -0.24), cap, Vector3(0.12, 0, 0))
-			if bool(look.get("badge", false)):
-				_mesh(head, _box(Vector3(0.07, 0.06, 0.02)), Vector3(0, 0.22, -0.2), Color(1.0, 0.82, 0.3), Vector3(-0.3, 0, 0), Vector3.ONE, 0.6)
-		_:
-			pass
-	_tag_parts(root, skin)
-	return root
+		_part(head, CharMesh.beard(beard_style(look)), Vector3.ZERO, c(look.get("beard_color"), hair))
+	_part(head, CharMesh.mouth(float(look.get("mood", 0.0))), Vector3.ZERO, Color(0.08, 0.05, 0.05))
+	if bool(look.get("glasses", false)):
+		var frame := Color(0.07, 0.07, 0.09)
+		for side in [-1.0, 1.0]:
+			_eye_area(_part(head, _box(Vector3(0.118, 0.078, 0.012)), Vector3(side * 0.073, 0.045, -0.208), frame))
+			var temple := _part(head, _box(Vector3(0.01, 0.014, 0.22)), Vector3(side * 0.158, 0.06, -0.1), frame)
+			temple.rotation.y = side * 0.12
+			_eye_area(temple)
+		_eye_area(_part(head, _box(Vector3(0.05, 0.014, 0.012)), Vector3(0, 0.06, -0.208), frame))
+	if look.has("bandana"):
+		_part(head, CharMesh.band(-0.25, -0.04, 0.013), Vector3.ZERO, c(look["bandana"], Color.PURPLE))
+	_build_hair(head, look, hair)
+	if look.has("headband"):
+		_part(head, CharMesh.band(0.145, 0.185, 0.034), Vector3.ZERO, c(look["headband"], Color.RED))
 
-## Marks skin and eye meshes so effects can recolour or hide them later.
-static func _tag_parts(root: Node3D, skin: Color) -> void:
-	for n in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		var m := mi.material_override as StandardMaterial3D
-		if m == null:
-			continue
-		var col := m.albedo_color
-		if col.is_equal_approx(skin) or col.is_equal_approx(skin.darkened(0.1)) or col.is_equal_approx(skin.darkened(0.05)):
-			mi.set_meta("part", "skin")
-		elif col.is_equal_approx(Color(0.97, 0.97, 0.95)):
-			mi.set_meta("part", "eye")
-		elif col.is_equal_approx(Color(0.06, 0.05, 0.05)):
-			mi.set_meta("part", "pupil")
+static func _build_hair(head: Node3D, look: Dictionary, hair: Color) -> void:
+	match String(look.get("hair_style", "short")):
+		"short", "long", "curly":
+			_part(head, CharMesh.hair(String(look.get("hair_style", "short"))), Vector3.ZERO, hair)
+		"bun":
+			_part(head, CharMesh.hair("short"), Vector3.ZERO, hair)
+			_part(head, _ball(0.075), Vector3(0, 0.24, 0.13), hair)
+		"mohawk":
+			for i in 7:
+				var a := lerpf(-0.95, 1.5, i / 6.0)
+				var spike := _part(head, _box(Vector3(0.036, 0.12, 0.075)), Vector3(0, 0.07 + cos(a) * 0.225, sin(a) * 0.215), hair)
+				spike.rotation.x = a
+		"cap", "beanie":
+			var style := String(look["hair_style"])
+			var col := c(look.get("cap"), Color(0.2, 0.6, 0.3))
+			_part(head, CharMesh.hair("under"), Vector3.ZERO, hair)
+			_part(head, CharMesh.hat(style), Vector3.ZERO, col)
+			if style == "cap":
+				_part(head, CharMesh.visor(), Vector3.ZERO, col.darkened(0.15))
+			if bool(look.get("badge", false)):
+				_mesh(head, _box(Vector3(0.06, 0.055, 0.02)), Vector3(0, 0.215, -0.17), Color(1.0, 0.82, 0.3), Vector3(-0.4, 0, 0), Vector3.ONE, 0.6)
+
+static func _ball(r: float) -> SphereMesh:
+	var m := _sphere(r)
+	m.radial_segments = 24
+	m.rings = 14
+	return m
 
 ## Tiny procedural idle/walk animation: bob + arm/leg swing is too costly
 ## for primitives, so we sway the whole body slightly while moving.
@@ -222,7 +271,7 @@ static func sit(body: Node3D, on: bool) -> void:
 				m.rotation = Vector3(PI / 2, 0, 0)
 				m.scale = Vector3(1, 0.55, 1)
 				var shin := MeshInstance3D.new()
-				shin.mesh = _capsule(0.07, 0.46)
+				shin.mesh = _capsule(0.055, 0.46)
 				shin.material_override = m.material_override
 				shin.position = Vector3(sx, 0.63, -0.46)
 				shin.set_meta("shin", true)
@@ -233,7 +282,7 @@ static func sit(body: Node3D, on: bool) -> void:
 				m.scale = Vector3.ONE
 		elif c.has_meta("shoe"):
 			var sx2 := float(c.get_meta("shoe"))
-			(c as Node3D).position = Vector3(sx2, 0.42, -0.52) if on else Vector3(sx2, 0.04, -0.04)
+			(c as Node3D).position = Vector3(sx2, 0.42, -0.52) if on else Vector3(sx2, 0.04, -0.01)
 
 ## Dance on the spot (parties): bounce and sway with a per-person offset.
 static func dance(body: Node3D, t: float, offset: float) -> void:
@@ -374,7 +423,7 @@ static func show_effects(parent: Node3D, variant: String, seconds: float = 40.0)
 				if head != null:
 					for n in head.find_children("*", "MeshInstance3D", true, false):
 						var part := String(n.get_meta("part", ""))
-						if part == "eye" or part == "pupil" or (n as MeshInstance3D).position.y > 0.02 and (n as MeshInstance3D).position.y < 0.13 and absf((n as MeshInstance3D).position.x) > 0.04 and (n as MeshInstance3D).position.z < -0.15:
+						if part == "eye" or part == "pupil" or bool(n.get_meta("eye_area", false)):
 							n.visible = false
 					var e := _mesh(head, _sphere(0.075), Vector3(0, 0.06, -0.16), Color(0.97, 0.97, 0.95))
 					e.set_meta("fx_added", true)
