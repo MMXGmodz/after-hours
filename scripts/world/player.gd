@@ -88,7 +88,7 @@ func refresh_look() -> void:
 		c.queue_free()
 	Character.build(body, Game.session.wardrobe.look())
 	var st := Game.session.player_inv.get_slot(hotbar_index)
-	if st != null and WeaponModels.has(st.id):
+	if st != null and (WeaponModels.has(st.id) or GunModels.has(st.id)):
 		Character.hold(body.get_child(0), st.id)
 
 func set_input_enabled(v: bool) -> void:
@@ -224,7 +224,7 @@ func _set_ride(vid: String) -> void:
 		head.position = Vector3(-0.38, 1.15, 0.15)
 		head.rotation.x = 0.0
 	else:
-		m.scale = Vector3.ONE * (2.0 if vid == "skateboard" else 3.0)
+		m.scale = Vector3.ONE * (2.0 if bool(Game.db.vehicles[vid].get("board", false)) else 3.0)
 		head.position = Vector3(0, 1.75, 0)
 	set_third_person(third_person)
 
@@ -317,13 +317,17 @@ func _physics_process(delta: float) -> void:
 		if dir.length() > 1.0:
 			dir = dir.normalized()
 		if ride != "":
-			speed = ride_speed
+			speed = ride_speed * _ground
 		elif Input.is_action_pressed("sprint"):
 			speed = SPRINT
 		elif Input.is_action_pressed("crouch"):
 			speed = CROUCH
 		if Input.is_action_just_pressed("jump") and is_on_floor():
-			velocity.y = JUMP
+			velocity.y = JUMP if ride == "" else float(Game.db.vehicles[ride].get("jump", JUMP))
+	_ground_t -= delta
+	if ride != "" and _ground_t <= 0.0:
+		_ground_t = 0.3
+		_ground = 1.0 if bool(Game.db.vehicles[ride].get("offroad", false)) or not on_grass() else 0.62
 	var stand := 1.75 if ride != "" else 1.6
 	head.position.y = lerpf(head.position.y, 1.05 if (input_enabled and ride == "" and Input.is_action_pressed("crouch")) else stand, 10 * delta)
 	var acc := 4.0 if ride != "" else 12.0
@@ -345,6 +349,20 @@ func _physics_process(delta: float) -> void:
 			_step_t = 0.0
 			Sfx.play(self, "step", randf_range(0.8, 1.2))
 	_update_focus()
+
+var _ground := 1.0
+var _ground_t := 0.0
+
+## Small wheels hate grass and dirt.
+func on_grass() -> bool:
+	var plan := CityPlan.shared()
+	var p := Vector2(global_position.x, global_position.z)
+	if plan.in_keep(p) or plan.road_dist(p) < 1.5 or plan.path_dist(p) < 1.5:
+		return false
+	for v in plan.venues:
+		if (plan.venues[v]["rect"] as Rect2).grow(3.0).has_point(p):
+			return false
+	return not plan.park_at(p) in ["skate", "court", "plaza"]
 
 ## Boards and scooters leave a short glowing trail behind their wheels.
 func _update_trail(delta: float, flat: float) -> void:

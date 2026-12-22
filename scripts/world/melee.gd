@@ -82,6 +82,7 @@ func _process(delta: float) -> void:
 	var p := world.player
 	var st := s.player_inv.get_slot(p.hotbar_index)
 	var id := st.id if st != null and not s.combat.weapon(st.id).is_empty() and p.ride == "" else ""
+	var gun := st != null and GunModels.has(st.id)
 	if id != weapon_id:
 		weapon_id = id
 		for c in hand.get_children():
@@ -91,7 +92,7 @@ func _process(delta: float) -> void:
 			WeaponModels.build(hand, id)
 			for m in hand.find_children("*", "MeshInstance3D", true, false):
 				(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if p.body.get_child_count() > 0:
+		if p.body.get_child_count() > 0 and not gun:
 			Character.hold(p.body.get_child(0), id)
 	hand.visible = not p.third_person and p.input_enabled
 	_swing = maxf(0.0, _swing - delta)
@@ -100,7 +101,8 @@ func _process(delta: float) -> void:
 	if not _landed and k > 0.38 or not _landed and _swing <= 0.0:
 		_landed = true
 		_strike()
-	p.arm_pose = 0.0 if weapon_id == "" else (0.55 if _swing <= 0.0 else lerpf(2.5, 0.3, smoothstep(0.1, 0.7, k)))
+	if not gun:
+		p.arm_pose = 0.0 if weapon_id == "" else (0.55 if _swing <= 0.0 else lerpf(2.5, 0.3, smoothstep(0.1, 0.7, k)))
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.4

@@ -290,7 +290,24 @@ func _person(pos: Vector3, yaw: float, look: Dictionary) -> Node3D:
 
 # ------------------------------------------------------------------- logic
 ## Front desk: settle a low wanted level, or hear why not.
+## Counter talk: settle a fine, apply for a gun licence.
 func _use_desk() -> void:
+	var s := Game.session
+	var opts: Array = []
+	if s.police.level() > 0:
+		opts.append([Loc.t("desk.fine", {"fine": s.police.fine_amount()}), _pay_desk])
+	if not s.guns.licensed():
+		opts.append([Loc.t("desk.licence", {"p": Guns.LICENCE_COST}), _licence])
+	opts.append([Loc.t("desk.bye"), func() -> void: pass])
+	world.ui.open_talk(Loc.t("desk.title"), Loc.t("desk.hello_licensed" if s.guns.licensed() else "desk.hello"), opts)
+
+func _licence() -> void:
+	var s := Game.session
+	var r := s.guns.buy_licence()
+	Sfx.play(self, "cash" if r["ok"] else "error")
+	Character.say((staff[0] as Node3D).get_parent() as Node3D, Loc.t("say.licence") if r["ok"] else Loc.t(String(r["err"])), 4.0)
+
+func _pay_desk() -> void:
 	var s := Game.session
 	var who := (staff[0] as Node3D).get_parent() as Node3D
 	var r := s.police.pay_fine()

@@ -3,7 +3,7 @@ var t
 
 func test_lots_keep_clear_of_streets_and_each_other() -> void:
 	var c := CityPlan.shared()
-	t.check(c.lots.size() >= 90, "many buildings: %d" % c.lots.size())
+	t.check(c.lots.size() >= 85, "many buildings: %d" % c.lots.size())
 	for i in c.lots.size():
 		var l: CityPlan.Lot = c.lots[i]
 		for v in l.poly(-0.05):

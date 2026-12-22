@@ -50,7 +50,7 @@ Scheunen-Welle (Scheune, Ernte, Mix, Dealer, Gratisprobe, Südstraße, 3. Person
 Casino (am Ostende von Saltwick), Geldautomaten, Karte, Figuren: `godot --path . -- --casino-shots=/tmp/casino-shots` (Ordner muss existieren)
 
 Polizei: `-- --police-shots=DIR` · Drehtisch und Brick-Presse: `-- --roll-shots=DIR` · Tabletten-Designer: `-- --pill-shots=DIR` (Ordner muss existieren)
-Große Stadt, Wetter, Karte: `-- --city-shots=DIR` · Läden, Autohaus, Waffen, Straßenleben: `-- --town-shots=DIR` (Ordner muss existieren)
+Waffenläden, Schwarzmarkt, Laptop, Auspacken, Bau-Vorschau: `-- --guns-shots=DIR` (Umgebung `AH_PART=a|b|c` für einen Teil) · Große Stadt, Wetter, Karte: `-- --city-shots=DIR` · Läden, Autohaus, Waffen, Straßenleben: `-- --town-shots=DIR` (Ordner muss existieren)
 Alle Kunden-Figuren nebeneinander: `godot --path . res://tools/char_shots.tscn -- --out=/tmp/chars` (Ordner muss existieren)
 
 ## Steuerung
@@ -65,9 +65,10 @@ Alle Kunden-Figuren nebeneinander: `godot --path . res://tools/char_shots.tscn -
 | Pause | Esc | Start/Menu |
 | Hotbar | 1–9, Mausrad | LB / RB |
 | Tasche / Inventar | I | Y |
+| Schießen / Zielen / Nachladen (Waffe in der Hand) | Linksklick / rechte Maustaste / R | RT / LT / Steuerkreuz links |
 | Fahrzeug auf/ab, Auto aussteigen | F | B |
 | Kamera 1./3. Person | V | Steuerkreuz hoch |
-| Bau-Modus (E aufheben/abstellen, R drehen, Q verkaufen, T Möbelkatalog) | B | Steuerkreuz runter |
+| Bau-Modus (E aufheben/abstellen, R drehen, X einlagern, Q verkaufen, T Möbelkatalog) | B | Steuerkreuz runter |
 | Auto: Gas/Bremse, Lenken | W/S, A/D | linker Stick |
 | Schnellspeichern / -laden | F5 / F9 | – |
 | Debug-Overlay (F6 +1 h, F7 +100 $) | F3 | – |

@@ -23,6 +23,8 @@ const ACTIONS := {
 	"camera": [KEY_V, JOY_BUTTON_DPAD_UP],
 	"build": [KEY_B, JOY_BUTTON_DPAD_DOWN],
 	"attack": [null, [JOY_AXIS_TRIGGER_RIGHT, 1.0]],
+	"reload": [KEY_R, JOY_BUTTON_DPAD_LEFT],
+	"aim": [null, [JOY_AXIS_TRIGGER_LEFT, 1.0]],
 	"hotbar_next": [null, JOY_BUTTON_RIGHT_SHOULDER],
 	"hotbar_prev": [null, JOY_BUTTON_LEFT_SHOULDER],
 	"debug_overlay": [KEY_F3, null],
@@ -31,7 +33,7 @@ const ACTIONS := {
 	"debug_skip_hour": [KEY_F6, null],
 	"debug_money": [KEY_F7, null],
 }
-const REBINDABLE := ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch", "interact", "phone", "inventory", "vehicle", "camera", "build"]
+const REBINDABLE := ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch", "interact", "phone", "inventory", "vehicle", "camera", "build", "reload"]
 
 static func setup(bindings: Dictionary = {}) -> void:
 	for action in ACTIONS:
@@ -59,6 +61,9 @@ static func setup(bindings: Dictionary = {}) -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("attack", click)
+	var rclick := InputEventMouseButton.new()
+	rclick.button_index = MOUSE_BUTTON_RIGHT
+	InputMap.action_add_event("aim", rclick)
 	for i in 9:
 		var a := "hotbar_%d" % (i + 1)
 		if InputMap.has_action(a):

@@ -13,6 +13,8 @@ const CAT_COLORS := {
 	"equipment": Color(0.6, 0.45, 0.3),
 	"weapon": Color(0.75, 0.3, 0.25),
 	"valuable": Color(0.85, 0.68, 0.25),
+	"gun": Color(0.55, 0.35, 0.3),
+	"ammo": Color(0.6, 0.5, 0.25),
 }
 
 var item_id := ""
@@ -34,7 +36,7 @@ static func make(parent: Node, id: String, px: float = 64.0, variant: String = "
 	return ic
 
 static func category_of(id: String) -> String:
-	if Game.db.stations.has(id) or Game.db.vehicles.has(id):
+	if Game.db.stations.has(id) or Game.db.vehicles.has(id) or Game.db.furniture.has(id):
 		return "equipment"
 	return String(Game.db.item(id).get("category", "ingredient"))
 
@@ -61,6 +63,8 @@ func _initials() -> String:
 	var n := Game.db.item_name(item_id)
 	if Game.db.stations.has(item_id):
 		n = Loc.t(String(Game.db.stations[item_id]["name_key"]))
+	elif Game.db.furniture.has(item_id):
+		n = Loc.t(String(Game.db.furniture[item_id]["name_key"]))
 	elif Game.db.vehicles.has(item_id):
 		n = Loc.t(String(Game.db.vehicles[item_id]["name_key"]))
 	var parts := n.split(" ", false)

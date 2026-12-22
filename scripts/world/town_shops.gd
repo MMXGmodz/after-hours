@@ -17,7 +17,7 @@ func build(p_world: World) -> void:
 	_pawn(v["pawn"]["rect"])
 	_autos(v["autos"]["rect"])
 	for k in v:
-		if k != "autos":
+		if not k in ["autos", "market", "rv"]:
 			world.map_rects.append([v[k]["rect"], Color.GRAY])
 
 func _process(delta: float) -> void:

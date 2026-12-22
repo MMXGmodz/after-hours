@@ -18,6 +18,7 @@ var roll_only := false
 var pill_only := false
 var city_only := false
 var town_only := false
+var guns_only := false
 var street_only := false
 var ui_only := false
 var _t: float = 0.0
@@ -51,6 +52,9 @@ func _ready() -> void:
 		elif a.begins_with("--city-shots="):
 			shots_dir = a.split("=")[1]
 			city_only = true
+		elif a.begins_with("--guns-shots="):
+			shots_dir = a.split("=")[1]
+			guns_only = true
 		elif a.begins_with("--town-shots="):
 			shots_dir = a.split("=")[1]
 			town_only = true
@@ -72,6 +76,8 @@ func _ready() -> void:
 			_run_roll_shots()
 		elif city_only:
 			_run_city_shots()
+		elif guns_only:
+			_run_guns_shots()
 		elif town_only:
 			_run_town_shots()
 		elif pill_only:
@@ -263,7 +269,7 @@ func _run_shots() -> void:
 	world.ui.open_phone()
 	var ph := world.ui.current as PhonePanel
 	for tab in [[4, "11_phone_map"], [5, "12_phone_recipes"], [6, "13_phone_supplier"], [3, "14_phone_tasks"]]:
-		ph.tabs.current_tab = tab[0]
+		ph.open_app(tab[0])
 		await _shot(tab[1])
 	world.ui.current.close()
 	p.global_position = Vector3(-38, 0.1, 4)
@@ -345,7 +351,7 @@ func _run_ui_shots() -> void:
 	s.customers["otto"].trust = 0.8
 	world.ui.open_phone()
 	var ph := world.ui.current as PhonePanel
-	ph.tabs.current_tab = 2
+	ph.open_app(2)
 	ph.graph.select("otto")
 	await _shot("ui_05_phone_contacts")
 	ph.graph.select("pike")
@@ -403,7 +409,7 @@ func _run_content_shots() -> void:
 	s.assign("lena", "garage_sieve", "sift_haze", "garage_rack")
 	s.advance_minutes(2)
 	world.ui.open_phone()
-	(world.ui.current as PhonePanel).tabs.current_tab = 8
+	(world.ui.current as PhonePanel).open_app(8)
 	await _shot("c_05_phone_staff")
 	world.ui.current.close()
 	p.global_position = Garage.CENTER + Vector3(-1.0, 0.1, 0.0)
@@ -484,7 +490,7 @@ func _run_street_shots() -> void:
 	await _shot("s_02_mixer_panel")
 	world.ui.current.close()
 	world.ui.open_phone()
-	(world.ui.current as PhonePanel).tabs.current_tab = 5
+	(world.ui.current as PhonePanel).open_app(5)
 	await _shot("s_03_flavours")
 	world.ui.current.close()
 	# groups by day and evening
@@ -640,9 +646,9 @@ func _run_casino_shots() -> void:
 	_aim(Vector3(68.2, 0.1, -4.6), Vector3(66.0, 1.2, -7.8))
 	await _shot("c_10_atm_saltwick")
 	ui.open_phone()
-	ui.current.tabs.current_tab = 4
+	ui.current.open_app(4)
 	await _shot("c_11_map")
-	ui.current.tabs.current_tab = 2
+	ui.current.open_app(2)
 	await _shot("c_12_contacts")
 	ui._close_current()
 	s.clock.total_minutes = (s.clock.day() + 1) * 1440 + 12 * 60
@@ -747,7 +753,7 @@ func _run_barn_shots() -> void:
 	s.dealers["nico"]["cash"] = 214
 	world.ui.open_phone()
 	var ph := world.ui.current as PhonePanel
-	ph.tabs.current_tab = ph.tabs.get_tab_count() - 1
+	ph.open_app(ph.tabs.get_tab_count() - 1)
 	await _shot("b_08_phone_dealers")
 	world.ui.current.close()
 	var nico: Interactable = world.south.dealer_items["nico"]
@@ -942,7 +948,7 @@ func _run_m3_shots() -> void:
 	await _shot("m_06_cleaner_at_work")
 	world.ui.open_phone()
 	var ph := world.ui.current as PhonePanel
-	ph.tabs.current_tab = 8
+	ph.open_app(8)
 	await _wait(0.6)
 	await _shot("m_07_phone_staff_roles")
 	world.ui.current.close()
@@ -962,7 +968,7 @@ func _run_m3_shots() -> void:
 	await _shot("m_11_crane_yard")
 	world.ui.open_phone()
 	ph = world.ui.current as PhonePanel
-	ph.tabs.current_tab = 4
+	ph.open_app(4)
 	await _wait(0.8)
 	await _shot("m_12_phone_map_standing")
 	world.ui.current.close()
@@ -1008,10 +1014,10 @@ func _e2e_m2(s: GameSession) -> Array:
 		fails.append("desk purchase / desk visible")
 	world.ui.open_phone()
 	var ph := world.ui.current as PhonePanel
-	if ph.tabs.get_tab_count() != 10:
+	if ph.tabs.get_tab_count() != 12:
 		fails.append("phone tabs: %d" % ph.tabs.get_tab_count())
 	for i in ph.tabs.get_tab_count():
-		ph.tabs.current_tab = i
+		ph.open_app(i)
 		await _wait(0.1)
 	ph._cart("glowspore", 5)
 	ph._cart("blank_board", 5)
@@ -1155,6 +1161,132 @@ func _e2e_melee(s: GameSession) -> Array:
 	s.player_inv.remove("w_bat", 1)
 	return fails
 
+## Licence at the desk, gun shop with range, Keel and night market by night,
+## camper, laptop, a parcel on the doorstep, build mode from the store room.
+func _e2e_guns(s: GameSession) -> Array:
+	var fails: Array = []
+	var p := world.player
+	world.traffic.set_active(false)
+	s.rank = maxi(s.rank, 2)
+	s.wallet.earn(6000, "debug", "e2e")
+	s.clock.total_minutes = (s.clock.day() + 1) * 1440 + 11 * 60
+	s.police.cool(0.0)
+	world.station._use_desk()
+	if not world.ui.current is TalkPanel:
+		fails.append("police desk has no menu")
+	world.ui.current.close()
+	world.station._licence()
+	if not s.guns.licensed():
+		fails.append("no licence at the desk")
+	world.shady._refresh()
+	var legs := {"guns": [Vector3(-38.1, 0, -66), Vector3(-38.1, 0, -72), Vector3(-37.9, 0, -77.4)],
+		"range": [Vector3(-38.1, 0, -72), Vector3(-34.9, 0, -71.4), Vector3(-31.2, 0, -71.4), Vector3(-31.2, 0, -72.6)],
+		"camper": [Vector3(-88.05, 0, 119), Vector3(-88.05, 0, 117.4)]}
+	for k in legs:
+		var bl := _blocked_legs(legs[k])
+		if not bl.is_empty():
+			fails.append("way to %s blocked: %s" % [k, bl])
+	if world.shady.market.visible or world.shady.keel_open[0].visible:
+		fails.append("market or Keel open by day")
+	world.ui.open_guns(false)
+	(world.ui.current as GunShopPanel)._buy("g_heron")
+	for i in 2:
+		(world.ui.current as GunShopPanel)._buy("ammo_pistol")
+	world.ui.current.close()
+	var slot := -1
+	for i in 9:
+		var st := s.player_inv.get_slot(i)
+		if st != null and st.id == "g_heron":
+			slot = i
+	if slot < 0:
+		return fails + ["revolver not in the hotbar"]
+	p.select_hotbar(slot)
+	p.set_input_enabled(true)
+	_aim(Vector3(-31.2, 0.1, -72.4), Vector3(-31.2, 1.55, -80.6))
+	await _wait(0.3)
+	s.guns.reload("g_heron")
+	for i in 5:
+		p.head.rotation.x = atan2(-0.05, 8.2)
+		world.gunplay.fire()
+		await _wait(0.7)
+	if world.gunplay.hits_on_targets < 3 or s.police.level() > 0:
+		fails.append("shooting range: %d of 5 on the target, %d badges" % [world.gunplay.hits_on_targets, s.police.level()])
+	# walk up the camper steps
+	p.global_position = Vector3(-88.05, 0.1, 117.2)
+	p.rotation.y = 0.0
+	Input.action_press("move_forward")
+	await _wait(1.6)
+	Input.action_release("move_forward")
+	if p.global_position.z > 114.8 or p.global_position.y < 0.4:
+		fails.append("cannot walk into the camper: %s" % p.global_position)
+	var left := s.finds.rv_left().size()
+	world.shady._rv_take(0)
+	if s.finds.rv_left().size() != left - 1 or int(s.mail.store.get("uv_frame", 0)) != 1:
+		fails.append("camper loot")
+	# laptop, order, parcel, unpack, set up
+	world.ui.open_laptop()
+	for i in 15:
+		(world.ui.current as PhonePanel).open_app(i)
+		await _wait(0.05)
+	world.ui.current.close()
+	s.mail.order({"laptop_desk": 1}, "room", true)
+	s.advance_minutes(60)
+	world.shady.sync_parcels()
+	if world.shady.parcel_nodes.size() != 1:
+		fails.append("no parcel on the doorstep")
+	else:
+		world.ui.open_parcel(int(s.mail.parcels[0]["id"]))
+		(world.ui.current as UnpackPanel)._advance(1.0)
+		await _wait(1.2)
+		world.ui.current.close()
+	if int(s.mail.store.get("laptop_desk", 0)) != 1:
+		fails.append("parcel not unpacked")
+	p.global_position = World.ROOM + Vector3(0.4, 0.1, 0.8)
+	world.placement.toggle()
+	if not world.placement.buy_and_hold("laptop_desk", true)["ok"]:
+		fails.append("stored desk cannot be set up")
+	await _wait(0.2)
+	world.placement._store_held()
+	world.placement.stop()
+	if int(s.mail.store.get("laptop_desk", 0)) != 1:
+		fails.append("desk not back in store")
+	# pat-down: hidden goods pass
+	s.police.at_least(1)
+	var res: Array = []
+	world.ui.open_search(func(ok: bool) -> void: res.append(ok))
+	for i in 400:
+		if not world.ui.current is SearchPanel or not res.is_empty():
+			break
+		(world.ui.current as SearchPanel).step(0.05, -1, true)
+		if i % 20 == 0:
+			await _wait(0.05)
+	await _wait(0.2)
+	if res.is_empty():
+		fails.append("body search never ends")
+	if world.ui.current != null:
+		world.ui.current.close()
+	s.police.cool(0.0)
+	# night: both secret places open, ways in are free
+	s.clock.total_minutes = 1 * 1440 + 23 * 60 if s.clock.day() < 1 else s.clock.day() * 1440 + 23 * 60
+	while s.night_market.raided():
+		s.clock.total_minutes += 1440
+	world.shady._refresh()
+	await _wait(0.1)
+	if not world.shady.market.visible or not world.shady.keel_open[0].visible or world.shady.keel_door.visible:
+		fails.append("market or Keel closed at night")
+	for l in [[Vector3(96.5, 0, 48), Vector3(96.5, 0, 41)], [Vector3(117.25, 0, 47), Vector3(117.25, 0, 38.2)]]:
+		var bl := _blocked_legs(l)
+		if not bl.is_empty():
+			fails.append("night place blocked: %s" % [bl])
+	s.clock.total_minutes += 13 * 60
+	world.shady._refresh()
+	for i in s.player_inv.size():
+		var st := s.player_inv.get_slot(i)
+		if st != null and (st.id == "g_heron" or st.id == "ammo_pistol"):
+			s.player_inv.take_from_slot(i, st.qty)
+	p.global_position = World.ROOM + Vector3(0, 0.1, 0)
+	return fails
+
 func _e2e_police(s: GameSession) -> Array:
 	var fails: Array = []
 	s.police.at_least(1)
@@ -1242,6 +1374,184 @@ func _life_shots() -> void:
 	print("TOWN fps ", Engine.get_frames_per_second(), " draw ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 
 ## Clothes shop, pawn shop, dealer, driving, own figure.
+## Gun shops, night market, camper, laptop, GULLBOX, build mode, search and
+## unpacking. Env AH_PART = a (phone), b (places) or c (panels), else all.
+func _run_guns_shots() -> void:
+	var part := OS.get_environment("AH_PART")
+	Game.new_session("ci_guns_shots" + part, 791)
+	_start_world()
+	var s := Game.session
+	s.rank = 4
+	s.wallet.bank = 60000
+	s.wallet.cash = 5000
+	s.weather.forced = "clear"
+	s.rent_property("barn")
+	s.clock.total_minutes = s.clock.day() * 1440 + 12 * 60
+	for cid in s.customers:
+		s.customers[cid].unlocked = true
+		s.customers[cid].trust = fmod(cid.hash() % 100 / 100.0, 1.0)
+		s.customers[cid].addiction = cid.hash() % 60 / 100.0
+	for id in ["lumen_vial", "pulse_chip", "haze_joint", "coke_brick", "mdma", "vape_pen", "cocaine", "ketamine"]:
+		if not s.db.item(id).is_empty():
+			s.stats["produced"][id] = 12
+	s.market.toggle_fav("lumen_vial")
+	s.market.set_listed("coke_brick", false)
+	await _wait(1.0)
+	world.skies.snap()
+	if part in ["", "a"]:
+		await _guns_phone(s)
+	if part in ["", "b"]:
+		await _guns_places(s)
+	if part in ["", "c"]:
+		await _guns_panels(s)
+	get_tree().quit(0)
+
+func _close_ui() -> void:
+	if world.ui.current != null:
+		world.ui.current.close()
+	await _wait(0.2)
+
+func _guns_phone(s: GameSession) -> void:
+	world.ui.open_phone()
+	await _icons_done()
+	await _shot("a_00_phone_home")
+	var ph := world.ui.current as PhonePanel
+	for i in [10, 11]:
+		ph.open_app(i)
+		await _icons_done()
+		await _wait(1.0)
+		await _shot("a_%02d_phone_app" % i)
+	await _close_ui()
+	s.mail.order({"uv_frame": 1, "baggie": 40}, "room", true)
+	s.advance_minutes(50)
+	s.mail.order({"laptop_desk": 1, "shelf_metal": 1} if s.db.furniture.has("shelf_metal") else {"laptop_desk": 1}, "room", false)
+	world.ui.open_laptop()
+	ph = world.ui.current as PhonePanel
+	await _icons_done()
+	await _shot("a_20_laptop_home")
+	for i in 15:
+		ph.open_app(i)
+		await _icons_done()
+		await _wait(0.6)
+		await _shot("a_%02d_laptop_app" % (30 + i))
+		if i == 2:
+			ph.graph.select("juno")
+			await _shot("a_32b_contact")
+			ph.show_district("saltwick")
+			await _shot("a_32c_district")
+	await _close_ui()
+
+func _guns_places(s: GameSession) -> void:
+	_aim(Vector3(-34, 0.1, -62.5), Vector3(-34.5, 3.4, -70))
+	await _shot("b_00_guns_front")
+	_aim(Vector3(-36.5, 0.1, -71.5), Vector3(-37.5, 1.7, -81))
+	await _shot("b_01_guns_inside")
+	_aim(Vector3(-31.2, 0.1, -72.4), Vector3(-31.2, 1.5, -81))
+	s.player_inv.add("g_heron", 1)
+	s.player_inv.add("ammo_pistol", 50)
+	s.guns.buy_licence()
+	world.player.hotbar_index = 0
+	s.guns.reload("g_heron")
+	await _wait(1.0)
+	await _shot("b_02_range")
+	world.gunplay.fire()
+	await _snap("b_03_range_shot")
+	await _wait(0.5)
+	await _shot("b_04_range_hit")
+	_aim(Vector3(-16.6, 0.1, -5.5), Vector3(-16.2, 0.3, -8.6))
+	s.mail.order({"baggie": 40}, "room", true)
+	s.advance_minutes(50)
+	await _wait(1.5)
+	await _shot("b_05_parcel")
+	_aim(Vector3(-89, 0.1, 122), Vector3(-89, 1.6, 113))
+	await _shot("b_06_camper")
+	_aim(Vector3(-86.6, 0.65, 114.2), Vector3(-92, 1.4, 113.2))
+	await _shot("b_07_camper_in")
+	_aim(Vector3(-90.4, 0.65, 114.2), Vector3(-85.5, 1.2, 113.0))
+	await _shot("b_08_camper_in2")
+	_aim(Vector3(101.6, 0.1, 71.0), Vector3(101.6, 0.2, 68.4))
+	await _shot("b_09_lost_board")
+	s.clock.total_minutes = s.clock.day() * 1440 + 23 * 60
+	s.weather.forced = "clear"
+	await _wait(1.5)
+	world.skies.snap()
+	_aim(Vector3(96.5, 0.1, 50.5), Vector3(96.5, 1.7, 38))
+	world.shady._refresh()
+	await _shot("b_10_market")
+	_aim(Vector3(88.9, 0.1, 42.0), Vector3(88.9, 1.4, 38))
+	await _shot("b_11_market_stall")
+	_aim(Vector3(117.2, 0.1, 50.0), Vector3(117.2, 2.4, 43))
+	await _shot("b_12_keel_front")
+	_aim(Vector3(117.2, 0.1, 42.6), Vector3(117.2, 1.3, 34))
+	await _shot("b_13_keel_inside")
+
+func _guns_panels(s: GameSession) -> void:
+	world.ui.open_guns(false)
+	await _icons_done()
+	await _shot("c_00_guns_panel")
+	await _close_ui()
+	s.clock.total_minutes = s.clock.day() * 1440 + 23 * 60
+	world.ui.open_guns(true)
+	await _icons_done()
+	await _shot("c_01_keel_panel")
+	await _close_ui()
+	s.player_inv.add("cocaine", 20, 70)
+	s.player_inv.add("lumen_vial", 12, 85)
+	s.player_inv.add("baggie", 30)
+	s.player_inv.add("coke_brick", 3, 70)
+	s.police.at_least(2)
+	for k in ["goods", "bulk", "papers"]:
+		world.ui.open_market(k)
+		await _icons_done()
+		await _shot("c_02_market_" + k)
+		await _close_ui()
+	world.ui.open_vehicles()
+	await _icons_done()
+	await _shot("c_03_boards")
+	await _close_ui()
+	world.ui.open_bag()
+	await _icons_done()
+	await _shot("c_04_bag")
+	await _close_ui()
+	world.ui.open_search(func(_ok: bool) -> void: pass)
+	var sp := world.ui.current as SearchPanel
+	sp.set_process(false)
+	for k in 30:
+		sp.step(0.05, 0, false)
+	sp.view.queue_redraw()
+	await _icons_done()
+	await _shot("c_05_search")
+	await _close_ui()
+	for k in ["parcel", "bag", "jar"]:
+		world.ui.open_unpack(k, "coke_brick" if k == "bag" else "lumen_vial", func() -> String: return "40 × Baggie")
+		var up := world.ui.current as UnpackPanel
+		up.set_process(false)
+		up._advance(0.45)
+		up.view.queue_redraw()
+		await _shot("c_06_unpack_" + k)
+		up.set_process(true)
+		up._advance(1.0)
+		up._pour = 0.99
+		await _wait(2.0)
+		await _shot("c_07_unpacked_" + k)
+		await _close_ui()
+	s.clock.total_minutes = (s.clock.day() + 1) * 1440 + 12 * 60
+	world.skies.snap()
+	var yard := World.ROOM + Vector3(0.4, 0.05, 0.6)
+	_aim(yard, World.ROOM + Vector3(-1.68, 0.8, -3.05))
+	await _shot("c_08_room_laptop")
+	world.placement.toggle()
+	s.mail.put_stored("uv_frame")
+	world.placement.buy_and_hold("uv_frame", true)
+	_aim(yard + Vector3(0, 0, 0.8), World.ROOM + Vector3(0.2, 0.0, -1.4))
+	await _wait(1.0)
+	await _shot("c_09_ghost")
+	world.placement._put_back()
+	world.placement._open_catalog()
+	await _icons_done()
+	await _shot("c_10_catalog")
+	world.placement.stop()
+
 func _run_town_shots() -> void:
 	Game.new_session("ci_town_shots", 788)
 	_start_world()
@@ -1401,7 +1711,7 @@ func _run_city_shots() -> void:
 	world.ui.open_phone()
 	await _wait(0.4)
 	var ph := world.ui.current as PhonePanel
-	ph.tabs.current_tab = 4
+	ph.open_app(4)
 	await _shot("y_00_map_near")
 	ph.map_view.show_all()
 	await _shot("y_01_map_all")
@@ -1410,8 +1720,11 @@ func _run_city_shots() -> void:
 
 func _icons_done() -> void:
 	var f := IconFactory.instance()
+	# software rendering: skip the street while the icons are being drawn
+	get_viewport().disable_3d = true
 	while f != null and (not f._queue.is_empty() or f._busy != ""):
 		await _wait(0.2)
+	get_viewport().disable_3d = false
 
 ## Tablet designer, tablet press and the new substances.
 func _run_pill_shots() -> void:
@@ -1661,7 +1974,7 @@ func _run_police_shots() -> void:
 	await _shot("p_14_chase")
 	s.police.heat = 0.0
 	world.ui.open_phone()
-	world.ui.current.tabs.current_tab = 4
+	world.ui.current.open_app(4)
 	await _shot("p_15_map")
 	get_tree().quit()
 
@@ -1763,6 +2076,7 @@ func _run_e2e() -> void:
 		fails.append("upgrade")
 	fails.append_array(await _e2e_m2(s))
 	fails.append_array(await _e2e_melee(s))
+	fails.append_array(await _e2e_guns(s))
 	fails.append_array(await _e2e_town(s))
 	fails.append_array(await _e2e_police(s))
 	var cash_before := s.wallet.cash

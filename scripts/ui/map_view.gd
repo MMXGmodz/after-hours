@@ -248,6 +248,8 @@ func pois() -> Array:
 	out.append(["home", Vector2(Garage.CENTER.x, Garage.CENTER.z), "area.garage", not s.properties.has("garage")])
 	out.append(["home", Vector2(Barn.CENTER.x, Barn.CENTER.z), "area.barn", not s.properties.has("barn")])
 	for v in plan.venues:
+		if bool(plan.venues[v].get("secret", false)) and not s.finds.known(v):
+			continue
 		var vr: Rect2 = plan.venues[v]["rect"]
 		out.append([v, vr.get_center(), String(plan.venues[v]["name_key"]), false])
 	for did in Game.db.dealers:

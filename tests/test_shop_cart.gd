@@ -34,7 +34,7 @@ func test_cart_all_or_nothing_on_space() -> void:
 	_at_noon(s)
 	s.wallet.cash = 10000
 	# 9 slots: 8 full stacks of vials + one line that needs two more slots
-	var r := s.buy_cart([{"item": "vial", "qty": 40 * 8}, {"item": "glowspore", "qty": 25}])
+	var r := s.buy_cart([{"item": "vial", "qty": 50 * 8}, {"item": "glowspore", "qty": 55}])
 	t.check(not r["ok"], "does not fit")
 	t.eq(String(r["err"]), "err.inventory_full", "space error")
 	t.eq(s.wallet.cash, 10000, "nothing charged")

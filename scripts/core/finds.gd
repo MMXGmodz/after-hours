@@ -37,11 +37,76 @@ func take(i: int) -> Dictionary:
 	s.toast.emit(Loc.t("toast.found", {"item": s.db.item_name(id)}))
 	return {"ok": true, "id": id}
 
+# ------------------------------------------------------------------ camper
+## The old camper in the woods: things lie around in it, someone brings new
+## stuff every few days. Clearing it out in daylight can be noticed.
+const RV_DAYS := 4
+const RV_LOOT := [["furn", "uv_frame", 1], ["item", "haze_herb", 20], ["item", "baggie", 30], ["cash", "", 120], ["item", "v_camera", 1], ["item", "w_bat", 1]]
+var rv_day := -1
+var rv_taken: Dictionary = {}
+
+func rv_left() -> Array:
+	if rv_day >= 0 and s.clock.day() - rv_day >= RV_DAYS:
+		rv_day = -1
+		rv_taken = {}
+	return range(RV_LOOT.size()).filter(func(i: int) -> bool: return not rv_taken.has(i))
+
+func rv_take(i: int, seen: bool = false) -> Dictionary:
+	if not i in rv_left():
+		return s._err("err.sold_out")
+	var l: Array = RV_LOOT[i]
+	match String(l[0]):
+		"furn":
+			s.mail.put_stored(l[1])
+			s.toast.emit(Loc.t("toast.rv_furn", {"item": Loc.t(String(s.db.furniture[l[1]]["name_key"]))}))
+		"cash":
+			s.wallet.earn(int(l[2]), "found", "", s.clock.day(), s.clock.minute_of_day())
+			s.toast.emit(Loc.t("toast.loot", {"cash": int(l[2])}))
+		_:
+			if s.player_inv.space_for(l[1]) < int(l[2]):
+				return s._err("err.inv_full")
+			s.player_inv.add(l[1], int(l[2]))
+			s.toast.emit(Loc.t("toast.found", {"item": "%d × %s" % [int(l[2]), s.db.item_name(l[1])]}))
+	if rv_day < 0:
+		rv_day = s.clock.day()
+	rv_taken[i] = true
+	if seen:
+		s.police.report()
+	return {"ok": true}
+
+## Hidden places: on the map once somebody told you or you walked in.
+func known(id: String) -> bool:
+	return bool(s.flags.get("known_" + id, false))
+
+func reveal(id: String) -> void:
+	s.flags["known_" + id] = true
+
+## Mara passes on what she hears, one tip per morning.
+func morning() -> void:
+	for e in [["rv", 0], ["market", BlackMarket.RANK], ["keel", Guns.KEEL_RANK]]:
+		if s.clock.day() >= 1 and s.rank >= int(e[1]) and not known(e[0]):
+			reveal(e[0])
+			s.send_message("mara", "msg.mara.tip_" + String(e[0]))
+			return
+
+## An abandoned board lies in the skate park, free for whoever finds it.
+func take_board() -> Dictionary:
+	if s.vehicles.has("board_drift"):
+		return s._err("err.already_owned")
+	s.vehicles["board_drift"] = {}
+	s.toast.emit(Loc.t("toast.vehicle", {"name": Loc.t("vehicle.board_drift")}))
+	s.equipment_changed.emit("vehicle")
+	return {"ok": true}
+
 func to_dict() -> Dictionary:
-	return {"day": day, "taken": taken.keys()}
+	return {"rv_day": rv_day, "rv": rv_taken.keys(), "day": day, "taken": taken.keys()}
 
 func load_dict(d: Dictionary) -> void:
 	day = int(d.get("day", -1))
+	rv_day = int(d.get("rv_day", -1))
+	rv_taken = {}
+	for i in d.get("rv", []):
+		rv_taken[int(i)] = true
 	taken = {}
 	for i in d.get("taken", []):
 		taken[int(i)] = true

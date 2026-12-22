@@ -43,6 +43,8 @@ var passersby: Array = []
 var street_life: StreetLife
 var shops: TownShops
 var melee: Melee
+var gunplay: Gunplay
+var shady: ShadyPlaces
 var traffic: Traffic
 var events: StreetEvents
 var fleet_view: FleetView
@@ -91,6 +93,9 @@ func _ready() -> void:
 	shops = TownShops.new()
 	add_child(shops)
 	shops.build(self)
+	shady = ShadyPlaces.new()
+	add_child(shady)
+	shady.build(self)
 	var art := Graffiti.new()
 	add_child(art)
 	art.build(city.plan)
@@ -103,6 +108,7 @@ func _ready() -> void:
 	if not ps.is_empty():
 		player.load_state(ps)
 	_setup_placement()
+	shady.register_places()
 	_build_npcs()
 	_build_passersby()
 	street_life = StreetLife.new()
@@ -111,7 +117,15 @@ func _ready() -> void:
 	melee = Melee.new()
 	add_child(melee)
 	melee.build(self)
-	player.attack_requested.connect(func() -> void: melee.swing())
+	gunplay = Gunplay.new()
+	add_child(gunplay)
+	gunplay.build(self)
+	gunplay.targets = get_tree().get_nodes_in_group("range_targets")
+	player.attack_requested.connect(func() -> void:
+		if gunplay.gun_id != "":
+			gunplay.trigger()
+		else:
+			melee.swing())
 	traffic = Traffic.new()
 	add_child(traffic)
 	traffic.build(self)
@@ -582,6 +596,11 @@ func _build_dealer() -> void:
 	Geo.box(self, Vector3(3.0, 2.6, 0.12), DEALER + Vector3(0, 1.3, 0.9), Color(0.2, 0.2, 0.24))
 	Geo.box(self, Vector3(3.2, 0.12, 2.2), DEALER + Vector3(0, 2.66, -0.2), Color(0.85, 0.35, 0.2), false, 0.4)
 	Geo.label(self, "PIER MOTORS", DEALER + Vector3(0, 3.05, -1.25), 72, Color(1.0, 0.6, 0.3)).rotation.y = PI
+	for i in 5:
+		var wb := ItemModels.build(self, ["board_feather", "board_cruiser", "board_trail", "board_gold", "skateboard"][i])
+		wb.scale = Vector3.ONE * 2.0
+		wb.position = DEALER + Vector3(-1.1 + i * 0.55, 1.75, 0.74)
+		wb.rotation = Vector3(PI / 2, 0, 0)
 	var board := ItemModels.build(self, "skateboard")
 	board.position = DEALER + Vector3(-0.9, 0.14, -0.4)
 	board.scale = Vector3.ONE * 2.0

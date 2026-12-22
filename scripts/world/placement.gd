@@ -21,6 +21,12 @@ var _orig_yaw := 0.0
 var _quarter := 0
 var _valid := false
 var marker: MeshInstance3D
+var arrow: Node3D
+const BLUE := Color(0.15, 0.5, 1.0)
+var _tiles: ShaderMaterial
+var _ghost_mat: StandardMaterial3D
+var _ghosted: Array = []     # [mesh, its own material]
+var held_stored := false     # came out of the store room, not bought
 var layer: CanvasLayer
 var panel: PanelContainer
 var title_label: Label
@@ -34,13 +40,43 @@ func setup(p_world: Node) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2.ONE
 	marker.mesh = pm
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.2, 1.0, 0.5, 0.45)
-	marker.material_override = mat
+	# quarter-metre tiles under the piece
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform vec4 col : source_color = vec4(1.0);
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 g = abs(fract(wp.xz * 4.0) - 0.5);
+	float gap = step(0.44, max(g.x, g.y));
+	ALBEDO = col.rgb;
+	ALPHA = mix(0.62, 0.08, gap);
+}"""
+	_tiles = ShaderMaterial.new()
+	_tiles.shader = sh
+	marker.material_override = _tiles
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.visible = false
 	add_child(marker)
+	arrow = Node3D.new()
+	add_child(arrow)
+	Geo.box(arrow, Vector3(0.09, 0.03, 0.34), Vector3(0, 0, -0.17), BLUE, false, 1.2)
+	var tip := MeshInstance3D.new()
+	var pr := PrismMesh.new()
+	pr.size = Vector3(0.3, 0.26, 0.03)
+	tip.mesh = pr
+	tip.material_override = Geo.mat(BLUE, 1.2)
+	tip.rotation.x = -PI / 2
+	tip.position = Vector3(0, 0, -0.46)
+	arrow.add_child(tip)
+	arrow.visible = false
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.albedo_color = Color(0.95, 0.97, 1.0, 0.42)
+	_ghost_mat.emission_enabled = true
+	_ghost_mat.emission = Color(0.7, 0.75, 0.85)
+	_ghost_mat.emission_energy_multiplier = 0.25
 	layer = CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
@@ -112,6 +148,9 @@ func sync_furniture() -> void:
 		(it.get_child(0) as CollisionShape3D).position.y = h / 2.0
 		FurnitureModels.build(it, fid)
 		var k := String(key)
+		if fd.has("app"):
+			it.prompt_key = "prompt.laptop"
+			it.action_cb = func(_p: Node) -> void: (world as World).ui.open_laptop()
 		if fd.has("storage"):
 			it.prompt_key = "prompt.open"
 			it.action_cb = func(_p: Node) -> void:
@@ -200,6 +239,9 @@ func _input(event: InputEvent) -> void:
 		elif k == KEY_Q and held_key != "" and bool(items[held_key].get("furniture", false)):
 			_sell_held()
 			get_viewport().set_input_as_handled()
+		elif k == KEY_X and held_key != "" and bool(items[held_key].get("furniture", false)):
+			_store_held()
+			get_viewport().set_input_as_handled()
 		elif k == KEY_T and held_key == "":
 			_open_catalog()
 			get_viewport().set_input_as_handled()
@@ -234,7 +276,14 @@ func _process(_d: float) -> void:
 	marker.visible = true
 	marker.global_position = Vector3(fp.get_center().x, 0.06, fp.get_center().y)
 	marker.scale = Vector3(fp.size.x, 1, fp.size.y)
-	(marker.material_override as StandardMaterial3D).albedo_color = Color(0.2, 1.0, 0.5, 0.45) if _valid else Color(1.0, 0.25, 0.2, 0.5)
+	_tiles.set_shader_parameter("col", Color.WHITE if _valid else Color(1.0, 0.25, 0.2))
+	_ghost_mat.albedo_color = Color(0.95, 0.97, 1.0, 0.42) if _valid else Color(1.0, 0.4, 0.35, 0.42)
+	arrow.visible = true
+	var fwd := -n.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	arrow.global_position = marker.global_position + fwd * (absf(fwd.x) * fp.size.x + absf(fwd.z) * fp.size.y) * 0.5 + Vector3(0, 0.02, 0) + fwd * 0.08
+	arrow.rotation.y = atan2(-fwd.x, -fwd.z)
 	info_label.text = _name(held_key) + ("" if _valid else "  —  " + Loc.t("build.blocked"))
 
 func _name(key: String) -> String:
@@ -285,7 +334,36 @@ func _set_collide(n: Node3D, on: bool) -> void:
 	if n is CollisionObject3D:
 		(n as CollisionObject3D).collision_layer = (1 | 2) if on else 0
 
+## See-through white while you carry it.
+func _ghost(n: Node3D, on: bool) -> void:
+	for e in _ghosted:
+		if is_instance_valid(e[0]):
+			(e[0] as MeshInstance3D).material_override = e[1]
+	_ghosted.clear()
+	arrow.visible = on
+	if on:
+		for m in n.find_children("*", "MeshInstance3D", true, false):
+			_ghosted.append([m, (m as MeshInstance3D).material_override])
+			(m as MeshInstance3D).material_override = _ghost_mat
+
+func _store_held() -> void:
+	var k := held_key
+	var nm := _name(k)
+	_ghost(null, false)
+	var r: Dictionary = Game.session.store_furniture(k)
+	if not r["ok"]:
+		_ghost(items[k]["node"], true)
+		Sfx.play(self, "error")
+		Game.session.toast.emit(Loc.t(String(r["err"])))
+		return
+	held_key = ""
+	held_new = false
+	marker.visible = false
+	Game.session.toast.emit(Loc.t("build.stored", {"name": nm}))
+	Sfx.play(self, "click")
+
 func _pick(key: String) -> void:
+	held_stored = false
 	held_key = key
 	held_new = false
 	var n: Node3D = items[key]["node"]
@@ -293,6 +371,7 @@ func _pick(key: String) -> void:
 	_orig_yaw = n.rotation.y
 	_quarter = Layout.quarter_of(n.rotation.y)
 	_set_collide(n, false)
+	_ghost(n, true)
 	Sfx.play(self, "click")
 
 func _place() -> void:
@@ -302,6 +381,7 @@ func _place() -> void:
 		return
 	var n: Node3D = items[held_key]["node"]
 	_set_collide(n, true)
+	_ghost(n, false)
 	Game.session.set_placement(held_key, n.global_position.x, n.global_position.z, n.rotation.y)
 	Game.session.toast.emit(Loc.t("build.placed", {"name": _name(held_key)}))
 	Sfx.play(self, "done")
@@ -315,6 +395,12 @@ func _put_back() -> void:
 	var k := held_key
 	held_key = ""
 	marker.visible = false
+	_ghost(null, false)
+	if held_stored:
+		Game.session.store_furniture(k)
+		held_new = false
+		held_stored = false
+		return
 	if held_new:
 		Game.session.sell_furniture(k, true)
 		held_new = false
@@ -327,11 +413,12 @@ func _put_back() -> void:
 func _sell_held() -> void:
 	var k := held_key
 	var nm := _name(k)
-	var r := Game.session.sell_furniture(k, held_new)
+	var r := Game.session.sell_furniture(k, held_new and not held_stored)
 	if not r["ok"]:
 		Sfx.play(self, "error")
 		Game.session.toast.emit(Loc.t(String(r["err"])))
 		return
+	_ghost(null, false)
 	held_key = ""
 	held_new = false
 	marker.visible = false
@@ -348,9 +435,24 @@ func _open_catalog() -> void:
 	var v := UIKit.vbox(catalog, 8)
 	UIKit.title(v, Loc.t("build.catalog"))
 	UIKit.label(v, Loc.t("build.catalog_help"), 14, UIKit.DIM, 520)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(540, 480)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var lst := UIKit.vbox(sc, 5)
+	lst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not s.mail.store.is_empty():
+		UIKit.label(lst, Loc.t("build.store"), 17, UIKit.ACCENT2)
+		for f: String in s.mail.store:
+			var sr := UIKit.hbox(lst, 10)
+			ItemIcon.make(sr, f, 40)
+			UIKit.label(sr, "%d × %s" % [int(s.mail.store[f]), Loc.t(String(Game.db.furniture[f]["name_key"]))], 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			UIKit.button(sr, Loc.t("build.set_up"), func() -> void: buy_and_hold(f, true), 120)
+		UIKit.label(lst, Loc.t("build.buy"), 17, UIKit.ACCENT2)
 	for fid in Game.db.furniture:
 		var fd: Dictionary = Game.db.furniture[fid]
-		var row := UIKit.hbox(v, 10)
+		var row := UIKit.hbox(lst, 10)
+		ItemIcon.make(row, String(fid), 40)
 		var txt := Loc.t(String(fd["name_key"]))
 		if fd.has("storage"):
 			txt += "  (" + Loc.t("build.storage_note", {"n": int(Game.db.stations[String(fd["storage"])]["slots"])}) + ")"
@@ -372,15 +474,18 @@ func _close_catalog() -> void:
 	(world as World).player.set_input_enabled(true)
 
 ## Buy a piece and pick it up straight away (used by the catalog and tests).
-func buy_and_hold(fid: String) -> Dictionary:
+func buy_and_hold(fid: String, stored: bool = false) -> Dictionary:
 	var p: Node3D = (world as World).player
 	var front := p.global_position - p.global_transform.basis.z * 1.5
-	var r := Game.session.buy_furniture(fid, area, front.x, front.z, 0.0)
+	var r := Game.session.buy_furniture(fid, area, front.x, front.z, 0.0, stored)
 	if not r["ok"]:
 		Sfx.play(self, "error")
 		Game.session.toast.emit(Loc.t(String(r["err"])))
 		return r
 	_close_catalog()
 	_pick(String(r["key"]))
+	# new pieces show you their front
+	_quarter = Layout.quarter_of(p.rotation.y + PI)
 	held_new = true
+	held_stored = stored
 	return r

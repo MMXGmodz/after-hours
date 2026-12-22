@@ -1,10 +1,59 @@
 {
+  "board_drift": {
+    "name_key": "vehicle.board_drift",
+    "price": 0,
+    "speed": 7.5,
+    "jump": 4.6,
+    "kind": "ride",
+    "board": true,
+    "min_rank": 0,
+    "found": true
+  },
   "skateboard": {
     "name_key": "vehicle.skateboard",
     "price": 90,
     "speed": 8.5,
     "kind": "ride",
+    "min_rank": 0,
+    "board": true,
+    "jump": 4.8
+  },
+  "board_feather": {
+    "name_key": "vehicle.board_feather",
+    "price": 250,
+    "speed": 9.0,
+    "jump": 6.4,
+    "kind": "ride",
+    "board": true,
     "min_rank": 0
+  },
+  "board_cruiser": {
+    "name_key": "vehicle.board_cruiser",
+    "price": 480,
+    "speed": 10.5,
+    "jump": 4.8,
+    "kind": "ride",
+    "board": true,
+    "min_rank": 1
+  },
+  "board_trail": {
+    "name_key": "vehicle.board_trail",
+    "price": 900,
+    "speed": 10.0,
+    "jump": 5.4,
+    "kind": "ride",
+    "board": true,
+    "min_rank": 2,
+    "offroad": true
+  },
+  "board_gold": {
+    "name_key": "vehicle.board_gold",
+    "price": 1500,
+    "speed": 12.0,
+    "jump": 5.6,
+    "kind": "ride",
+    "board": true,
+    "min_rank": 2
   },
   "escooter": {
     "name_key": "vehicle.escooter",

@@ -14,6 +14,7 @@ var heat: float = 0.0
 var seen: bool = false
 var hidden: bool = false
 var busts: int = 0
+var guns_found: int = 0       # guns taken in the running arrest
 ## Released people get a pass: until this minute curfew does not apply.
 var pass_until: int = 0
 var _last_level: int = 0
@@ -111,12 +112,15 @@ func chase_speed() -> float:
 ## searched too. Heat resets.
 func bust(force_trunk: bool = false) -> Dictionary:
 	var stars := level()
+	guns_found = 0
 	var taken := _confiscate(s.player_inv)
 	if (force_trunk or stars >= int(cfg().get("trunk_search_from", 4))) and s.storages.has("car_trunk"):
 		taken += _confiscate(s.storages["car_trunk"]["inv"])
 	if (force_trunk or stars >= int(cfg().get("trunk_search_from", 4))) and s.fleet.active_trunk() != null:
 		taken += _confiscate(s.fleet.active_trunk())
-	var fine := int(cfg().get("fine_per_star", 60)) * maxi(1, stars)
+	var fine := int(cfg().get("fine_per_star", 60)) * maxi(1, stars) + GUN_FINE * guns_found
+	if guns_found > 0:
+		s.guns.revoke()
 	var paid := mini(fine, s.wallet.cash + s.wallet.bank)
 	if paid > 0:
 		s.wallet.spend_any(paid, "fines", "wardens", s.clock.day(), s.clock.minute_of_day())
@@ -173,11 +177,30 @@ func checkpoint_active() -> bool:
 	var h: Array = cfg().get("checkpoint_hours", [18, 2])
 	return GameClock.hour_in_range(s.clock.hour(), int(h[0]), int(h[1])) or level() >= 2
 
+const GUN_FINE := 150
+
+## Products and guns without papers; cigarettes and tools are fine.
+func is_contraband(id: String) -> bool:
+	if s.db.is_legal(id):
+		return false
+	return String(s.db.item(id).get("category", "")) in ["product", "intermediate"] or s.guns.contraband(id)
+
+## With one or two badges the Wardens only pat you down (BodySearch).
+func only_search() -> bool:
+	return level() >= 1 and level() <= int(cfg().get("search_max", 2))
+
+## Nothing found: they apologise, your file is closed.
+func search_clean() -> void:
+	heat = 0.0
+	pass_until = s.clock.total_minutes + int(cfg().get("release_pass_min", 60))
+	s.add_xp(5)
+	_emit_if_changed()
+
 func _illegal(inv: Inventory) -> int:
 	var n := 0
 	for i in inv.size():
 		var st := inv.get_slot(i)
-		if st != null and String(s.db.item(st.id).get("category", "")) in ["product", "intermediate"] and not s.db.is_legal(st.id):
+		if st != null and is_contraband(st.id):
 			n += st.qty
 	return n
 
@@ -187,8 +210,10 @@ func _confiscate(inv: Inventory) -> int:
 		var st := inv.get_slot(i)
 		if st == null:
 			continue
-		var cat := String(s.db.item(st.id).get("category", ""))
-		if cat in ["product", "intermediate"] and not s.db.is_legal(st.id):
+		if is_contraband(st.id):
+			if s.guns.contraband(st.id):
+				guns_found += st.qty
+				s.guns.loaded.erase(st.id)
 			n += st.qty
 			inv.take_from_slot(i)
 	return n

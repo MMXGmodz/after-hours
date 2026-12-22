@@ -94,7 +94,7 @@ func test_order_waits_if_drop_full_without_loss() -> void:
 	s.wallet.cash = 2000
 	var drop: Inventory = s.storages["laundry_drop"]["inv"]
 	for i in drop.size():
-		drop.add("ash_bloom", 30)
+		drop.add("ash_bloom", 50)
 	s.place_order("vex", {"glowspore": 20})
 	s.advance_minutes(121)
 	t.eq(String(s.orders[0]["status"]), "waiting", "waiting for space")

@@ -79,3 +79,8 @@ schrittweise an (v1→v2 und v2→v3 sind implementiert und getestet). Autosave:
 - **Regeln (ohne Szene testbar, `scripts/core`)**: `CityPlan` (Straßen, Grundstücke), `Weather`, `Wardrobe`, `PawnShop`, `Fleet`, `Combat`, `Finds`. Alle hängen an `GameSession` und werden mit gespeichert.
 - **Welt (`scripts/world`)**: `City` + `Batch` (viele gleiche Teile als MultiMesh je Kachel), `Greenery`, `SkyWeather`, `TownShops` (muss vor `City.finish()` gebaut werden), `FleetView`, `Traffic`, `StreetEvents`, `Graffiti`.
 - **Nahkampf**: `Melee` findet Treffer und zeigt die Waffe, `Brawler` hängt als Kind an einer getroffenen Person und übernimmt ihre Bewegung, solange `Brawler.busy(person)` gilt. Zahlen stehen in `Combat.FOES` und `data/items.json`.
+
+## Waffen, Märkte, Laptop
+- **Regeln (`scripts/core`)**: `Guns` (Schein, Läden, Magazin, Folgen eines Schusses), `BlackMarket` (Ware je Nacht aus dem Spielstand-Seed), `MailOrder` (Pakete und Möbel-Lager), `Market` (eigene Preisliste, Sucht), `BodySearch`; `Finds` kennt Wohnmobil und geheime Orte. Alle werden mit gespeichert.
+- **Welt**: `ShadyPlaces` erweitert `TownShops` (gleiche Bau-Reihenfolge: vor `City.finish()`), `Gunplay` schießt über Strahlen und nutzt für Getroffene denselben `Brawler` wie `Melee`.
+- **Oberfläche**: `PhonePanel.setup(true)` ist der Laptop. Eine neue App braucht einen Eintrag in `APPS`, ein Symbol in `AppIcon` und einen Zweig in `_refresh_app()`.

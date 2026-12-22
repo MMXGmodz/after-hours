@@ -4,8 +4,8 @@ var t
 func test_add_stacks_and_overflow() -> void:
 	var inv := Inventory.new(2, TestHelpers.db())
 	t.eq(inv.add("glowspore", 15), 0, "first add fits")
-	t.eq(inv.add("glowspore", 30), 5, "overflow returned (2 slots * 20 = 40)")
-	t.eq(inv.count("glowspore"), 40, "count")
+	t.eq(inv.add("glowspore", 90), 5, "overflow returned (2 slots * 50 = 100)")
+	t.eq(inv.count("glowspore"), 100, "count")
 
 func test_quality_does_not_mix() -> void:
 	var inv := Inventory.new(3, TestHelpers.db())
@@ -27,14 +27,14 @@ func test_transfer_conserves_items() -> void:
 	var db := TestHelpers.db()
 	var a := Inventory.new(3, db)
 	var b := Inventory.new(1, db)
-	a.add("resin", 20)
+	a.add("resin", 50)
 	a.add("resin", 15)
-	b.add("resin", 12)
+	b.add("resin", 42)
 	var moved := a.transfer_slot_to(0, b)
 	t.eq(moved, 8, "only what fits moves")
-	t.eq(a.count("resin") + b.count("resin"), 47, "total conserved")
+	t.eq(a.count("resin") + b.count("resin"), 107, "total conserved")
 	t.eq(a.transfer_slot_to(0, b), 0, "target full")
-	t.eq(a.count("resin") + b.count("resin"), 47, "still conserved")
+	t.eq(a.count("resin") + b.count("resin"), 107, "still conserved")
 
 func test_random_transfers_never_dupe_or_lose() -> void:
 	var db := TestHelpers.db()

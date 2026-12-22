@@ -336,6 +336,10 @@ static func hold(body: Node3D, item_id: String) -> void:
 	h.position = Vector3(0.27, 0.79, -0.045)
 	h.rotation = Vector3(-1.35, 0, 0)
 	body.add_child(h)
+	if GunModels.has(item_id):
+		h.rotation = Vector3(-PI / 2, 0, 0)
+		GunModels.build(h, item_id).rotation.x = 0.0
+		return
 	WeaponModels.build(h, item_id)
 
 ## Walk cycle: legs and arms swing, the body bobs a little. Standing people

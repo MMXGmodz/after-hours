@@ -22,22 +22,119 @@ var dealer_idx := 0
 var order: Dictionary = {}  # item -> qty in the supplier cart
 const SUPPLIER := "vex"
 
-func setup() -> void:
-	build_frame(Loc.t("phone.title"), Vector2(980, 660))
+
+## [glyph, text key, colour, laptop only]; the index is the tab number.
+const APPS := [
+	["deals", "phone.deals", Color("2f9e63"), false],
+	["messages", "phone.messages", Color("35b04e"), false],
+	["contacts", "phone.contacts", Color("d58a2c"), false],
+	["tasks", "phone.tasks", Color("7a5bd0"), false],
+	["map", "phone.map", Color("3d86c6"), false],
+	["recipes", "phone.recipes", Color("b0407e"), false],
+	["supplier", "phone.supplier", Color("6b7a3a"), false],
+	["finance", "phone.finance", Color("2a7f86"), false],
+	["staff", "phone.staff", Color("8a5a3c"), false],
+	["dealers", "phone.tab_dealers", Color("a03c3c"), false],
+	["products", "phone.products", Color("c2447a"), false],
+	["gullbox", "contact.gullbox", Color("1f6f8b"), false],
+	["bank", "phone.bank", Color("3a4f8f"), true],
+	["weather", "phone.weather", Color("4c9bd0"), true],
+	["deep", "phone.deep", Color("1c1f26"), true],
+]
+const HOME := -1
+var laptop := false
+var app := HOME
+var products: ProductApp
+var gullbox: GullboxApp
+var deep: DeepApp
+var bank_box: VBoxContainer
+var weather_box: VBoxContainer
+var _home: VBoxContainer
+var _icons: Dictionary = {}
+var _bar: HBoxContainer
+var _title: Label
+var _clock_l: Label
+var _wide: MarginContainer
+
+func setup(p_laptop: bool = false) -> void:
+	laptop = p_laptop
+	theme = UIKit.theme()
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var mid := UIKit.center(self)
+	var col := UIKit.vbox(mid, 0)
+	frame = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("131722")
+	sb.border_color = Color("2b2f3a") if laptop else Color("0a0b0e")
+	sb.set_border_width_all(16)
+	sb.set_corner_radius_all(18 if laptop else 40)
+	sb.set_content_margin_all(26)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 14
+	frame.add_theme_stylebox_override("panel", sb)
+	col.add_child(frame)
+	if laptop:
+		var deck := Panel.new()
+		var ds := StyleBoxFlat.new()
+		ds.bg_color = Color("3b404d")
+		ds.corner_radius_bottom_left = 26
+		ds.corner_radius_bottom_right = 26
+		deck.add_theme_stylebox_override("panel", ds)
+		deck.custom_minimum_size = Vector2(0, 22)
+		col.add_child(deck)
+	body = UIKit.vbox(frame, 8)
+	var status := UIKit.hbox(body, 12)
+	_clock_l = UIKit.label(status, "", 15, UIKit.TEXT)
+	_clock_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sig := Control.new()
+	sig.custom_minimum_size = Vector2(70, 18)
+	status.add_child(sig)
+	sig.draw.connect(func() -> void:
+		for k in 4:
+			sig.draw_rect(Rect2(k * 6, 13 - k * 3, 4, 3 + k * 3), Color.WHITE)
+		sig.draw_rect(Rect2(34, 3, 26, 12), Color.WHITE, false, 1.5)
+		sig.draw_rect(Rect2(36, 5, 18, 8), Color("6fd96a"))
+		sig.draw_rect(Rect2(61, 6, 3, 6), Color.WHITE))
+	UIKit.button(status, Loc.t("ui.close"), close)
+	_build_home()
+	_bar = UIKit.hbox(body, 12)
+	UIKit.button(_bar, "‹  " + Loc.t("phone.home"), go_home, 110)
+	_title = UIKit.label(_bar, "", 24, UIKit.ACCENT)
+	_wide = MarginContainer.new()
+	body.add_child(_wide)
 	tabs = TabContainer.new()
-	tabs.custom_minimum_size = Vector2(940, 560)
-	tabs.theme = UIKit.theme()
-	body.add_child(tabs)
-	deals_box = _tab(Loc.t("phone.deals"))
-	msgs_box = _tab(Loc.t("phone.messages"))
-	contacts_box = _tab(Loc.t("phone.contacts"))
-	quests_box = _tab(Loc.t("phone.tasks"))
-	map_box = _tab(Loc.t("phone.map"))
-	recipes_box = _tab(Loc.t("phone.recipes"))
-	supplier_box = _tab(Loc.t("phone.supplier"))
-	finance_box = _tab(Loc.t("phone.finance"))
-	staff_box = _tab(Loc.t("phone.staff"))
-	dealers_box = _tab(Loc.t("phone.tab_dealers"))
+	tabs.tabs_visible = false
+	tabs.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	tabs.custom_minimum_size = Vector2(1000, 560)
+	_wide.add_child(tabs)
+	deals_box = _tab("deals")
+	msgs_box = _tab("messages")
+	contacts_box = _tab("contacts")
+	quests_box = _tab("tasks")
+	map_box = _tab("map")
+	recipes_box = _tab("recipes")
+	supplier_box = _tab("supplier")
+	finance_box = _tab("finance")
+	staff_box = _tab("staff")
+	dealers_box = _tab("dealers")
+	products = ProductApp.new()
+	products.name = "products"
+	tabs.add_child(products)
+	products.setup(self)
+	gullbox = GullboxApp.new()
+	gullbox.name = "gullbox"
+	tabs.add_child(gullbox)
+	gullbox.setup(self)
+	if laptop:
+		bank_box = _tab("bank")
+		weather_box = _tab("weather")
+		deep = DeepApp.new()
+		deep.name = "deep"
+		tabs.add_child(deep)
+		deep.setup(self)
 	rep_box = UIKit.vbox(map_box, 2)
 	var mv := MapView.new()
 	mv.world = root_ui.world if root_ui != null else null
@@ -48,8 +145,116 @@ func setup() -> void:
 	Game.session.orders_changed.connect(refresh)
 	Game.session.deals_changed.connect(refresh)
 	Game.session.message_received.connect(func(_m: Dictionary) -> void: refresh())
+	Game.session.mail.changed.connect(refresh)
 	refresh()
-	tabs.get_tab_bar().grab_focus()
+	go_home()
+
+func _build_home() -> void:
+	_home = UIKit.vbox(body, 14)
+	var top := UIKit.vbox(_home, 0)
+	var big := UIKit.label(top, "", 46 if not laptop else 40, UIKit.TEXT)
+	big.name = "Big"
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub := UIKit.label(top, "", 17, UIKit.DIM)
+	sub.name = "Sub"
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var g := GridContainer.new()
+	g.columns = 6 if laptop else 3
+	g.add_theme_constant_override("h_separation", 26 if laptop else 4)
+	g.add_theme_constant_override("v_separation", 12 if laptop else 6)
+	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_home.add_child(g)
+	for i in APPS.size():
+		var a: Array = APPS[i]
+		if bool(a[3]) and not laptop:
+			continue
+		var idx := i
+		_icons[i] = AppIcon.make(g, String(a[0]), String(a[1]), a[2], func() -> void: open_app(idx), 92.0 if laptop else 80.0)
+
+func go_home() -> void:
+	app = HOME
+	_home.visible = true
+	_bar.visible = false
+	_wide.visible = false
+	frame.custom_minimum_size = Vector2(1080, 640) if laptop else Vector2(410, 700)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_status()
+	(_icons[0] as Control).grab_focus()
+
+func open_app(i: int) -> void:
+	if i < 0 or i >= tabs.get_tab_count():
+		return
+	app = i
+	_home.visible = false
+	_bar.visible = true
+	_wide.visible = true
+	_title.text = Loc.t(String(APPS[i][1]))
+	_title.add_theme_color_override("font_color", (APPS[i][2] as Color).lightened(0.45))
+	frame.custom_minimum_size = Vector2(1080, 680)
+	tabs.current_tab = i
+	if i == 1 and root_ui != null and root_ui.hud != null:
+		root_ui.hud.mark_read()
+	_refresh_app()
+	UIKit.focus_first(_bar)
+
+## Apps with their own scene parts are only rebuilt while they are open.
+func _refresh_app() -> void:
+	match app:
+		10: products.refresh()
+		11: gullbox.refresh()
+		12: _refresh_bank()
+		13: _refresh_weather()
+		14: deep.refresh()
+
+func _status() -> void:
+	var s := Game.session
+	_clock_l.text = "%s  %02d:%02d" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.hour(), s.clock.minute_of_day() % 60]
+	var top := _home.get_child(0)
+	(top.get_node("Big") as Label).text = "%02d:%02d" % [s.clock.hour(), s.clock.minute_of_day() % 60]
+	(top.get_node("Sub") as Label).text = "%s · %s · %s" % [Loc.t("weekday.%d" % s.clock.weekday()), Loc.t("day.short", {"d": s.clock.day() + 1}), Loc.t("weather." + s.weather.kind_at(s.clock.total_minutes))]
+	var badge := func(i: int, n: int) -> void:
+		if _icons.has(i) and (_icons[i] as AppIcon).badge != n:
+			(_icons[i] as AppIcon).badge = n
+			(_icons[i] as AppIcon).queue_redraw()
+	badge.call(0, s.open_deals().size())
+	badge.call(1, root_ui.hud.unread if root_ui != null and root_ui.hud != null else 0)
+	badge.call(11, s.mail.parcels.filter(func(p: Dictionary) -> bool: return bool(p["there"])).size())
+
+var _tick := 0.0
+func _process(d: float) -> void:
+	_tick -= d
+	if _tick <= 0.0 and _home != null:
+		_tick = 0.5
+		_status()
+
+func _refresh_bank() -> void:
+	UIKit.clear(bank_box)
+	var w := Game.session.wallet
+	UIKit.label(bank_box, Loc.t("phone.bank_line", {"bank": w.bank, "left": maxi(0, Game.session.deposit_limit() - Game.session.deposited_today())}), 17, UIKit.ACCENT, 880)
+	UIKit.label(bank_box, Loc.t("phone.statement"), 18, UIKit.ACCENT2)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 40)
+	bank_box.add_child(g)
+	for i in range(w.ledger.size() - 1, maxi(-1, w.ledger.size() - 41), -1):
+		var e: Dictionary = w.ledger[i]
+		var mi := int(e["min"])
+		UIKit.label(g, "%s  %02d:%02d" % [Loc.t("day.short", {"d": int(e["day"]) + 1}), mi / 60, mi % 60], 15, UIKit.DIM)
+		UIKit.label(g, Loc.t("cat." + String(e["cat"])), 15)
+		var a := int(e["amount"])
+		UIKit.label(g, "%+d $" % a, 15, Color(0.5, 1.0, 0.6) if a > 0 else Color(1.0, 0.6, 0.55))
+
+func _refresh_weather() -> void:
+	UIKit.clear(weather_box)
+	var s := Game.session
+	var row := UIKit.hbox(weather_box, 14)
+	for e in s.weather.forecast(s.clock.total_minutes, 5):
+		var now: bool = int(e[0]) <= s.clock.total_minutes
+		var p := UIKit.panel(row, Vector2(180, 150))
+		var v := UIKit.vbox(p, 10)
+		UIKit.label(v, Loc.t("phone.now") if now else "%02d:00" % ((int(e[0]) / 60) % 24), 20, UIKit.ACCENT if now else UIKit.DIM)
+		UIKit.label(v, Loc.t("weather." + String(e[1])), 22, UIKit.TEXT, 150)
+	UIKit.label(weather_box, Loc.t("phone.weather_help"), 15, UIKit.DIM, 880)
 
 ## Weather now and for the next twelve hours.
 func _forecast() -> void:
@@ -60,9 +265,9 @@ func _forecast() -> void:
 		var now: bool = int(e[0]) <= s.clock.total_minutes
 		UIKit.label(row, ("%s %s" % ["▶" if now else "%02d:00" % ((int(e[0]) / 60) % 24), Loc.t("weather." + String(e[1]))]), 16, UIKit.ACCENT if now else UIKit.DIM)
 
-func _tab(title_text: String) -> VBoxContainer:
+func _tab(tab_name: String) -> VBoxContainer:
 	var sc := ScrollContainer.new()
-	sc.name = title_text
+	sc.name = tab_name
 	tabs.add_child(sc)
 	var v := UIKit.vbox(sc, 8)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -72,6 +277,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("phone"):
 		get_viewport().set_input_as_handled()
 		close()
+		return
+	if app != HOME and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		get_viewport().set_input_as_handled()
+		go_home()
 		return
 	super(event)
 
@@ -154,6 +363,7 @@ func refresh() -> void:
 	_refresh_staff()
 	_refresh_dealers()
 	_refresh_rep()
+	_refresh_app()
 	# --- finance
 	UIKit.clear(finance_box)
 	var w := s.wallet
@@ -183,22 +393,41 @@ func _refresh_rep() -> void:
 func _refresh_contacts() -> void:
 	if graph == null:
 		UIKit.clear(contacts_box)
-		UIKit.label(contacts_box, Loc.t("phone.graph_help"), 14, UIKit.DIM, 900)
+		_tabs_row = UIKit.hbox(contacts_box, 6)
 		var row := UIKit.hbox(contacts_box, 12)
 		graph = ContactsGraph.new()
-		graph.custom_minimum_size = Vector2(560, 470)
+		graph.custom_minimum_size = Vector2(620, 480)
 		row.add_child(graph)
-		var dp := UIKit.panel(row, Vector2(350, 470))
-		contact_detail = UIKit.vbox(dp, 8)
+		var dp := UIKit.panel(row, Vector2(360, 480))
+		contact_detail = UIKit.vbox(dp, 7)
 		graph.selected.connect(func(_id: String) -> void: _show_contact())
+		_contact_tabs()
 	graph._layout()
+	_show_contact()
+
+var _tabs_row: HBoxContainer
+
+func _contact_tabs() -> void:
+	UIKit.clear(_tabs_row)
+	for d: String in [""] + Game.db.districts.keys():
+		var b := UIKit.button(_tabs_row, Loc.t("rel.all") if d == "" else Loc.t(String(Game.db.districts[d]["name_key"])), func() -> void: show_district(d))
+		if d == graph.district:
+			b.add_theme_color_override("font_color", UIKit.ACCENT)
+
+func show_district(d: String) -> void:
+	graph.district = d
+	graph.current = ""
+	graph._layout()
+	_contact_tabs()
 	_show_contact()
 
 func _show_contact() -> void:
 	UIKit.clear(contact_detail)
 	var s := Game.session
 	var id := graph.current
-	var w := 320.0
+	var w := 325.0
+	if id == "":
+		return
 	var cs: CustomerState = s.customers.get(id)
 	if cs != null and not cs.unlocked:
 		UIKit.label(contact_detail, Loc.t("phone.locked_title"), 22, UIKit.DIM)
@@ -209,30 +438,31 @@ func _show_contact() -> void:
 		UIKit.label(contact_detail, Loc.t("contact.%s.desc" % id), 16, UIKit.TEXT, w)
 		return
 	var d: Dictionary = Game.db.customers[id]
-	UIKit.label(contact_detail, Loc.t(String(d["bio_key"])), 15, UIKit.DIM, w)
-	var tr := UIKit.hbox(contact_detail, 8)
-	UIKit.label(tr, Loc.t("phone.trust"), 15)
-	var bar := ProgressBar.new()
-	bar.max_value = 1.0
-	bar.step = 0.01
-	bar.value = cs.trust
-	bar.custom_minimum_size = Vector2(200, 20)
-	bar.show_percentage = false
-	tr.add_child(bar)
-	UIKit.label(tr, "%d %%" % int(cs.trust * 100), 15, UIKit.ACCENT)
-	UIKit.label(contact_detail, Loc.t("phone.where_now", {"place": Loc.t("spot." + s.customer_place(id))}), 15, UIKit.TEXT, w)
-	var likes: Array = d.get("likes_effects", [])
-	if not likes.is_empty():
-		var lr := UIKit.hbox(contact_detail, 6)
-		UIKit.label(lr, Loc.t("phone.likes") + ":", 15)
-		for e in likes:
-			var fx: Dictionary = Game.db.effects.get(String(e), {})
-			var chip := UIKit.label(lr, Loc.t(String(fx.get("name_key", e))), 14, Color(String(fx.get("color", "#ffffff"))))
-			chip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-			chip.add_theme_constant_override("outline_size", 4)
-	UIKit.label(contact_detail, Loc.t("phone.contact_stats", {"trust": int(cs.trust * 100), "grade": Game.db.grade_text(String((d.get("families", ["lumen"]) as Array)[0]), int(d["min_quality"])),
+	UIKit.label(contact_detail, Loc.t(String(d["bio_key"])), 14, UIKit.DIM, w)
+	UIKit.label(contact_detail, Loc.t("phone.where_now", {"place": Loc.t("spot." + s.customer_place(id))}), 14, UIKit.TEXT, w)
+	var rr := UIKit.hbox(contact_detail, 8)
+	UIKit.label(rr, Loc.t("rel.title") + ":", 16)
+	UIKit.label(rr, MeterBar.rel_word(cs.trust), 16, MeterBar.rel_color(cs.trust))
+	MeterBar.make(contact_detail, cs.trust, Color.TRANSPARENT, w)
+	UIKit.label(contact_detail, Loc.t("rel.addiction", {"p": int(round(cs.addiction * 100.0))}), 16)
+	MeterBar.make(contact_detail, cs.addiction, Color("d8568c"), w)
+	var q := int(d["min_quality"])
+	var lvl := 0 if q < 25 else (1 if q < 40 else (2 if q < 55 else 3))
+	var st := UIKit.hbox(contact_detail, 8)
+	UIKit.label(st, Loc.t("rel.standards") + ":", 16)
+	var star := Control.new()
+	star.custom_minimum_size = Vector2(22, 22)
+	st.add_child(star)
+	var sc: Color = [Color("9aa0a8"), Color("74c46a"), Color("5aa8ee"), Color("e2a63a")][lvl]
+	star.draw.connect(func() -> void: star.draw_colored_polygon(ProductApp.star_points(Vector2(11, 13), 11), sc))
+	UIKit.label(st, Loc.t("std.%d" % lvl), 16, sc)
+	UIKit.label(contact_detail, Loc.t("rel.fav_fx") + ":", 16)
+	for e in d.get("likes_effects", []):
+		var fx: Dictionary = Game.db.effects.get(String(e), {})
+		UIKit.label(contact_detail, "  • " + Loc.t(String(fx.get("name_key", e))), 15, Color(String(fx.get("color", "#ffffff"))))
+	UIKit.label(contact_detail, Loc.t("phone.contact_stats", {"trust": int(cs.trust * 100), "grade": Game.db.grade_text(String((d.get("families", ["lumen"]) as Array)[0]), q),
 		"from": int(d["active_from"]), "to": int(d["active_to"]), "done": cs.deals_done, "missed": cs.deals_missed,
-		"branded": Loc.t("ui.yes") if bool(d.get("likes_branded", false)) else Loc.t("ui.no")}), 14, UIKit.DIM, w)
+		"branded": Loc.t("ui.yes") if bool(d.get("likes_branded", false)) else Loc.t("ui.no")}), 13, UIKit.DIM, w)
 
 func _unlock_hint(id: String) -> String:
 	var s := Game.session

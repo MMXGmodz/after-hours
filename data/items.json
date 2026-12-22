@@ -1,31 +1,31 @@
 {
   "glowspore": {
     "name_key": "item.glowspore",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 10,
     "category": "ingredient"
   },
   "resin": {
     "name_key": "item.resin",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 6,
     "category": "ingredient"
   },
   "vial": {
     "name_key": "item.vial",
-    "max_stack": 40,
+    "max_stack": 50,
     "base_value": 2,
     "category": "packaging"
   },
   "label": {
     "name_key": "item.label",
-    "max_stack": 40,
+    "max_stack": 50,
     "base_value": 1,
     "category": "packaging"
   },
   "raw_lumen": {
     "name_key": "item.raw_lumen",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 7,
     "category": "intermediate",
     "has_quality": true,
@@ -33,7 +33,7 @@
   },
   "lumen_vial": {
     "name_key": "item.lumen_vial",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 22,
     "category": "product",
     "has_quality": true,
@@ -41,7 +41,7 @@
   },
   "lumen_vial_branded": {
     "name_key": "item.lumen_vial_branded",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 26,
     "category": "product",
     "has_quality": true,
@@ -50,53 +50,53 @@
   },
   "saltglass": {
     "name_key": "item.saltglass",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 4,
     "category": "additive",
     "effect": "crisp"
   },
   "nightberry": {
     "name_key": "item.nightberry",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 5,
     "category": "additive",
     "effect": "violet"
   },
   "static_dust": {
     "name_key": "item.static_dust",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 6,
     "category": "additive",
     "effect": "flicker"
   },
   "ash_bloom": {
     "name_key": "item.ash_bloom",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 3,
     "category": "additive",
     "effect": "smoky"
   },
   "blank_board": {
     "name_key": "item.blank_board",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 8,
     "category": "ingredient"
   },
   "copper_wire": {
     "name_key": "item.copper_wire",
-    "max_stack": 40,
+    "max_stack": 50,
     "base_value": 3,
     "category": "ingredient"
   },
   "chip_case": {
     "name_key": "item.chip_case",
-    "max_stack": 40,
+    "max_stack": 50,
     "base_value": 2,
     "category": "packaging"
   },
   "raw_pulse": {
     "name_key": "item.raw_pulse",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 10,
     "category": "intermediate",
     "has_quality": true,
@@ -104,7 +104,7 @@
   },
   "pulse_chip": {
     "name_key": "item.pulse_chip",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 34,
     "category": "product",
     "has_quality": true,
@@ -112,31 +112,31 @@
   },
   "haze_herb": {
     "name_key": "item.haze_herb",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 5,
     "category": "ingredient"
   },
   "fresh_herb": {
     "name_key": "item.fresh_herb",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 7,
     "category": "ingredient"
   },
   "frost_pack": {
     "name_key": "item.frost_pack",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 3,
     "category": "packaging"
   },
   "cartridge": {
     "name_key": "item.cartridge",
-    "max_stack": 40,
+    "max_stack": 50,
     "base_value": 2,
     "category": "packaging"
   },
   "haze_sift": {
     "name_key": "item.haze_sift",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 16,
     "category": "product",
     "has_quality": true,
@@ -145,7 +145,7 @@
   },
   "haze_block": {
     "name_key": "item.haze_block",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 20,
     "category": "product",
     "has_quality": true,
@@ -154,7 +154,7 @@
   },
   "haze_premium": {
     "name_key": "item.haze_premium",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 30,
     "category": "product",
     "has_quality": true,
@@ -163,7 +163,7 @@
   },
   "frost_sift": {
     "name_key": "item.frost_sift",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 28,
     "category": "product",
     "has_quality": true,
@@ -172,7 +172,7 @@
   },
   "static_sift": {
     "name_key": "item.static_sift",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 40,
     "category": "product",
     "has_quality": true,
@@ -181,7 +181,7 @@
   },
   "fresh_frost": {
     "name_key": "item.fresh_frost",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 32,
     "category": "product",
     "has_quality": true,
@@ -190,7 +190,7 @@
   },
   "haze_wax": {
     "name_key": "item.haze_wax",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 42,
     "category": "product",
     "has_quality": true,
@@ -199,7 +199,7 @@
   },
   "haze_oil": {
     "name_key": "item.haze_oil",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 24,
     "category": "product",
     "has_quality": true,
@@ -208,28 +208,28 @@
   },
   "frost_mint": {
     "name_key": "item.frost_mint",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 5,
     "category": "additive",
     "effect": "chill"
   },
   "amber_honey": {
     "name_key": "item.amber_honey",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 5,
     "category": "additive",
     "effect": "amber"
   },
   "ember_pepper": {
     "name_key": "item.ember_pepper",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 5,
     "category": "additive",
     "effect": "ember"
   },
   "haze_mousse": {
     "name_key": "item.haze_mousse",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 38,
     "category": "product",
     "has_quality": true,
@@ -238,13 +238,13 @@
   },
   "liquid_base": {
     "name_key": "item.liquid_base",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 5,
     "category": "ingredient"
   },
   "aroma_mango": {
     "name_key": "item.aroma_mango",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 4,
     "category": "additive",
     "effect": "mango",
@@ -252,7 +252,7 @@
   },
   "aroma_berry": {
     "name_key": "item.aroma_berry",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 4,
     "category": "additive",
     "effect": "berry",
@@ -260,7 +260,7 @@
   },
   "aroma_menthol": {
     "name_key": "item.aroma_menthol",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 4,
     "category": "additive",
     "effect": "menthol",
@@ -268,7 +268,7 @@
   },
   "aroma_vanilla": {
     "name_key": "item.aroma_vanilla",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 4,
     "category": "additive",
     "effect": "vanilla",
@@ -276,7 +276,7 @@
   },
   "aroma_citrus": {
     "name_key": "item.aroma_citrus",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 4,
     "category": "additive",
     "effect": "citrus",
@@ -284,7 +284,7 @@
   },
   "aroma_cola": {
     "name_key": "item.aroma_cola",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 4,
     "category": "additive",
     "effect": "cola",
@@ -292,13 +292,13 @@
   },
   "vape_pen_empty": {
     "name_key": "item.vape_pen_empty",
-    "max_stack": 40,
+    "max_stack": 50,
     "base_value": 3,
     "category": "packaging"
   },
   "vape_liquid": {
     "name_key": "item.vape_liquid",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 9,
     "category": "product",
     "has_quality": true,
@@ -307,7 +307,7 @@
   },
   "vape_pen": {
     "name_key": "item.vape_pen",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 18,
     "category": "product",
     "has_quality": true,
@@ -316,7 +316,7 @@
   },
   "thc_vape": {
     "name_key": "item.thc_vape",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 34,
     "category": "product",
     "has_quality": true,
@@ -325,26 +325,26 @@
   },
   "spore_syringe": {
     "name_key": "item.spore_syringe",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 12,
     "category": "ingredient"
   },
   "substrate": {
     "name_key": "item.substrate",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 5,
     "category": "ingredient"
   },
   "fresh_shrooms": {
     "name_key": "item.fresh_shrooms",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 8,
     "category": "intermediate",
     "has_quality": true
   },
   "shrooms": {
     "name_key": "item.shrooms",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 24,
     "category": "product",
     "has_quality": true,
@@ -353,26 +353,26 @@
   },
   "coca_leaf": {
     "name_key": "item.coca_leaf",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 6,
     "category": "ingredient"
   },
   "lab_reagent": {
     "name_key": "item.lab_reagent",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 8,
     "category": "ingredient"
   },
   "coca_paste": {
     "name_key": "item.coca_paste",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 20,
     "category": "intermediate",
     "has_quality": true
   },
   "cocaine": {
     "name_key": "item.cocaine",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 55,
     "category": "product",
     "has_quality": true,
@@ -381,7 +381,7 @@
   },
   "coke_brick": {
     "name_key": "item.coke_brick",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 600,
     "category": "product",
     "has_quality": true,
@@ -391,19 +391,19 @@
   },
   "crystal_base": {
     "name_key": "item.crystal_base",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 9,
     "category": "ingredient"
   },
   "catalyst": {
     "name_key": "item.catalyst",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 7,
     "category": "ingredient"
   },
   "meth": {
     "name_key": "item.meth",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 40,
     "category": "product",
     "has_quality": true,
@@ -412,7 +412,7 @@
   },
   "meth_brick": {
     "name_key": "item.meth_brick",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 440,
     "category": "product",
     "has_quality": true,
@@ -422,65 +422,65 @@
   },
   "glow_gel": {
     "name_key": "item.glow_gel",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 6,
     "category": "additive",
     "effect": "glowing"
   },
   "grave_moss": {
     "name_key": "item.grave_moss",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 7,
     "category": "additive",
     "effect": "zombie"
   },
   "eye_drops": {
     "name_key": "item.eye_drops",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 8,
     "category": "additive",
     "effect": "cyclops"
   },
   "shrink_salt": {
     "name_key": "item.shrink_salt",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 7,
     "category": "additive",
     "effect": "tiny"
   },
   "litter": {
     "name_key": "item.litter",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 0,
     "category": "junk"
   },
   "baggie": {
     "name_key": "item.baggie",
-    "max_stack": 60,
+    "max_stack": 50,
     "base_value": 1,
     "category": "packaging"
   },
   "tobacco": {
     "name_key": "item.tobacco",
-    "max_stack": 40,
+    "max_stack": 50,
     "base_value": 4,
     "category": "ingredient"
   },
   "rolling_papers": {
     "name_key": "item.rolling_papers",
-    "max_stack": 60,
+    "max_stack": 50,
     "base_value": 1,
     "category": "packaging"
   },
   "filter_tip": {
     "name_key": "item.filter_tip",
-    "max_stack": 60,
+    "max_stack": 50,
     "base_value": 1,
     "category": "packaging"
   },
   "joint": {
     "name_key": "item.joint",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 18,
     "category": "product",
     "has_quality": true,
@@ -489,7 +489,7 @@
   },
   "cigarette": {
     "name_key": "item.cigarette",
-    "max_stack": 60,
+    "max_stack": 50,
     "base_value": 6,
     "category": "product",
     "has_quality": true,
@@ -500,7 +500,7 @@
   },
   "kokarette": {
     "name_key": "item.kokarette",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 48,
     "category": "product",
     "has_quality": true,
@@ -509,31 +509,31 @@
   },
   "glimmer_oil": {
     "name_key": "item.glimmer_oil",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 10,
     "category": "ingredient"
   },
   "mist_salt": {
     "name_key": "item.mist_salt",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 8,
     "category": "ingredient"
   },
   "prism_powder": {
     "name_key": "item.prism_powder",
-    "max_stack": 30,
+    "max_stack": 50,
     "base_value": 11,
     "category": "ingredient"
   },
   "press_powder": {
     "name_key": "item.press_powder",
-    "max_stack": 60,
+    "max_stack": 50,
     "base_value": 2,
     "category": "ingredient"
   },
   "mdma": {
     "name_key": "item.mdma",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 46,
     "category": "product",
     "has_quality": true,
@@ -542,7 +542,7 @@
   },
   "ketamine": {
     "name_key": "item.ketamine",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 38,
     "category": "product",
     "has_quality": true,
@@ -551,7 +551,7 @@
   },
   "c2b": {
     "name_key": "item.c2b",
-    "max_stack": 20,
+    "max_stack": 50,
     "base_value": 52,
     "category": "product",
     "has_quality": true,
@@ -641,56 +641,185 @@
   },
   "v_watch": {
     "name_key": "item.v_watch",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 120,
     "category": "valuable"
   },
   "v_ring": {
     "name_key": "item.v_ring",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 90,
     "category": "valuable"
   },
   "v_oldphone": {
     "name_key": "item.v_oldphone",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 35,
     "category": "valuable"
   },
   "v_camera": {
     "name_key": "item.v_camera",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 75,
     "category": "valuable"
   },
   "v_handheld": {
     "name_key": "item.v_handheld",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 60,
     "category": "valuable"
   },
   "v_lighter": {
     "name_key": "item.v_lighter",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 25,
     "category": "valuable"
   },
   "v_guitar": {
     "name_key": "item.v_guitar",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 110,
     "category": "valuable"
   },
   "v_record": {
     "name_key": "item.v_record",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 20,
     "category": "valuable"
   },
   "v_necklace": {
     "name_key": "item.v_necklace",
-    "max_stack": 5,
+    "max_stack": 50,
     "base_value": 150,
     "category": "valuable"
+  },
+  "g_heron": {
+    "name_key": "item.g_heron",
+    "max_stack": 1,
+    "base_value": 480,
+    "category": "gun",
+    "damage": 46,
+    "cooldown": 0.5,
+    "range": 45,
+    "mag": 6,
+    "ammo": "ammo_pistol",
+    "spread": 0.01,
+    "pellets": 1
+  },
+  "g_pelican": {
+    "name_key": "item.g_pelican",
+    "max_stack": 1,
+    "base_value": 650,
+    "category": "gun",
+    "damage": 34,
+    "cooldown": 0.28,
+    "range": 45,
+    "mag": 12,
+    "ammo": "ammo_pistol",
+    "spread": 0.014,
+    "pellets": 1
+  },
+  "g_marsh": {
+    "name_key": "item.g_marsh",
+    "max_stack": 1,
+    "base_value": 900,
+    "category": "gun",
+    "damage": 12,
+    "cooldown": 0.95,
+    "range": 20,
+    "mag": 5,
+    "ammo": "ammo_shell",
+    "spread": 0.06,
+    "pellets": 8
+  },
+  "g_kite": {
+    "name_key": "item.g_kite",
+    "max_stack": 1,
+    "base_value": 1400,
+    "category": "gun",
+    "damage": 95,
+    "cooldown": 1.4,
+    "range": 110,
+    "mag": 4,
+    "ammo": "ammo_rifle",
+    "spread": 0.001,
+    "pellets": 1,
+    "zoom": 30
+  },
+  "g_stub": {
+    "name_key": "item.g_stub",
+    "max_stack": 1,
+    "base_value": 380,
+    "category": "gun",
+    "damage": 26,
+    "cooldown": 0.3,
+    "range": 28,
+    "mag": 7,
+    "ammo": "ammo_pistol",
+    "spread": 0.03,
+    "pellets": 1,
+    "illegal": true
+  },
+  "g_sawney": {
+    "name_key": "item.g_sawney",
+    "max_stack": 1,
+    "base_value": 850,
+    "category": "gun",
+    "damage": 13,
+    "cooldown": 0.55,
+    "range": 11,
+    "mag": 2,
+    "ammo": "ammo_shell",
+    "spread": 0.13,
+    "pellets": 10,
+    "illegal": true
+  },
+  "g_hush": {
+    "name_key": "item.g_hush",
+    "max_stack": 1,
+    "base_value": 1200,
+    "category": "gun",
+    "damage": 32,
+    "cooldown": 0.32,
+    "range": 40,
+    "mag": 10,
+    "ammo": "ammo_pistol",
+    "spread": 0.014,
+    "pellets": 1,
+    "illegal": true,
+    "quiet": true
+  },
+  "g_wasp": {
+    "name_key": "item.g_wasp",
+    "max_stack": 1,
+    "base_value": 1900,
+    "category": "gun",
+    "damage": 17,
+    "cooldown": 0.09,
+    "range": 32,
+    "mag": 28,
+    "ammo": "ammo_pistol",
+    "spread": 0.04,
+    "pellets": 1,
+    "illegal": true,
+    "auto": true
+  },
+  "ammo_pistol": {
+    "name_key": "item.ammo_pistol",
+    "max_stack": 50,
+    "base_value": 2,
+    "category": "ammo"
+  },
+  "ammo_shell": {
+    "name_key": "item.ammo_shell",
+    "max_stack": 50,
+    "base_value": 4,
+    "category": "ammo"
+  },
+  "ammo_rifle": {
+    "name_key": "item.ammo_rifle",
+    "max_stack": 50,
+    "base_value": 6,
+    "category": "ammo"
   }
 }
