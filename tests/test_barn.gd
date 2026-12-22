@@ -235,3 +235,35 @@ func test_litter_and_recycling() -> void:
 	t.eq(String(s.recycle_litter()["err"]), "err.no_litter", "nothing left")
 	s.advance_minutes(24 * 60)
 	t.check(not s.litter_picked("l1"), "litter back the next day")
+
+func test_packaging_station_adds_quality() -> void:
+	var s := _s()
+	_barn(s)
+	t.check(s.stations.has("barn_pack"), "packaging station in the barn")
+	_run(s, "barn_pack", "pack_coke", {"cocaine": [5, 60, "glowing"], "baggie": 5}, 20)
+	t.eq(s.player_inv.count("cocaine", 68), 5, "5 packed units at quality 60 + 8")
+	t.eq(s.player_inv.count("cocaine", -1, "glowing"), 5, "effect kept when packing")
+	t.eq(s.player_inv.count("baggie"), 0, "bags used up")
+
+func test_van_needs_car_and_grows_trunk() -> void:
+	var s := _s()
+	t.eq(String(s.buy_vehicle("van")["err"]), "err.needs_car", "van needs the car first")
+	t.check(s.buy_vehicle("car")["ok"], "car bought")
+	var trunk: Inventory = s.storages["car_trunk"]["inv"]
+	trunk.add("meth", 4, 50)
+	t.eq(trunk.size(), 16, "car trunk 16")
+	t.check(s.buy_vehicle("van")["ok"], "van bought")
+	t.eq(trunk.size(), 32, "van hold 32 slots")
+	t.eq(trunk.count("meth"), 4, "cargo kept when switching to the van")
+	t.check(absf(s.car_speed() - 13.5) < 0.01, "van speed used for driving")
+	var s2 := TestHelpers.session(63)
+	s2.load_dict(s.to_dict())
+	t.eq((s2.storages["car_trunk"]["inv"] as Inventory).size(), 32, "hold size survives save/load")
+	t.check(s2.vehicles.has("van"), "van saved")
+
+func test_strong_mix_detection() -> void:
+	var db := TestHelpers.session(64).db
+	t.check(not Effects.is_strong(db, ""), "plain product is not strong")
+	t.check(not Effects.is_strong(db, "glowing"), "one plain effect is not strong")
+	t.check(Effects.is_strong(db, "toxic"), "reaction result is strong")
+	t.check(Effects.is_strong(db, "glowing+tiny"), "two effects are strong")

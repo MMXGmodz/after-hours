@@ -403,6 +403,8 @@ func buy_vehicle(vid: String) -> Dictionary:
 		return _err("err.already_owned")
 	if rank < int(vd.get("min_rank", 0)):
 		return _err("err.rank_locked")
+	if String(vd.get("kind", "")) == "van" and not vehicles.has("car"):
+		return _err("err.needs_car")
 	var cost := int(vd["price"])
 	if not wallet.spend_any(cost, "vehicles", vid, clock.day(), clock.minute_of_day()):
 		return _err("err.no_money")
@@ -411,6 +413,9 @@ func buy_vehicle(vid: String) -> Dictionary:
 		var park: Array = vd.get("park", [0, 0])
 		state = {"pos": [float(park[0]), float(park[1])], "yaw": 0.0}
 		storages["car_trunk"] = {"type": "car_trunk", "inv": Inventory.new(int(vd.get("trunk_slots", 12)), db)}
+	elif String(vd.get("kind", "")) == "van":
+		# the van replaces the car body: same parking spot, bigger cargo hold
+		(storages["car_trunk"]["inv"] as Inventory).resize(int(vd.get("trunk_slots", 32)))
 	vehicles[vid] = state
 	toast.emit(Loc.t("toast.vehicle", {"name": Loc.t(String(vd["name_key"]))}))
 	equipment_changed.emit("vehicle")
@@ -425,6 +430,11 @@ func best_ride() -> String:
 		if String(vd.get("kind", "")) == "ride" and (best == "" or float(vd["speed"]) > float(db.vehicles[best]["speed"])):
 			best = vid
 	return best
+
+## Top speed of whatever you drive: the van if you own one, else the car.
+func car_speed() -> float:
+	var vid := "van" if vehicles.has("van") else "car"
+	return float(db.vehicles[vid]["speed"])
 
 func park_car(x: float, z: float, yaw: float) -> void:
 	if vehicles.has("car"):

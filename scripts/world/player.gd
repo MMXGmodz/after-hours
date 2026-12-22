@@ -149,6 +149,8 @@ func toggle_ride() -> void:
 func _set_ride(vid: String) -> void:
 	ride = vid
 	ride_speed = float(Game.db.vehicles[vid]["speed"]) if vid != "" else 0.0
+	if vid == "car":
+		ride_speed = Game.session.car_speed()
 	if _ride_mesh != null:
 		_ride_mesh.queue_free()
 		_ride_mesh = null
@@ -163,7 +165,7 @@ func _set_ride(vid: String) -> void:
 		return
 	_ride_mesh = Node3D.new()
 	add_child(_ride_mesh)
-	var m := ItemModels.build(_ride_mesh, vid)
+	var m := ItemModels.build(_ride_mesh, "van" if vid == "car" and Game.session.vehicles.has("van") else vid)
 	if vid == "car":
 		m.scale = Vector3.ONE * 10.0
 		_shape.shape = _car_box

@@ -96,10 +96,13 @@ Leons Screenshots vom 22.12. (Scheune, Dealer-Verwaltung, Deal-Banner, Kunden-Ef
 - **Kontrollpunkt** der Wardens auf der Hauptstraße (18–2 Uhr oder ab Stufe 2): Absperrung, Hütchen, Band, Beamter; mit dem Auto hält man an, der Kofferraum wird durchsucht, Ware → Festnahme.
 - **Müll & Recycling:** 16 Müllteile in den Straßen (kommen täglich wieder), Pfandautomat zahlt 3 $ pro Stück.
 - **3. Person (Taste V):** Kamera hinter der Figur, eigene Spielfigur sichtbar; Skateboard/E-Scooter ziehen leuchtende Spuren.
-- Geprüft: 14 neue Tests (`test_barn.gd`), Scheunen-Screenshot-Tour (`-- --barn-shots=DIR`, 19 Bilder) unter Xvfb/OpenGL. **Nicht getestet:** Windows/echte Grafikkarte, wie sich Dealer-Tempo, Kontrollpunkt und 3.-Person-Kamera in echter Spielzeit anfühlen. Nicht umgesetzt aus den Bildern: Kunden setzen sich nach dem Effekt nicht auf eine Bank, Verpackungsstation ist weiterhin die bestehende Abfüllbank.
+- **Transporter „Mule“** bei Pier Motors (3200 $, ab Rang 3, nur mit Auto): 32 Laderaum-Plätze statt 12, etwas langsamer. Hinten offene Türen und zwei Regale, auf denen die geladene Ware sichtbar steht.
+- **Verpackungstisch** in der Scheune: Pilze, Kokain oder Meth (5) + 5 Tütchen (bei Vex) → verpackt, +8 Qualität.
+- **Bank nach krassem Mix:** Hat die Ware mindestens 2 Effekte oder eine Reaktion, geht der Kunde nach dem Effekt zur nächsten freien Parkbank (6 Bänke) und setzt sich etwa 35 Sekunden hin.
+- Geprüft: 17 Tests in `test_barn.gd`, Scheunen-Screenshot-Tour (`-- --barn-shots=DIR`, 23 Bilder) unter Xvfb/OpenGL. **Nicht getestet:** Windows/echte Grafikkarte, wie sich Dealer-Tempo, Kontrollpunkt, 3.-Person-Kamera und das Hinsetzen in echter Spielzeit anfühlen.
 
 ## Letzter Testlauf
-- `tools/run_tests.sh` (Scheunen-Welle): 107/107 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- `tools/run_tests.sh` (Scheunen-Welle inkl. Transporter/Verpackung/Bank): 110/110 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - Vorher: 93/93 Unit-/Smoke-/Bot-Tests (Stand Straßenleben; Inhaltswelle 77/77), E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.
 - Bot-Kennzahlen (Seed 4711, 10 Tage): Endkasse 3837 $, Rang 3, 65 Deals, Tagesgewinn ab Tag 5 ca. 190–590 $.

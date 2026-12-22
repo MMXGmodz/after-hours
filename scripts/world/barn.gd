@@ -38,6 +38,7 @@ static func spot(uid: String) -> Vector3:
 		"barn_store2": return CENTER + Vector3(10.2, 0, 0.2)
 		"barn_store3": return CENTER + Vector3(10.2, 0, 4.2)
 		"barn_safe": return CENTER + Vector3(-9.8, 0, 5.6)
+		"barn_pack": return CENTER + Vector3(6.0, 0, 5.9)
 	return Vector3.INF
 
 ## Where a worker stands to run a barn station.
@@ -64,6 +65,7 @@ func build(p_world: Node) -> void:
 	_station_item("barn_reactor", Vector3(1.4, 1.9, 1.4), _reactor_mesh)
 	_station_item("barn_mix", Vector3(1.4, 1.4, 1.4), _mix_mesh)
 	_station_item("barn_press", Vector3(1.6, 2.4, 1.2), _press_mesh)
+	_station_item("barn_pack", Vector3(2.6, 1.0, 1.0), _pack_mesh)
 	for uid in ["barn_store1", "barn_store2", "barn_store3"]:
 		var it := _it(spot(uid), Vector3(0.9, 2.5, 3.4), "prompt.open", {"name": Loc.t("station.barn_storage")})
 		it.set_meta("uid", uid)
@@ -256,6 +258,27 @@ func _press_mesh(it: Node3D) -> void:
 	Geo.box(it, Vector3(0.2, 1.6, 0.2), Vector3(0.1, 1.85, -0.3), red.darkened(0.15), false)
 	for a in 4:
 		Geo.box(it, Vector3(0.35, 0.04, 0.04), Vector3(0.42, 1.9, -0.36), Color(0.7, 0.7, 0.72), false).rotation.z = a * PI / 4
+
+## Packaging table: steel top, a shelf of zip bags, two trays, a scale.
+func _pack_mesh(it: Node3D) -> void:
+	var metal := Color(0.62, 0.64, 0.68)
+	Geo.box(it, Vector3(2.6, 0.06, 1.0), Vector3(0, 0.92, 0), Color(0.78, 0.8, 0.82), false)
+	Geo.box(it, Vector3(2.6, 0.05, 0.05), Vector3(0, 0.97, -0.48), metal, false)
+	for sx in [-1.2, 1.2]:
+		for sz in [-0.42, 0.42]:
+			Geo.box(it, Vector3(0.06, 0.9, 0.06), Vector3(sx, 0.45, sz), metal, false)
+		Geo.box(it, Vector3(0.06, 0.8, 0.06), Vector3(sx, 1.35, 0.45), metal, false)
+	Geo.box(it, Vector3(2.5, 0.04, 0.3), Vector3(0, 1.45, 0.36), Color(0.2, 0.2, 0.22), false)
+	Geo.box(it, Vector3(2.5, 0.04, 0.32), Vector3(0, 1.72, 0.36), Color(0.2, 0.2, 0.22), false)
+	for k in 8:
+		var bag := ItemModels.build(it, "baggie")
+		bag.scale = Vector3.ONE * 1.6
+		bag.position = Vector3(-1.0 + k * 0.28, 1.47, 0.36)
+	for tx in [-0.8, -0.1]:
+		Geo.box(it, Vector3(0.55, 0.03, 0.38), Vector3(tx, 0.965, -0.05), Color(0.18, 0.18, 0.2), false)
+	Geo.box(it, Vector3(0.45, 0.05, 0.4), Vector3(0.75, 0.97, -0.05), Color(0.1, 0.1, 0.12), false)
+	Geo.box(it, Vector3(0.08, 0.04, 0.3), Vector3(0.62, 1.01, -0.05), Color(0.7, 0.7, 0.72), false)
+	Geo.box(it, Vector3(0.12, 0.05, 0.06), Vector3(0.9, 1.01, -0.2), Color(0.2, 0.9, 0.5), false, 1.0)
 
 func _storage_mesh(it: Node3D) -> void:
 	var metal := Color(0.45, 0.47, 0.5)

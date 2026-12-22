@@ -453,5 +453,11 @@
     "max_stack": 30,
     "base_value": 0,
     "category": "junk"
+  },
+  "baggie": {
+    "name_key": "item.baggie",
+    "max_stack": 60,
+    "base_value": 1,
+    "category": "packaging"
   }
 }

@@ -87,7 +87,8 @@ func open_offer(n: GroupNPC) -> void:
 	p.finished.connect(func(sold: bool, item_id: String, variant: String) -> void:
 		n.react(sold, item_id)
 		if sold and item_id != "":
-			Character.show_effects(n, variant))
+			Character.show_effects(n, variant)
+			_maybe_sit(n, variant))
 
 ## Handover of an accepted phone deal.
 func open_complete_deal(n: Node3D, x: Deal) -> void:
@@ -101,7 +102,8 @@ func open_complete_deal(n: Node3D, x: Deal) -> void:
 			hud.set_deal_line(line)
 			if item_id != "":
 				Character.consume(n, item_id)
-				Character.show_effects(n, variant))
+				Character.show_effects(n, variant)
+				_maybe_sit(n, variant))
 
 ## Free sample for a stranger: they try it, then decide.
 func open_sample(n: Node3D, cid: String) -> void:
@@ -122,8 +124,16 @@ func open_sample(n: Node3D, cid: String) -> void:
 		tw.tween_callback(func() -> void:
 			Character.say(n, Loc.t("sample.yes") if won else Loc.t("sample.no"), 3.0, Color(0.5, 1.0, 0.5) if won else Color(1.0, 0.6, 0.5))
 			Character.show_effects(n, variant)
+			_maybe_sit(n, variant)
 			if won:
 				hud.show_customer_won(cid)))
+
+## A strong mix knocks people onto the nearest bench for a while.
+func _maybe_sit(n: Node3D, variant: String) -> void:
+	if variant != "" and Effects.is_strong(Game.db, variant) and n.has_method("go_sit"):
+		var tw := n.create_tween()
+		tw.tween_interval(4.0)
+		tw.tween_callback(func() -> void: n.call("go_sit", 35.0))
 
 ## Talking to a stranger first: numbered answers like with dealers.
 func open_stranger(n: Node3D, cid: String) -> void:

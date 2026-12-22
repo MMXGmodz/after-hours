@@ -283,6 +283,11 @@
         "item": "catalyst",
         "price": 6,
         "min_rank": 4
+      },
+      {
+        "item": "baggie",
+        "price": 1,
+        "min_rank": 3
       }
     ]
   },

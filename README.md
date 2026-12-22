@@ -44,7 +44,7 @@ Screenshots-Tour (braucht ein Display oder `xvfb-run`): `godot --path . -- --sho
 Nur die Menüs (Shop, Inventar, Station, Kontakte): `godot --path . -- --ui-shots=/tmp/ui-shots`
 Inhaltswelle (Werkhalle, Hash-Linie, Bank, Tasche, Personal, Pier Motors, Fahrzeuge): `godot --path . -- --content-shots=/tmp/content-shots`
 Straßenleben (Vapes, Gruppen, Partys, Deal-Fenster, Fahndung): `godot --path . -- --street-shots=/tmp/street-shots`
-Scheunen-Welle (Scheune, Ernte, Mix, Dealer, Gratisprobe, Südstraße, 3. Person, Kontrollpunkt): `godot --path . -- --barn-shots=/tmp/barn-shots`
+Scheunen-Welle (Scheune, Ernte, Mix, Dealer, Gratisprobe, Südstraße, 3. Person, Kontrollpunkt, Transporter, Verpackung, Bank): `godot --path . -- --barn-shots=/tmp/barn-shots`
 
 ## Steuerung
 

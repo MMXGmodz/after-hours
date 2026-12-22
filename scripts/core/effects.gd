@@ -36,6 +36,17 @@ static func combine(db: DataDB, variant: String, effect: String) -> String:
 		t.pop_front()
 	return join(t)
 
+## A "krasser Mix": two or more effects, or one that only a reaction makes.
+## Customers who get one need to sit down for a while.
+static func is_strong(db: DataDB, variant: String) -> bool:
+	var t := tags(variant)
+	if t.size() >= 2:
+		return true
+	for r in db.effect_reactions:
+		if String(r["result"]) in t:
+			return true
+	return false
+
 static func value_mult(db: DataDB, variant: String) -> float:
 	var m := 1.0
 	for e in tags(variant):

@@ -91,8 +91,8 @@ static func build(parent: Node3D, look: Dictionary) -> Node3D:
 	var hair := c(look.get("hair"), Color(0.15, 0.1, 0.06))
 	# legs + shoes
 	for sx in [-0.1, 0.1]:
-		_mesh(root, _capsule(0.075, 0.86), Vector3(sx, 0.47, 0), pants)
-		_mesh(root, _box(Vector3(0.13, 0.08, 0.24)), Vector3(sx, 0.04, -0.04), shoes)
+		_mesh(root, _capsule(0.075, 0.86), Vector3(sx, 0.47, 0), pants).set_meta("leg", sx)
+		_mesh(root, _box(Vector3(0.13, 0.08, 0.24)), Vector3(sx, 0.04, -0.04), shoes).set_meta("shoe", sx)
 	# hips + torso (slightly tapered)
 	_mesh(root, _box(Vector3(0.32, 0.16, 0.2)), Vector3(0, 0.88, 0), pants)
 	var torso := CylinderMesh.new()
@@ -199,6 +199,41 @@ static func animate(body: Node3D, moving: bool, t: float) -> void:
 		var head := body.get_node_or_null("Head") as Node3D
 		if head != null:
 			head.rotation.y = sin(t * 0.7) * 0.15
+
+## Sitting pose (bench): hips drop to seat height, thighs point forward,
+## shins hang down. Call again with false to stand up. Skip animate()
+## while seated, it resets the body height.
+static func sit(body: Node3D, on: bool) -> void:
+	if body == null or bool(body.get_meta("sitting", false)) == on:
+		return
+	body.set_meta("sitting", on)
+	body.position.y = -0.4 if on else 0.0
+	body.rotation.z = 0.0
+	for c in body.get_children():
+		if c.has_meta("shin"):
+			if not on:
+				c.queue_free()
+			continue
+		if c.has_meta("leg"):
+			var sx := float(c.get_meta("leg"))
+			var m := c as MeshInstance3D
+			if on:
+				m.position = Vector3(sx, 0.86, -0.22)
+				m.rotation = Vector3(PI / 2, 0, 0)
+				m.scale = Vector3(1, 0.55, 1)
+				var shin := MeshInstance3D.new()
+				shin.mesh = _capsule(0.07, 0.46)
+				shin.material_override = m.material_override
+				shin.position = Vector3(sx, 0.63, -0.46)
+				shin.set_meta("shin", true)
+				body.add_child(shin)
+			else:
+				m.position = Vector3(sx, 0.47, 0)
+				m.rotation = Vector3.ZERO
+				m.scale = Vector3.ONE
+		elif c.has_meta("shoe"):
+			var sx2 := float(c.get_meta("shoe"))
+			(c as Node3D).position = Vector3(sx2, 0.42, -0.52) if on else Vector3(sx2, 0.04, -0.04)
 
 ## Dance on the spot (parties): bounce and sway with a per-person offset.
 static func dance(body: Node3D, t: float, offset: float) -> void:

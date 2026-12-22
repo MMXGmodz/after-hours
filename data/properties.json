@@ -21,7 +21,8 @@
       "barn_press": "brick_press",
       "barn_lab": "lab_table",
       "barn_reactor": "reactor",
-      "barn_mix": "mix_station"
+      "barn_mix": "mix_station",
+      "barn_pack": "pack_table"
     },
     "storages": {
       "barn_store1": "barn_storage",

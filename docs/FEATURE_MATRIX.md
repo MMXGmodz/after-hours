@@ -139,7 +139,9 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Sperrstunde, Kontrollpunkt | Screenshots | live | 21–5 Uhr, Fahrzeugkontrolle | M3 | `test_curfew_heat`, `test_checkpoint_search` | fertig |
 | Müll & Recycling | Screenshot | live | Müll aufheben, Pfandautomat | M3 | `test_litter_and_recycling` | fertig |
 | 3. Person + Board-Spuren | Screenshot | live | Taste V, Spurband | M3 | Screenshot `b_18` | fertig (nur visuell geprüft) |
-| Kunde setzt sich nach Effekt hin | Screenshot | live | – | M4 | – | offen |
+| Kunde setzt sich nach Effekt hin | Screenshot | live | Nach krassem Mix (≥2 Effekte oder Reaktion) geht der Kunde zur nächsten freien Parkbank und sitzt ~35 s | M3 | `test_strong_mix_detection`, Screenshot `b_23` | fertig (Sitzen nur visuell geprüft) |
+| Transporter mit Regalen | Screenshot (lila Van) | live | Transporter „Mule“ (3200 $, ab Rang 3, braucht Auto): 32 Laderaum-Plätze, offene Hecktüren, Regale zeigen die Ware | M3 | `test_van_needs_car_and_grows_trunk`, Screenshot `b_20` | fertig |
+| Verpackungsstation | Screenshot | live | Verpackungstisch in der Scheune: 5 Einheiten + 5 Tütchen → +8 Qualität | M3 | `test_packaging_station_adds_quality`, Screenshot `b_21`/`b_22` | fertig |
 
 ## Bewusste Abweichungen
 

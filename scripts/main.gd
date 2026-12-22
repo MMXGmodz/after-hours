@@ -724,6 +724,45 @@ func _run_barn_shots() -> void:
 	_aim(Vector3(-44, 0.1, -3.5), Vector3(-34, 1.0, 1.5))
 	await _wait(1.0)
 	await _shot("b_19_checkpoint")
+	# van with cargo shelves, by day
+	s.clock.total_minutes = s.clock.day() * 1440 + 24 * 60 + 13 * 60
+	s.vehicles.erase("car")
+	s.buy_vehicle("car")
+	print("van ", s.buy_vehicle("van"))
+	s.vehicles["car"] = {"pos": [-36.0, 2.6], "yaw": PI / 2}
+	var hold: Inventory = s.storages["car_trunk"]["inv"]
+	for e in [["shrooms", 12], ["cocaine", 10], ["meth", 14], ["coke_brick", 2], ["haze_block", 8], ["vape_pen", 6], ["lumen_vial", 9], ["meth_brick", 1]]:
+		hold.add(String(e[0]), int(e[1]), 60)
+	world._refresh_car()
+	await _wait(1.2)
+	_aim(Vector3(-30.6, 0.1, 3.0), Vector3(-35.0, 1.0, 2.6))
+	await _wait(0.8)
+	await _shot("b_20_van_shelves")
+	# packaging station in the barn
+	var pk: Station = s.stations["barn_pack"]
+	pk.input.add("cocaine", 5, 60)
+	pk.input.add("baggie", 5)
+	_aim(Barn.CENTER + Vector3(5.2, 0.1, 3.4), Barn.CENTER + Vector3(6.0, 1.0, 6.2))
+	await _wait(0.8)
+	await _shot("b_21_packaging_station")
+	world.ui.open_station(pk)
+	await _shot("b_22_packaging_panel")
+	world.ui.current.close()
+	# a strong mix sends a hippie to the park bench
+	var hp: GroupNPC = null
+	for n in world.street_life.groups:
+		if (n as GroupNPC).gid == "hippies":
+			hp = n
+			break
+	Character.show_effects(hp, "nebula", 40.0)
+	hp.go_sit(60.0)
+	for k in 40:
+		if hp._seated:
+			break
+		await _wait(0.25)
+	_aim(Vector3(-46.0, 0.1, 9.6), Vector3(-47.0, 0.8, 13.2))
+	await _wait(1.0)
+	await _shot("b_23_bench_after_mix")
 	get_tree().quit()
 
 func _wait(sec: float) -> void:

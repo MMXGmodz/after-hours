@@ -454,5 +454,50 @@
     "minutes": 20,
     "quality_from": "haze_block",
     "per_batch_time": false
+  },
+  "pack_shrooms": {
+    "name_key": "recipe.pack_shrooms",
+    "station_kind": "pack",
+    "inputs": {
+      "shrooms": 5,
+      "baggie": 5
+    },
+    "outputs": {
+      "shrooms": 5
+    },
+    "minutes": 15,
+    "quality_from": "shrooms",
+    "quality_add": 8,
+    "per_batch_time": false
+  },
+  "pack_coke": {
+    "name_key": "recipe.pack_coke",
+    "station_kind": "pack",
+    "inputs": {
+      "cocaine": 5,
+      "baggie": 5
+    },
+    "outputs": {
+      "cocaine": 5
+    },
+    "minutes": 15,
+    "quality_from": "cocaine",
+    "quality_add": 8,
+    "per_batch_time": false
+  },
+  "pack_meth": {
+    "name_key": "recipe.pack_meth",
+    "station_kind": "pack",
+    "inputs": {
+      "meth": 5,
+      "baggie": 5
+    },
+    "outputs": {
+      "meth": 5
+    },
+    "minutes": 15,
+    "quality_from": "meth",
+    "quality_add": 8,
+    "per_batch_time": false
   }
 }
