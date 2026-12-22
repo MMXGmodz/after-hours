@@ -40,7 +40,7 @@ func test_all_keys_translated() -> void:
 			keys[q["text_key"]] = "quests"
 	for e in db.effects:
 		keys[db.effects[e]["name_key"]] = "effects"
-	for f in ["lumen", "pulse"]:
+	for f in ["lumen", "pulse", "haze", "vape"]:
 		keys["family." + f] = "families"
 	for sid in db.shops:
 		keys[db.shops[sid]["name_key"]] = "shops"

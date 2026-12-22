@@ -224,7 +224,7 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 ## Station uid for an equipment slot: the desk sits in the room, the
 ## hash stations in the garage.
 func station_uid_for_slot(slot: String) -> String:
-	if slot in ["desk", "vat", "bench"]:
+	if slot in ["desk", "vat", "bench", "mixer"]:
 		return "room_" + slot
 	return "garage_" + slot
 
@@ -334,7 +334,7 @@ func _work_step(wid: String, w: Dictionary) -> String:
 		var need := int(r["inputs"][item_id])
 		var have := 0
 		if item_id == "@additive":
-			additive = _first_additive(inv, st)
+			additive = _first_additive(inv, st, r)
 			have = inv.count(additive) + st.input.count(additive) if additive != "" else 0
 		else:
 			have = inv.count(item_id) + st.input.count(item_id)
@@ -355,11 +355,11 @@ func _work_step(wid: String, w: Dictionary) -> String:
 	_check_quests()
 	return "worker.working"
 
-func _first_additive(inv: Inventory, st: Station) -> String:
+func _first_additive(inv: Inventory, st: Station, r: Dictionary) -> String:
 	for source in [st.input, inv]:
 		for i in (source as Inventory).size():
 			var x := (source as Inventory).get_slot(i)
-			if x != null and db.is_additive(x.id):
+			if x != null and db.additive_fits(x.id, r):
 				return x.id
 	return ""
 
@@ -962,6 +962,8 @@ func _goal_met(g: Dictionary) -> bool:
 			return wallet.total_earned >= int(g["qty"])
 		"variants_discovered":
 			return variants_discovered_count() >= int(g["qty"])
+		"discovered_in":
+			return (discovered.get(String(g["family"]), []) as Array).size() >= int(g["qty"])
 		"variant_found":
 			for fam in discovered:
 				for v in discovered[fam]:

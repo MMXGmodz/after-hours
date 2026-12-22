@@ -236,5 +236,74 @@
     },
     "minutes": 35,
     "quality_from": "frost_sift"
+  },
+  "mix_liquid": {
+    "station_kind": "mixer",
+    "name_key": "recipe.mix_liquid",
+    "inputs": {
+      "liquid_base": 2
+    },
+    "outputs": {
+      "vape_liquid": 4
+    },
+    "minutes": 30,
+    "base_quality": 45,
+    "minigame": "stir"
+  },
+  "flavor_liquid": {
+    "station_kind": "mixer",
+    "name_key": "recipe.flavor_liquid",
+    "inputs": {
+      "vape_liquid": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "vape_liquid": 2
+    },
+    "minutes": 15,
+    "quality_from": "vape_liquid",
+    "per_batch_time": false,
+    "additive_kind": "flavor"
+  },
+  "flavor_oil": {
+    "station_kind": "mixer",
+    "name_key": "recipe.flavor_oil",
+    "inputs": {
+      "haze_oil": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "haze_oil": 2
+    },
+    "minutes": 15,
+    "quality_from": "haze_oil",
+    "per_batch_time": false,
+    "additive_kind": "flavor"
+  },
+  "fill_vape": {
+    "station_kind": "bench",
+    "name_key": "recipe.fill_vape",
+    "inputs": {
+      "vape_liquid": 1,
+      "vape_pen_empty": 1
+    },
+    "outputs": {
+      "vape_pen": 1
+    },
+    "minutes": 3,
+    "quality_from": "vape_liquid"
+  },
+  "fill_thc_vape": {
+    "station_kind": "bench",
+    "name_key": "recipe.fill_thc_vape",
+    "inputs": {
+      "haze_oil": 1,
+      "vape_pen_empty": 1
+    },
+    "outputs": {
+      "thc_vape": 1
+    },
+    "minutes": 3,
+    "quality_from": "haze_oil"
   }
 }

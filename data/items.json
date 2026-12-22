@@ -235,5 +235,92 @@
     "has_quality": true,
     "family": "haze",
     "deal_mult": 1.7
+  },
+  "liquid_base": {
+    "name_key": "item.liquid_base",
+    "max_stack": 20,
+    "base_value": 5,
+    "category": "ingredient"
+  },
+  "aroma_mango": {
+    "name_key": "item.aroma_mango",
+    "max_stack": 30,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "mango",
+    "flavor": true
+  },
+  "aroma_berry": {
+    "name_key": "item.aroma_berry",
+    "max_stack": 30,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "berry",
+    "flavor": true
+  },
+  "aroma_menthol": {
+    "name_key": "item.aroma_menthol",
+    "max_stack": 30,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "menthol",
+    "flavor": true
+  },
+  "aroma_vanilla": {
+    "name_key": "item.aroma_vanilla",
+    "max_stack": 30,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "vanilla",
+    "flavor": true
+  },
+  "aroma_citrus": {
+    "name_key": "item.aroma_citrus",
+    "max_stack": 30,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "citrus",
+    "flavor": true
+  },
+  "aroma_cola": {
+    "name_key": "item.aroma_cola",
+    "max_stack": 30,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "cola",
+    "flavor": true
+  },
+  "vape_pen_empty": {
+    "name_key": "item.vape_pen_empty",
+    "max_stack": 40,
+    "base_value": 3,
+    "category": "packaging"
+  },
+  "vape_liquid": {
+    "name_key": "item.vape_liquid",
+    "max_stack": 20,
+    "base_value": 9,
+    "category": "product",
+    "has_quality": true,
+    "family": "vape",
+    "deal_mult": 0.7
+  },
+  "vape_pen": {
+    "name_key": "item.vape_pen",
+    "max_stack": 20,
+    "base_value": 18,
+    "category": "product",
+    "has_quality": true,
+    "family": "vape",
+    "deal_mult": 1.0
+  },
+  "thc_vape": {
+    "name_key": "item.thc_vape",
+    "max_stack": 20,
+    "base_value": 34,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.45
   }
 }

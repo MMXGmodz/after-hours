@@ -75,6 +75,21 @@ func family_products(family: String) -> Array:
 func is_additive(id: String) -> bool:
 	return String(item(id).get("category", "")) == "additive"
 
+## Whether an additive can be used in a recipe: flavour concentrates
+## ("flavor": true) only in flavour recipes, the others everywhere else.
+func additive_fits(id: String, recipe: Dictionary) -> bool:
+	if not is_additive(id):
+		return false
+	return bool(item(id).get("flavor", false)) == (String(recipe.get("additive_kind", "")) == "flavor")
+
+## All flavour tags (base flavours and the ones you get by combining).
+func flavor_tags() -> Array:
+	var out: Array = []
+	for e in effects:
+		if bool(effects[e].get("flavor", false)):
+			out.append(e)
+	return out
+
 func additive_effect(id: String) -> String:
 	return String(item(id).get("effect", ""))
 
@@ -102,6 +117,6 @@ func grade_text(item_or_family: String, q: int) -> String:
 	var fam := item_or_family
 	if items.has(item_or_family):
 		fam = String(items[item_or_family].get("family", ""))
-	if fam == "haze":
+	if fam == "haze" or fam == "vape":
 		return "★".repeat(star_count(q))
 	return Loc.t(quality_grade(q))

@@ -450,5 +450,71 @@
       "lids": 0.2,
       "glasses": true
     }
+  },
+  "tess": {
+    "name": "Tess Marlow",
+    "bio_key": "cust.tess.bio",
+    "min_quality": 30,
+    "price_anchor": 22,
+    "budget": 200,
+    "qty_min": 2,
+    "qty_max": 6,
+    "trust": 0.25,
+    "active_from": 12,
+    "active_to": 23,
+    "interval_hours": 4,
+    "spot": "mural_wall",
+    "home": "tess_home",
+    "likes_branded": false,
+    "unlock": "equip_mixer",
+    "families": [
+      "vape",
+      "haze"
+    ],
+    "wants": [
+      "vape_pen",
+      "vape_liquid",
+      "thc_vape"
+    ],
+    "schedule": [
+      [
+        0,
+        "tess_home"
+      ],
+      [
+        11,
+        "park"
+      ],
+      [
+        14,
+        "mural_wall"
+      ],
+      [
+        19,
+        "club_door"
+      ],
+      [
+        23,
+        "tess_home"
+      ]
+    ],
+    "likes_effects": [
+      "tropic",
+      "frost_berry",
+      "cream_soda",
+      "tropic_ice",
+      "cheesecake"
+    ],
+    "effect_request_chance": 0.45,
+    "look": {
+      "skin": "#f1c9a5",
+      "shirt": "#ff6fae",
+      "pants": "#2a3a5a",
+      "hair": "#6a2cff",
+      "hair_style": "long",
+      "height": 1.66,
+      "lids": 0.15,
+      "glasses": false
+    }
   }
 }

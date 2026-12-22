@@ -139,5 +139,23 @@
     "kind": "storage",
     "name_key": "station.car_trunk",
     "slots": 16
+  },
+  "mixer_basic": {
+    "kind": "mixer",
+    "name_key": "station.mixer_basic",
+    "max_batches": 3,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4
+  },
+  "mixer_pro": {
+    "kind": "mixer",
+    "name_key": "station.mixer_pro",
+    "max_batches": 6,
+    "speed": 1.6,
+    "quality_bonus": 10,
+    "input_slots": 6,
+    "output_slots": 6
   }
 }

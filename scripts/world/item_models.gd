@@ -247,6 +247,48 @@ static func build(parent: Node3D, id: String) -> Node3D:
 					_m(n, _cyl(0.012, 0.15), Vector3(-0.14 + i * 0.07, 0.2, 0), Color(0.6, 0.6, 0.65), 0.0, Vector3(PI / 2, 0, 0))
 			for i in 3:
 				_vial_small(n, Vector3(-0.1 + i * 0.1, 0.2, 0))
+		# vapes and liquids
+		"liquid_base":
+			_m(n, _cyl(0.08, 0.2), Vector3(0, 0.1, 0), Color(0.92, 0.94, 0.96), 0.0, Vector3.ZERO, Vector3.ONE, 0.85)
+			_m(n, _cyl(0.07, 0.14), Vector3(0, 0.08, 0), Color(0.85, 0.9, 0.95), 0.0, Vector3.ZERO, Vector3.ONE, 0.6)
+			_m(n, _cyl(0.04, 0.05), Vector3(0, 0.225, 0), Color(0.2, 0.2, 0.22))
+			_m(n, _box(Vector3(0.161, 0.07, 0.01)), Vector3(0, 0.1, 0.075), Color(0.3, 0.55, 0.8))
+		"aroma_mango", "aroma_berry", "aroma_menthol", "aroma_vanilla", "aroma_citrus", "aroma_cola":
+			var fx_col := Color(String(Game.db.effects[Game.db.additive_effect(id)]["color"])) if Game.db != null else Color.ORANGE
+			_m(n, _cyl(0.045, 0.14), Vector3(0, 0.07, 0), fx_col, 0.3, Vector3.ZERO, Vector3.ONE, 0.85)
+			_m(n, _cyl(0.02, 0.04), Vector3(0, 0.16, 0), Color(0.95, 0.95, 0.95))
+			_m(n, _cyl(0.008, 0.06, 0.003), Vector3(0, 0.2, 0), Color(0.95, 0.95, 0.95))
+			_m(n, _box(Vector3(0.091, 0.05, 0.01)), Vector3(0, 0.07, 0.042), Color(0.1, 0.1, 0.12))
+		"vape_liquid":
+			_m(n, _cyl(0.05, 0.16), Vector3(0, 0.08, 0), Color(0.85, 0.75, 1.0), 0.6, Vector3.ZERO, Vector3.ONE, 0.75)
+			_m(n, _cyl(0.025, 0.04), Vector3(0, 0.18, 0), Color(0.15, 0.15, 0.17))
+			_m(n, _cyl(0.008, 0.05, 0.003), Vector3(0, 0.22, 0), Color(0.15, 0.15, 0.17))
+			_m(n, _box(Vector3(0.101, 0.06, 0.01)), Vector3(0, 0.08, 0.047), Color(0.95, 0.4, 0.75))
+		"vape_pen_empty", "vape_pen", "thc_vape":
+			var body := Color(0.6, 0.62, 0.66)
+			var tank := Color(0.8, 0.85, 0.9)
+			var glow := 0.0
+			if id == "vape_pen":
+				body = Color(0.95, 0.35, 0.65)
+				tank = Color(0.75, 0.55, 1.0)
+				glow = 0.8
+			elif id == "thc_vape":
+				body = Color(0.12, 0.12, 0.14)
+				tank = Color(1.0, 0.7, 0.2)
+				glow = 0.8
+			_m(n, _box(Vector3(0.07, 0.26, 0.035)), Vector3(0, 0.13, 0), body, 0.0, Vector3(0, 0, 0.25))
+			_m(n, _box(Vector3(0.05, 0.08, 0.03)), Vector3(-0.042, 0.29, 0), tank, glow, Vector3(0, 0, 0.25), Vector3.ONE, 0.8)
+			_m(n, _box(Vector3(0.03, 0.04, 0.02)), Vector3(-0.055, 0.345, 0), Color(0.1, 0.1, 0.1), 0.0, Vector3(0, 0, 0.25))
+			_m(n, _box(Vector3(0.02, 0.01, 0.036)), Vector3(0.005, 0.06, 0), Color(0.3, 0.9, 1.0), 2.0, Vector3(0, 0, 0.25))
+		"mixer_basic", "mixer_pro":
+			var pro := id == "mixer_pro"
+			_m(n, _box(Vector3(0.3, 0.06, 0.2)), Vector3(0, 0.03, 0), Color(0.2, 0.2, 0.23) if not pro else Color(0.85, 0.85, 0.88))
+			_m(n, _cyl(0.07, 0.012), Vector3(-0.06, 0.066, 0), Color(0.1, 0.1, 0.12))
+			_m(n, _cyl(0.055, 0.14), Vector3(-0.06, 0.14, 0), Color(0.8, 0.7, 1.0), 0.8, Vector3.ZERO, Vector3.ONE, 0.6)
+			_m(n, _box(Vector3(0.06, 0.03, 0.006)), Vector3(0.09, 0.04, 0.101), Color(0.3, 1.0, 0.6), 1.5)
+			for i in (5 if pro else 3):
+				var a := float(i) * 0.04
+				_m(n, _cyl(0.012, 0.06), Vector3(0.05 + a * 0.6, 0.09, -0.05 + (i % 2) * 0.03), [Color(1.0, 0.7, 0.3), Color(0.8, 0.2, 0.4), Color(0.7, 0.95, 1.0), Color(0.95, 0.9, 0.6), Color(1.0, 0.9, 0.3)][i], 0.4)
 		# vehicles: length along Z (front = -Z), 0.4 units long; the world
 		# scales them up (skateboard x2, e-scooter x3, car x10)
 		"skateboard":
