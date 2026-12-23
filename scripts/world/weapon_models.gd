@@ -8,7 +8,7 @@ const STEEL := Color(0.75, 0.78, 0.82)
 const BLACK := Color(0.09, 0.09, 0.1)
 
 static func has(id: String) -> bool:
-	return id.begins_with("w_")
+	return id.begins_with("w_") or id in ["pickaxe", "scissors"]
 
 static func _m(n: Node3D, mesh: Mesh, pos: Vector3, col: Color, rot: Vector3 = Vector3.ZERO, alpha: float = 1.0) -> MeshInstance3D:
 	var mi := ItemModels._m(n, mesh, pos, col, 0.0, rot, Vector3.ONE, alpha)
@@ -102,6 +102,26 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				var hgt := sqrt(maxf(0.0, 1.0 - pow(o / 0.128, 2.0)))
 				_m(n, ItemModels._box(Vector3(0.002, 0.31 * hgt, 0.002)), Vector3(0, 0.42, o), Color(0.95, 0.95, 0.85))
 				_m(n, ItemModels._box(Vector3(0.002, 0.002, 0.25 * hgt)), Vector3(0, 0.42 + o * 1.25, 0), Color(0.95, 0.95, 0.85))
+		"pickaxe":
+			_m(n, _cyl(0.017, 0.82, 0.021), Vector3(0, 0.3, 0), WOOD)
+			_m(n, _cyl(0.0205, 0.16), Vector3(0, 0.0, 0), Color(0.2, 0.15, 0.13))
+			_m(n, ItemModels._box(Vector3(0.05, 0.07, 0.08)), Vector3(0, 0.7, 0), STEEL.darkened(0.35))
+			for s in [-1.0, 1.0]:
+				for k in 6:
+					var t0 := (k + 0.5) / 6.0
+					var w := lerpf(0.034, 0.008, t0)
+					_m(n, ItemModels._box(Vector3(w, w * 1.15, 0.05)), Vector3(0, 0.7 - t0 * t0 * 0.09, s * (0.03 + t0 * 0.24)), STEEL if k > 3 else STEEL.darkened(0.25), Vector3(s * t0 * 0.7, 0, 0))
+		"scissors":
+			for s in [-1.0, 1.0]:
+				_m(n, _blade([[s * 0.014, 0.03], [s * -0.002, 0.16], [s * -0.012, 0.03]], 0.002), Vector3(s * 0.002, 0.0, 0), STEEL, Vector3(s * -0.14, 0, 0))
+				var loop := TorusMesh.new()
+				loop.inner_radius = 0.017
+				loop.outer_radius = 0.026
+				loop.rings = 18
+				loop.ring_segments = 8
+				_m(n, loop, Vector3(0, -0.035, s * 0.027), Color(0.85, 0.2, 0.15), Vector3(0, 0, PI / 2))
+				_m(n, ItemModels._box(Vector3(0.007, 0.05, 0.01)), Vector3(0, 0.005, s * 0.012), Color(0.85, 0.2, 0.15), Vector3(s * 0.35, 0, 0))
+			_m(n, _cyl(0.006, 0.012), Vector3(0, 0.035, 0), STEEL.darkened(0.3), Vector3(0, 0, PI / 2))
 		"w_bottle":
 			var g := Color(0.2, 0.55, 0.3)
 			_m(n, _cyl(0.016, 0.02), Vector3(0, -0.075, 0), g.lightened(0.2))

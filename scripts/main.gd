@@ -20,6 +20,7 @@ var city_only := false
 var town_only := false
 var look_only := false
 var guns_only := false
+var goods_only := false
 var street_only := false
 var ui_only := false
 var _t: float = 0.0
@@ -56,6 +57,9 @@ func _ready() -> void:
 		elif a.begins_with("--look-shots="):
 			shots_dir = a.split("=")[1]
 			look_only = true
+		elif a.begins_with("--goods-shots="):
+			shots_dir = a.split("=")[1]
+			goods_only = true
 		elif a.begins_with("--guns-shots="):
 			shots_dir = a.split("=")[1]
 			guns_only = true
@@ -83,6 +87,8 @@ func _ready() -> void:
 			_run_look_shots()
 		elif city_only:
 			_run_city_shots()
+		elif goods_only:
+			_run_goods_shots()
 		elif guns_only:
 			_run_guns_shots()
 		elif town_only:
@@ -1301,6 +1307,43 @@ func _e2e_guns(s: GameSession) -> Array:
 	p.global_position = World.ROOM + Vector3(0, 0.1, 0)
 	return fails
 
+## Eat from the hand, rent the lock-up through its gate, sit down for a shisha.
+func _e2e_goods(s: GameSession) -> Array:
+	var fails: Array = []
+	var slot := -1
+	s.player_inv.add("donut", 2)
+	for i in s.player_inv.size():
+		var st := s.player_inv.get_slot(i)
+		if st != null and st.id == "donut":
+			slot = i
+	var before := s.player_inv.count("donut")
+	if slot < 0 or slot > 8:
+		s.player_inv.swap(maxi(slot, 0), 8)
+		slot = 8
+	world.player.hotbar_index = slot
+	await _wait(0.2)
+	if not world.hand_use.trigger():
+		fails.append("donut cannot be eaten from the hand")
+	await _wait(1.3)
+	if s.player_inv.count("donut") != before - 1 or world.hand_use.busy():
+		fails.append("eating did not use up one donut")
+	var r := _venue("lockup")
+	var way := [Vector3(r.get_center().x, 0, r.end.y + 2.0), Vector3(r.get_center().x, 0, r.end.y - 2.0)]
+	if _blocked_legs(way).is_empty():
+		fails.append("lock-up gate is open before renting")
+	s.wallet.earn(2000, "debug", "e2e")
+	var res := s.rent_property("lockup")
+	await _wait(0.3)
+	if not bool(res["ok"]) or not _blocked_legs(way).is_empty():
+		fails.append("lock-up not open after renting: %s" % str(res))
+	for id in ["weed", "shisha"]:
+		var v := _venue(id)
+		var c := v.get_center()
+		var blocked := _blocked_legs([Vector3(c.x, 0, v.end.y + 2.0), Vector3(c.x, 0, v.end.y - 2.0)])
+		if not blocked.is_empty():
+			fails.append("entrance of %s blocked" % id)
+	return fails
+
 func _e2e_police(s: GameSession) -> Array:
 	var fails: Array = []
 	s.police.at_least(1)
@@ -1419,6 +1462,153 @@ func _run_guns_shots() -> void:
 	if part in ["", "c"]:
 		await _guns_panels(s)
 	get_tree().quit(0)
+
+## Goods to use, weed shop, shisha lounge, boulders, new places.
+## Env AH_PART = a (shops), b (places) or c (panels and effects), else all.
+func _run_goods_shots() -> void:
+	var part := OS.get_environment("AH_PART")
+	Game.new_session("ci_goods_shots" + part, 792)
+	_start_world()
+	var s := Game.session
+	s.rank = 4
+	s.wallet.bank = 90000
+	s.wallet.cash = 5000
+	s.weather.forced = "clear"
+	s.clock.total_minutes = s.clock.day() * 1440 + 17 * 60
+	await _wait(1.0)
+	world.skies.snap()
+	if part in ["", "a"]:
+		await _goods_shops(s)
+	if part in ["", "b"]:
+		await _goods_places(s)
+	if part in ["", "c"]:
+		await _goods_panels(s)
+	get_tree().quit(0)
+
+func _venue(id: String) -> Rect2:
+	return CityPlan.shared().venues[id]["rect"]
+
+func _goods_shops(s: GameSession) -> void:
+	for id in ["weed", "shisha"]:
+		var r := _venue(id)
+		var c := r.get_center()
+		_aim(Vector3(c.x + 3.0, 0.1, r.end.y + 9.5), Vector3(c.x, 3.0, r.end.y))
+		await _shot("a_%s_0_front" % id)
+		_aim(Vector3(c.x + 1.0, 0.1, r.end.y - 1.4), Vector3(c.x - 0.6, 1.5, r.position.y))
+		await _shot("a_%s_1_inside" % id)
+		_aim(Vector3(c.x + 0.6, 0.1, c.y + 1.2), Vector3(r.position.x, 1.0, c.y + 0.6))
+		await _shot("a_%s_2_left" % id)
+		_aim(Vector3(c.x - 1.6, 0.1, c.y + 0.5), Vector3(r.end.x, 1.0, c.y + 1.4))
+		await _shot("a_%s_3_right" % id)
+	world.ui.open_shisha()
+	var p := world.ui.current as ShishaPanel
+	await _shot("a_s_0_flavours")
+	p._start("grape")
+	p._btn = true
+	await _wait(1.0)
+	await _snap("a_s_1_draw")
+	p._btn = false
+	p.amount = 0.72
+	p._holding = true
+	await _wait(1.0)
+	await _snap("a_s_2_rings")
+	await _wait(1.2)
+	p.amount = 0.5
+	p._holding = true
+	await _wait(0.8)
+	await _snap("a_s_3_cloud")
+	await _close_ui()
+	_aim(SouthSide.FUEL + Vector3(1.2, 0.1, 1.2), SouthSide.FUEL + Vector3(-3.6, 0.9, 3.4))
+	await _shot("a_f_0_shelf")
+	_aim(SouthSide.FUEL + Vector3(-1.2, 0.1, 1.2), SouthSide.FUEL + Vector3(3.6, 0.9, 3.4))
+	await _shot("a_f_1_shelf")
+
+func _goods_places(s: GameSession) -> void:
+	for pid in ["lockup", "garage_west", "loft", "house", "garage", "barn"]:
+		var a: Rect2 = Layout.AREAS[pid]["rect"]
+		var c := a.get_center()
+		var out := -1.0 if pid == "barn" else 1.0
+		var face := a.position.y if pid == "barn" else a.end.y
+		_aim(Vector3(c.x + (2.0 if pid == "loft" else 4.5), 0.1, face + out * 10.0), Vector3(c.x, 2.0, face))
+		world.ui.hud.visible = false
+		await _shot("b_%s_0_front" % pid)
+		world.ui.hud.visible = true
+	for pid in ["lockup", "garage_west", "loft", "house"]:
+		s.rent_property(pid)
+		var a: Rect2 = Layout.AREAS[pid]["rect"]
+		var c := a.get_center()
+		for uid in s.db.properties[pid]["storages"]:
+			for g in ["donut", "cola_can", "chili", "petrol", "banana", "milk", "corn"]:
+				(s.storages[uid]["inv"] as Inventory).add(g, 2)
+		_aim(Vector3(c.x + 0.8, 0.1, a.end.y - 0.7), Vector3(c.x - 0.8, 1.1, a.position.y))
+		await _shot("b_%s_1_inside" % pid)
+		_aim(Vector3(a.end.x - 1.8, 0.1, a.end.y - 1.0), Vector3(a.position.x, 0.8, c.y))
+		await _shot("b_%s_2_west" % pid)
+		_aim(Vector3(c.x + (0.9 if pid == "house" else -1.5), 0.1, a.end.y - 1.0), Vector3(a.end.x, 0.8, c.y - 1.0))
+		await _shot("b_%s_3_east" % pid)
+	# boulder with the pickaxe
+	s.player_inv.add("pickaxe", 1)
+	for i in s.player_inv.size():
+		if s.player_inv.get_slot(i) != null and s.player_inv.get_slot(i).id == "pickaxe":
+			world.player.hotbar_index = i
+	world.boulders.refresh()
+	for i in world.boulders.nodes.keys().slice(0, 2):
+		var q: Vector3 = (world.boulders.nodes[i] as Node3D).global_position
+		_aim(q + Vector3(0.3, 0.1, 2.0), q + Vector3(0, 0.4, 0))
+		await _shot("b_rock_%d" % i)
+
+func _goods_panels(s: GameSession) -> void:
+	s.rent_property("lockup")
+	s.buy_property("garage_west")
+	world.ui.open_estate("loft")
+	await _shot("c_0_estate")
+	await _close_ui()
+	for id in ["fuel", "weed", "kessler"]:
+		world.ui.open_shop(id)
+		await _icons_done()
+		await _shot("c_1_shop_" + id)
+		await _close_ui()
+	s.player_inv.add("lighter", 1)
+	for id in ["preroll_og", "red_bolt", "donut", "beans", "paracetamol", "mouthwash", "hairspray", "tomato"]:
+		s.player_inv.add(id, 3)
+	s.vitals.apply("coffee_beans", Vitals.use_of(s.db, "coffee_beans"))
+	world.player.hotbar_index = 3
+	world.ui.open_bag()
+	(world.ui.current as BagPanel).refresh()
+	await _icons_done()
+	await _shot("c_2_bag")
+	await _close_ui()
+	world.ui.open_phone()
+	await _shot("c_3_phone")
+	await _close_ui()
+	_aim(Vector3(-20, 0.1, -5.5), Vector3(4, 1.6, -5.5))
+	for id in ["preroll_og", "red_bolt", "donut"]:
+		for i in 9:
+			if s.player_inv.get_slot(i) != null and s.player_inv.get_slot(i).id == id:
+				world.player.hotbar_index = i
+		await _wait(0.4)
+		await _shot("c_4_hold_" + id)
+		world.hand_use.trigger()
+		while world.hand_use._t >= 0.0 and world.hand_use._t < HandUse.GESTURE * 0.45:
+			await get_tree().process_frame
+		await _snap("c_4_use_" + id)
+		while world.hand_use.busy():
+			await get_tree().process_frame
+		await _snap("c_4_after_" + id)
+	# the new looks side by side
+	s.vitals.high_until = 0
+	var fx := ["gassy", "big_fro", "ghostly", "tomato_red", "popcorn", "oily"]
+	for i in fx.size():
+		var n := Node3D.new()
+		world.add_child(n)
+		n.global_position = Vector3(-14.0, 0.07, -7.4 + i * 1.15 + 0.6)
+		n.rotation.y = PI / 2
+		Character.build(n, {"skin": "#d8a878", "shirt": ["#3a6a7a", "#b04a5a", "#5a8a4a", "#333a55", "#c8963a", "#e6e2da"][i], "pants": "#26282e", "hair": "#3a2415", "hair_style": "short"})
+		Character.show_effects(n, fx[i], 60.0)
+	world.player.hotbar_index = 8
+	_aim(Vector3(-18.6, 0.1, -3.9), Vector3(-14, 1.1, -3.9))
+	await _wait(1.5)
+	await _shot("c_5_effects")
 
 func _close_ui() -> void:
 	if world.ui.current != null:
@@ -2251,6 +2441,7 @@ func _run_e2e() -> void:
 	fails.append_array(await _e2e_melee(s))
 	fails.append_array(await _e2e_guns(s))
 	fails.append_array(await _e2e_town(s))
+	fails.append_array(await _e2e_goods(s))
 	fails.append_array(await _e2e_police(s))
 	var cash_before := s.wallet.cash
 	Game.save_game()

@@ -312,3 +312,24 @@ static func resample(pts: PackedVector2Array, step: float) -> PackedVector2Array
 			out.append(pts[i].lerp(pts[i + 1], float(k) / n))
 	out.append(pts[pts.size() - 1])
 	return out
+
+## Free ground near the water, always the same places.
+func shore_spots(want: int = 34) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5150
+	var out: Array = []
+	var tries := 0
+	while out.size() < want and tries < 6000:
+		tries += 1
+		var p := Vector2(r.randf_range(-190, 265), r.randf_range(-132, 150))
+		if land_at(p) == "" or in_reserved(p, 3.0) or road_dist(p) < 3.0 or path_dist(p) < 2.5:
+			continue
+		var c := coast_dist(p)
+		if c < 2.5 or c > 9.0 or absf(p.x - 60.0) < 8.0:
+			continue
+		if lots.any(func(l: Lot) -> bool: return l.pos.distance_to(p) < l.size.length() / 2.0 + 2.5):
+			continue
+		if out.any(func(q: Vector2) -> bool: return q.distance_to(p) < 14.0):
+			continue
+		out.append(p)
+	return out

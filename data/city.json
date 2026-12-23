@@ -45,6 +45,12 @@
     "pawn": {"rect": [8.5,-80.6,11.5,11], "name_key": "map.pawn"},
     "autos": {"rect": [66,-98,31,28.4], "name_key": "map.autos"},
     "guns": {"rect": [-41.5,-81.5,13.5,11.9], "name_key": "map.guns"},
+    "weed": {"rect": [-55,-81.2,12,11.6], "name_key": "map.weed"},
+    "shisha": {"rect": [-67.4,-82,12,12.4], "name_key": "map.shisha"},
+    "lockup": {"rect": [124.5,33.5,9,10.2], "name_key": "property.lockup"},
+    "garage_west": {"rect": [-82,-19.4,12,11], "name_key": "property.garage_west"},
+    "loft": {"rect": [20.8,-80.6,8.6,11], "name_key": "property.loft"},
+    "house": {"rect": [-14,66,13,10.5], "name_key": "property.house"},
     "keel": {"rect": [112,32.4,10.5,11.4], "name_key": "map.keel", "secret": true},
     "market": {"rect": [84,31.2,25,12.6], "name_key": "map.market", "secret": true},
     "rv": {"rect": [-94,110,10,7.5], "name_key": "map.rv", "secret": true}

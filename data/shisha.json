@@ -1,0 +1,52 @@
+{
+  "mint": {
+    "name_key": "shisha.mint",
+    "color": "#8ff0d0",
+    "price": 15,
+    "use": {
+      "speed": 1.15
+    }
+  },
+  "double_apple": {
+    "name_key": "shisha.double_apple",
+    "color": "#e0453a",
+    "price": 15,
+    "use": {
+      "hp": 30
+    }
+  },
+  "grape": {
+    "name_key": "shisha.grape",
+    "color": "#9a5ae0",
+    "price": 18,
+    "use": {
+      "charm": 0.1
+    }
+  },
+  "watermelon": {
+    "name_key": "shisha.watermelon",
+    "color": "#ff6a7a",
+    "price": 18,
+    "use": {
+      "charm": 0.06,
+      "hp": 20
+    }
+  },
+  "blue_ice": {
+    "name_key": "shisha.blue_ice",
+    "color": "#5ab8ff",
+    "price": 22,
+    "use": {
+      "speed": 1.25
+    }
+  },
+  "vesper_night": {
+    "name_key": "shisha.vesper_night",
+    "color": "#ff5cd6",
+    "price": 30,
+    "use": {
+      "charm": 0.12,
+      "speed": 1.15
+    }
+  }
+}

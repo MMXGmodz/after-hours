@@ -45,6 +45,10 @@ var shops: TownShops
 var melee: Melee
 var gunplay: Gunplay
 var shady: ShadyPlaces
+var hand_use: HandUse
+var lounges: LoungeShops
+var rentals: RentalPlaces
+var boulders: Boulders
 var traffic: Traffic
 var events: StreetEvents
 var fleet_view: FleetView
@@ -96,6 +100,12 @@ func _ready() -> void:
 	shady = ShadyPlaces.new()
 	add_child(shady)
 	shady.build(self)
+	lounges = LoungeShops.new()
+	add_child(lounges)
+	lounges.build(self)
+	rentals = RentalPlaces.new()
+	add_child(rentals)
+	rentals.build(self)
 	var art := Graffiti.new()
 	add_child(art)
 	art.build(city.plan)
@@ -109,6 +119,7 @@ func _ready() -> void:
 		player.load_state(ps)
 	_setup_placement()
 	shady.register_places()
+	rentals.register_places()
 	_build_npcs()
 	_build_passersby()
 	street_life = StreetLife.new()
@@ -124,8 +135,16 @@ func _ready() -> void:
 	player.attack_requested.connect(func() -> void:
 		if gunplay.gun_id != "":
 			gunplay.trigger()
+		elif melee.weapon_id != "":
+			melee.swing()
 		else:
-			melee.swing())
+			hand_use.trigger())
+	hand_use = HandUse.new()
+	add_child(hand_use)
+	hand_use.build(self)
+	boulders = Boulders.new()
+	add_child(boulders)
+	boulders.build(self)
 	traffic = Traffic.new()
 	add_child(traffic)
 	traffic.build(self)
@@ -970,7 +989,7 @@ func _base_stand_pos(uid: String) -> Vector3:
 		"garage_press": return Garage.CENTER + Vector3(3.0, 0, -2.0)
 	if uid.begins_with("barn_bed") or uid.begins_with("barn_rack") or uid in ["barn_lab", "barn_reactor", "barn_mix", "barn_press", "barn_pack", "barn_pill"]:
 		return Barn.stand_pos(uid)
-	return Vector3.INF
+	return rentals.stand_pos(uid)
 
 func _update_staff_views(delta: float) -> void:
 	_staff_t += delta

@@ -137,6 +137,31 @@
         "item": "press_powder",
         "price": 2,
         "min_rank": 3
+      },
+      {
+        "item": "scissors",
+        "price": 12
+      },
+      {
+        "item": "pickaxe",
+        "price": 85
+      },
+      {
+        "item": "lighter",
+        "price": 2
+      },
+      {
+        "item": "carbon_filter",
+        "price": 3
+      },
+      {
+        "item": "flour",
+        "price": 2
+      },
+      {
+        "item": "car_battery",
+        "price": 15,
+        "min_rank": 1
       }
     ],
     "equipment": [
@@ -387,8 +412,146 @@
       {
         "item": "filter_tip",
         "price": 1
+      },
+      {
+        "item": "donut",
+        "price": 4
+      },
+      {
+        "item": "banana",
+        "price": 2
+      },
+      {
+        "item": "tomato",
+        "price": 2
+      },
+      {
+        "item": "corn",
+        "price": 2
+      },
+      {
+        "item": "beans",
+        "price": 3
+      },
+      {
+        "item": "chili",
+        "price": 4
+      },
+      {
+        "item": "tabasco",
+        "price": 5
+      },
+      {
+        "item": "milk",
+        "price": 3
+      },
+      {
+        "item": "flour",
+        "price": 2
+      },
+      {
+        "item": "coffee_beans",
+        "price": 5
+      },
+      {
+        "item": "cola_can",
+        "price": 3
+      },
+      {
+        "item": "fanto_can",
+        "price": 3
+      },
+      {
+        "item": "spryte_can",
+        "price": 3
+      },
+      {
+        "item": "red_bolt",
+        "price": 5
+      },
+      {
+        "item": "mouthwash",
+        "price": 6
+      },
+      {
+        "item": "hairspray",
+        "price": 6
+      },
+      {
+        "item": "paracetamol",
+        "price": 7
+      },
+      {
+        "item": "lighter",
+        "price": 2
+      },
+      {
+        "item": "petrol",
+        "price": 9
+      },
+      {
+        "item": "motor_oil",
+        "price": 9
+      },
+      {
+        "item": "car_battery",
+        "price": 14
+      },
+      {
+        "item": "scissors",
+        "price": 12
       }
     ],
     "equipment": []
+  },
+  "weed": {
+    "name_key": "shop.weed",
+    "open_hour": 9,
+    "close_hour": 24,
+    "items": [
+      {
+        "item": "preroll_og",
+        "price": 24
+      },
+      {
+        "item": "preroll_lemon",
+        "price": 26
+      },
+      {
+        "item": "preroll_frost",
+        "price": 28
+      },
+      {
+        "item": "haze_herb",
+        "price": 6
+      },
+      {
+        "item": "rolling_papers",
+        "price": 1
+      },
+      {
+        "item": "filter_tip",
+        "price": 1
+      },
+      {
+        "item": "carbon_filter",
+        "price": 3
+      },
+      {
+        "item": "lighter",
+        "price": 2
+      },
+      {
+        "item": "scissors",
+        "price": 13
+      }
+    ],
+    "equipment": [
+      {
+        "id": "roll_table",
+        "price": 95,
+        "slot": "roller"
+      }
+    ]
   }
 }

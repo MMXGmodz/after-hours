@@ -109,7 +109,7 @@ func offer_chance(gid: String, offer: Inventory, price: int, party: String = "")
 		base += 0.15
 	# bigger offers make people a bit more careful
 	base -= maxf(0.0, float(units - 3)) * 0.03
-	base += s.wardrobe.charm()
+	base += s.wardrobe.charm() + s.vitals.charm()
 	var ratio := float(price) / float(fair)
 	return clampf(base - (ratio - 1.0) * 1.4, 0.0, 1.0)
 

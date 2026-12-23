@@ -40,8 +40,21 @@ func test_all_keys_translated() -> void:
 			keys[q["text_key"]] = "quests"
 	for e in db.effects:
 		keys[db.effects[e]["name_key"]] = "effects"
-	for f in ["lumen", "pulse", "haze", "vape", "shroom", "coke", "meth", "mdma", "xtc", "keta", "c2b", "pill", "smoke"]:
+	for f in ["lumen", "pulse", "haze", "vape", "shroom", "coke", "meth", "mdma", "xtc", "keta", "c2b", "pill", "smoke", "lean"]:
 		keys["family." + f] = "families"
+	for id in db.items:
+		if db.item(id).has("use"):
+			keys["use.verb_" + String(db.item(id)["use"]["kind"])] = "use"
+			keys["toast.used_" + String(db.item(id)["use"]["kind"])] = "use"
+			if db.item(id)["use"].has("tune"):
+				keys["use.tune_" + String(db.item(id)["use"]["tune"])] = "use"
+	for id in db.shisha:
+		keys[db.shisha[id]["name_key"]] = "shisha"
+	for o in ["ring", "cloud", "thin", "cough"]:
+		keys["shisha.out_" + o] = "shisha"
+	for pid in db.properties:
+		keys[db.properties[pid]["name_key"]] = "properties"
+		keys["property.%s.desc" % pid] = "properties"
 	for sid in db.shops:
 		keys[db.shops[sid]["name_key"]] = "shops"
 	for r in db.ranks:

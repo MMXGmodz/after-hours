@@ -159,7 +159,7 @@ func _build_home() -> void:
 	sub.name = "Sub"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var g := GridContainer.new()
-	g.columns = 6 if laptop else 3
+	g.columns = 6 if laptop else 4
 	g.add_theme_constant_override("h_separation", 26 if laptop else 4)
 	g.add_theme_constant_override("v_separation", 12 if laptop else 6)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -169,7 +169,8 @@ func _build_home() -> void:
 		if bool(a[3]) and not laptop:
 			continue
 		var idx := i
-		_icons[i] = AppIcon.make(g, String(a[0]), String(a[1]), a[2], func() -> void: open_app(idx), 92.0 if laptop else 80.0)
+		_icons[i] = AppIcon.make(g, String(a[0]), String(a[1]), a[2], func() -> void: open_app(idx), 92.0 if laptop else 70.0)
+	AppIcon.make(g, "estate", "phone.estate", Color("b8862c"), func() -> void: root_ui.open_estate(), 92.0 if laptop else 70.0)
 
 func go_home() -> void:
 	app = HOME

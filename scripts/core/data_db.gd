@@ -19,6 +19,7 @@ var parties: Dictionary = {}
 var dealers: Dictionary = {}
 var furniture: Dictionary = {}
 var districts: Dictionary = {}
+var shisha: Dictionary = {}
 var ranks: Array = []
 var effects: Dictionary = {}
 var effect_reactions: Array = []
@@ -42,6 +43,7 @@ func load_all(base: String = "res://data") -> bool:
 	dealers = _load(base + "/dealers.json")
 	furniture = _load(base + "/furniture.json")
 	districts = _load(base + "/districts.json")
+	shisha = _load(base + "/shisha.json")
 	ranks = _load(base + "/ranks.json").get("ranks", [])
 	var fx := _load(base + "/effects.json")
 	effects = fx.get("effects", {})
@@ -162,6 +164,6 @@ func grade_text(item_or_family: String, q: int) -> String:
 	var fam := item_or_family
 	if items.has(item_or_family):
 		fam = String(items[item_or_family].get("family", ""))
-	if fam in ["haze", "vape", "shroom", "coke", "meth", "smoke", "mdma", "xtc", "keta", "c2b", "pill"]:
+	if fam in ["haze", "vape", "shroom", "coke", "meth", "smoke", "mdma", "xtc", "keta", "c2b", "pill", "lean"]:
 		return "★".repeat(star_count(q))
 	return Loc.t(quality_grade(q))

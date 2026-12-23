@@ -135,9 +135,8 @@ func _shell() -> void:
 		doors.append(d)
 	sign_it = Interactable.new()
 	sign_it.position = c + Vector3(3.2, 0, -D / 2 - 1.0)
-	sign_it.prompt_key = "prompt.rent"
-	var pd: Dictionary = Game.db.properties["barn"]
-	sign_it.prompt_args = {"name": Loc.t("property.barn"), "deposit": int(pd["deposit"])}
+	sign_it.prompt_key = "prompt.estate"
+	sign_it.prompt_args = {"name": Loc.t("property.barn")}
 	add_child(sign_it)
 	sign_it.setup_shape(Vector3(0.9, 1.6, 0.3))
 	(sign_it.get_child(0) as CollisionShape3D).position.y = 0.8
@@ -145,13 +144,7 @@ func _shell() -> void:
 	var board := Geo.box(sign_it, Vector3(0.9, 0.55, 0.05), Vector3(0, 1.35, 0), Color(0.95, 0.85, 0.2), false, 0.5)
 	board.rotation.y = PI
 	Geo.label(sign_it, Loc.t("world.for_rent"), Vector3(0, 1.35, -0.04), 40, Color(0.1, 0.1, 0.1)).rotation.y = PI
-	sign_it.action_cb = func(_p: Node) -> void:
-		var r := Game.session.rent_property("barn")
-		if r["ok"]:
-			Sfx.play(self, "done")
-		else:
-			Sfx.play(self, "error")
-			Game.session.toast.emit(Loc.t(String(r["err"])))
+	sign_it.action_cb = func(_p: Node) -> void: (world as World).ui.open_estate("barn")
 
 ## Field lane from the park to the barn, with a few haystacks and a fence.
 func _road() -> void:
@@ -207,7 +200,7 @@ func _bed_mesh(it: Node3D) -> void:
 			Geo.box(it, Vector3(0.07, 0.72, 0.07), Vector3(sx * 1.42, 0.36, sz * 1.02), metal.darkened(0.2), false)
 	Geo.box(it, Vector3(2.9, 0.12, 2.1), Vector3(0, 0.82, 0), Color(0.33, 0.22, 0.13), false)
 
-func _rack_mesh(it: Node3D) -> void:
+static func _rack_mesh(it: Node3D) -> void:
 	var w := Color(0.9, 0.9, 0.92)
 	for sx in [-0.9, 0.9]:
 		Geo.box(it, Vector3(0.05, 2.0, 0.05), Vector3(sx, 1.0, -0.3), w, false)
@@ -215,7 +208,7 @@ func _rack_mesh(it: Node3D) -> void:
 	for i in 5:
 		Geo.box(it, Vector3(1.8, 0.03, 0.6), Vector3(0, 0.3 + i * 0.4, 0), w, false)
 
-func _lab_mesh(it: Node3D) -> void:
+static func _lab_mesh(it: Node3D) -> void:
 	Geo.box(it, Vector3(2.4, 0.08, 0.95), Vector3(0, 0.92, 0), Color(0.86, 0.88, 0.9), false)
 	for sx in [-1.1, 1.1]:
 		Geo.box(it, Vector3(0.08, 0.9, 0.85), Vector3(sx, 0.45, 0), Color(0.5, 0.52, 0.56), false)
@@ -235,7 +228,7 @@ func _reactor_mesh(it: Node3D) -> void:
 		Geo.box(it, Vector3(0.08, 0.3, 0.08), Vector3(cos(ang) * 0.45, 0.15, sin(ang) * 0.45), Color(0.2, 0.2, 0.22), false)
 	Geo.box(it, Vector3(0.4, 0.3, 0.05), Vector3(0, 1.0, -0.57), Color(0.1, 0.1, 0.12), false)
 
-func _mix_mesh(it: Node3D) -> void:
+static func _mix_mesh(it: Node3D) -> void:
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.65
 	cyl.bottom_radius = 0.45
@@ -268,7 +261,7 @@ func _press_mesh(it: Node3D) -> void:
 		Geo.box(it, Vector3(0.35, 0.04, 0.04), Vector3(0.42, 1.9, 0.12), Color(0.7, 0.7, 0.72), false).rotation.z = a * PI / 4
 
 ## Packaging table: steel top, a shelf of zip bags, two trays, a scale.
-func _pack_mesh(it: Node3D) -> void:
+static func _pack_mesh(it: Node3D) -> void:
 	var metal := Color(0.62, 0.64, 0.68)
 	Geo.box(it, Vector3(2.6, 0.06, 1.0), Vector3(0, 0.92, 0), Color(0.78, 0.8, 0.82), false)
 	Geo.box(it, Vector3(2.6, 0.05, 0.05), Vector3(0, 0.97, -0.48), metal, false)
@@ -300,7 +293,7 @@ func _storage_mesh(it: Node3D) -> void:
 	it.add_child(show)
 	shows[String(it.get_meta("uid", ""))] = show
 
-func _safe_mesh(it: Node3D) -> void:
+static func _safe_mesh(it: Node3D) -> void:
 	Geo.box(it, Vector3(1.0, 1.5, 0.8), Vector3(0, 0.75, 0), Color(0.14, 0.14, 0.16), false)
 	Geo.box(it, Vector3(0.8, 1.25, 0.03), Vector3(0, 0.78, -0.41), Color(0.2, 0.2, 0.22), false)
 	for e in [[Vector3(0.82, 0.04, 0.02), Vector3(0, 1.41, -0.43)], [Vector3(0.82, 0.04, 0.02), Vector3(0, 0.15, -0.43)],
@@ -523,7 +516,7 @@ func _harvest_click(uid: String) -> void:
 	_t = 1.0
 
 ## Whatever is drying lies on the shelves.
-func _show_rack(show: Node3D, st: Station) -> void:
+static func _show_rack(show: Node3D, st: Station) -> void:
 	if st == null:
 		return
 	var ids: Array = []

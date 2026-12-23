@@ -191,3 +191,12 @@ Offen aus M1: Windows-Build auf echter Hardware starten.
 - `Graphics`: Niedrig/Mittel/Hoch/Ultra plus Automatik, die unter 42 Bildern pro Sekunde eine Stufe zurückgeht.
 - Bilder: `-- --look-shots=DIR` (`AH_PART` wählt Ansichten, `AH_QUALITY` 0–3, `AH_STAT=1` zählt Dreiecke), `res://tools/model_shots.tscn -- --out=DIR`. Hauptmenü-Bild = Ansicht `m_menu` als `assets/menu/street.webp`.
 - 167 Tests, E2E und Weltlauf ✅. ⚠️ Bildrate auf einem echten Windows-PC mit Grafikkarte nicht gemessen.
+
+## Neue Waren, Weed-Laden, Shisha-Lounge, Immobilien (2026-12-23)
+- **Waren:** Donut, Mundspülung, Chili, Tabasco, Energydrink, drei Limos, Kaffeebohnen, Mehl, Milch, Banane, Tomate, Mais, Bohnen, Haarspray, Paracetamol, Lean, Benzin, Batterie, Motoröl, Feuerzeug, Aktivkohlefilter, Schere, Spitzhacke, drei Pre-Rolls. Marken sind Parodien. Regeln und Zahlen: `Vitals`, `data/items.json`; Herstellung bleibt abstrakt.
+- **Benutzen:** Linksklick mit dem Gegenstand in der Hand oder Knopf in der Tasche (`HandUse`): Leben, Tempo, Charme, Autotuning, Rausch mit Bildeffekt.
+- **Green Tide** (Weed-Laden, 9 bis 24 Uhr) und **Blue Anchor** (Shisha-Lounge: hinsetzen, ziehen, Ringe blasen; Regeln `Shisha`), beide in `LoungeShops`.
+- **Immobilien:** Lagergarage 12, Westside-Garage, Loft und Haus zum Mieten oder Kaufen (`RentalPlaces`), dazu Scheune und Werkhalle zum Kaufen. Übersicht in der Handy-App (`EstatePanel`).
+- **Felsen** am Ufer, die mit der Spitzhacke aufbrechen (`Boulders`).
+- Geprüft: `test_goods.gd` (14 Tests), insgesamt 181 Tests, E2E mit `_e2e_goods`, Weltlauf; Tour `--goods-shots`. ⚠️ Unter Last (Rendern nebenher) kann der Paket-Schritt im E2E zeitlich kippen. Nicht getestet: Windows/echte Grafikkarte, Ton, Controller.
+- Bilder rendern: `VK_ICD_FILENAMES` muss auf eine vorhandene Datei zeigen, sonst fällt Godot still auf OpenGL zurück und die Bilder sehen falsch aus.

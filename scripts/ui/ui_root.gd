@@ -23,6 +23,7 @@ func build(p_player: Player, p_world: Node) -> void:
 		faces.name = "PortraitFactory"
 		add_child(faces)
 	hud = HUD.new()
+	hud.z_index = -1     # always behind open panels, also right after one closed
 	add_child(hud)
 	hud.build(player)
 	debug = DebugOverlay.new()
@@ -189,6 +190,20 @@ func _process(_d: float) -> void:
 	if current == null and not _pending_mixes.is_empty():
 		var m: Array = _pending_mixes.pop_front()
 		_show_mix(String(m[0]), String(m[1]), int(m[2]))
+
+## focus: property id to show first
+func open_estate(focus: String = "") -> void:
+	var p := EstatePanel.new()
+	open(p)
+	p.setup(focus)
+
+func open_shisha() -> void:
+	if not Game.session.shisha.open_now():
+		Game.session.toast.emit(Loc.t("err.shop_closed"))
+		return
+	var p := ShishaPanel.new()
+	open(p)
+	p.setup()
 
 func open_vehicles() -> void:
 	var p := VehiclePanel.new()

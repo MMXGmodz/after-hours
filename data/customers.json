@@ -344,7 +344,8 @@
     "also": [
       "joint",
       "@pill",
-      "ketamine"
+      "ketamine",
+      "lean"
     ]
   },
   "dima": {
@@ -542,7 +543,8 @@
       "glasses": false
     },
     "also": [
-      "@xtc"
+      "@xtc",
+      "lean"
     ]
   },
   "milo": {
@@ -765,7 +767,8 @@
     },
     "also": [
       "joint",
-      "@xtc"
+      "@xtc",
+      "lean"
     ]
   },
   "hask": {
@@ -901,7 +904,8 @@
     },
     "also": [
       "mdma",
-      "@pill"
+      "@pill",
+      "lean"
     ]
   },
   "jonte": {

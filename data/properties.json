@@ -4,7 +4,8 @@
     "deposit": 350,
     "rent_per_day": 40,
     "min_rank": 2,
-    "storage": "garage_rack"
+    "storage": "garage_rack",
+    "price": 8000
   },
   "barn": {
     "name_key": "property.barn",
@@ -29,6 +30,69 @@
       "barn_store2": "barn_storage",
       "barn_store3": "barn_storage"
     },
-    "safe": true
+    "safe": true,
+    "price": 30000
+  },
+  "lockup": {
+    "name_key": "property.lockup",
+    "deposit": 250,
+    "rent_per_day": 25,
+    "price": 4500,
+    "min_rank": 1,
+    "stations": {
+      "lockup_mix": "mix_station"
+    },
+    "storages": {
+      "lockup_store": "garage_rack"
+    }
+  },
+  "garage_west": {
+    "name_key": "property.garage_west",
+    "deposit": 600,
+    "rent_per_day": 60,
+    "price": 9500,
+    "min_rank": 2,
+    "stations": {
+      "west_mix": "mix_station",
+      "west_pack": "pack_table",
+      "west_dry": "drying_rack"
+    },
+    "storages": {
+      "west_store1": "garage_rack",
+      "west_store2": "garage_rack"
+    }
+  },
+  "loft": {
+    "name_key": "property.loft",
+    "deposit": 900,
+    "rent_per_day": 90,
+    "price": 16000,
+    "min_rank": 2,
+    "bed": true,
+    "stations": {
+      "loft_roller": "roll_table",
+      "loft_mixer": "mixer_pro"
+    },
+    "storages": {
+      "loft_store": "furn_cabinet"
+    }
+  },
+  "house": {
+    "name_key": "property.house",
+    "deposit": 3000,
+    "rent_per_day": 220,
+    "price": 45000,
+    "min_rank": 4,
+    "bed": true,
+    "safe": true,
+    "stations": {
+      "house_mix": "mix_station",
+      "house_pack": "pack_table",
+      "house_lab": "lab_table"
+    },
+    "storages": {
+      "house_store1": "garage_rack",
+      "house_store2": "furn_cabinet"
+    }
   }
 }

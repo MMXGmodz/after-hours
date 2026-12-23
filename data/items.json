@@ -485,7 +485,13 @@
     "category": "product",
     "has_quality": true,
     "family": "haze",
-    "deal_mult": 0.6
+    "deal_mult": 0.6,
+    "use": {
+      "kind": "smoke",
+      "hp": 20,
+      "high": 60,
+      "minutes": 60
+    }
   },
   "cigarette": {
     "name_key": "item.cigarette",
@@ -496,7 +502,12 @@
     "family": "smoke",
     "deal_mult": 1.0,
     "legal": true,
-    "bulk": 3
+    "bulk": 3,
+    "use": {
+      "kind": "smoke",
+      "charm": 0.03,
+      "minutes": 60
+    }
   },
   "kokarette": {
     "name_key": "item.kokarette",
@@ -821,5 +832,346 @@
     "max_stack": 50,
     "base_value": 6,
     "category": "ammo"
+  },
+  "donut": {
+    "name_key": "item.donut",
+    "max_stack": 50,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "sugar_high",
+    "use": {
+      "kind": "eat",
+      "hp": 15,
+      "speed": 1.1,
+      "minutes": 60
+    }
+  },
+  "mouthwash": {
+    "name_key": "item.mouthwash",
+    "max_stack": 50,
+    "base_value": 6,
+    "category": "additive",
+    "effect": "fresh",
+    "use": {
+      "kind": "rinse",
+      "charm": 0.1,
+      "minutes": 180
+    }
+  },
+  "chili": {
+    "name_key": "item.chili",
+    "max_stack": 50,
+    "base_value": 4,
+    "category": "additive",
+    "effect": "ember",
+    "use": {
+      "kind": "eat",
+      "hp": -4,
+      "speed": 1.2,
+      "minutes": 40
+    }
+  },
+  "tabasco": {
+    "name_key": "item.tabasco",
+    "max_stack": 50,
+    "base_value": 5,
+    "category": "additive",
+    "effect": "fire_breath",
+    "use": {
+      "kind": "drink",
+      "hp": -6,
+      "speed": 1.25,
+      "minutes": 40
+    }
+  },
+  "red_bolt": {
+    "name_key": "item.red_bolt",
+    "max_stack": 50,
+    "base_value": 5,
+    "category": "additive",
+    "effect": "wired",
+    "use": {
+      "kind": "drink",
+      "speed": 1.35,
+      "minutes": 90
+    }
+  },
+  "cola_can": {
+    "name_key": "item.cola_can",
+    "max_stack": 50,
+    "base_value": 3,
+    "category": "additive",
+    "effect": "cola",
+    "flavor": true,
+    "use": {
+      "kind": "drink",
+      "hp": 8,
+      "speed": 1.1,
+      "minutes": 45
+    }
+  },
+  "fanto_can": {
+    "name_key": "item.fanto_can",
+    "max_stack": 50,
+    "base_value": 3,
+    "category": "additive",
+    "effect": "orange",
+    "flavor": true,
+    "use": {
+      "kind": "drink",
+      "hp": 8,
+      "speed": 1.1,
+      "minutes": 45
+    }
+  },
+  "spryte_can": {
+    "name_key": "item.spryte_can",
+    "max_stack": 50,
+    "base_value": 3,
+    "category": "additive",
+    "effect": "citrus",
+    "flavor": true,
+    "use": {
+      "kind": "drink",
+      "hp": 8,
+      "speed": 1.1,
+      "minutes": 45
+    }
+  },
+  "beans": {
+    "name_key": "item.beans",
+    "max_stack": 50,
+    "base_value": 3,
+    "category": "additive",
+    "effect": "gassy",
+    "use": {
+      "kind": "eat",
+      "hp": 20,
+      "gas": true
+    }
+  },
+  "hairspray": {
+    "name_key": "item.hairspray",
+    "max_stack": 50,
+    "base_value": 6,
+    "category": "additive",
+    "effect": "big_fro",
+    "use": {
+      "kind": "spray",
+      "charm": 0.08,
+      "minutes": 240
+    }
+  },
+  "coffee_beans": {
+    "name_key": "item.coffee_beans",
+    "max_stack": 50,
+    "base_value": 5,
+    "category": "additive",
+    "effect": "awake",
+    "use": {
+      "kind": "eat",
+      "speed": 1.2,
+      "minutes": 120
+    }
+  },
+  "flour": {
+    "name_key": "item.flour",
+    "max_stack": 50,
+    "base_value": 2,
+    "category": "additive",
+    "effect": "ghostly"
+  },
+  "milk": {
+    "name_key": "item.milk",
+    "max_stack": 50,
+    "base_value": 3,
+    "category": "additive",
+    "effect": "silky",
+    "use": {
+      "kind": "drink",
+      "hp": 25
+    }
+  },
+  "banana": {
+    "name_key": "item.banana",
+    "max_stack": 50,
+    "base_value": 2,
+    "category": "additive",
+    "effect": "slippery",
+    "use": {
+      "kind": "eat",
+      "hp": 15
+    }
+  },
+  "tomato": {
+    "name_key": "item.tomato",
+    "max_stack": 50,
+    "base_value": 2,
+    "category": "additive",
+    "effect": "tomato_red",
+    "use": {
+      "kind": "eat",
+      "hp": 12
+    }
+  },
+  "corn": {
+    "name_key": "item.corn",
+    "max_stack": 50,
+    "base_value": 2,
+    "category": "additive",
+    "effect": "popcorn",
+    "use": {
+      "kind": "eat",
+      "hp": 14
+    }
+  },
+  "paracetamol": {
+    "name_key": "item.paracetamol",
+    "max_stack": 50,
+    "base_value": 7,
+    "category": "additive",
+    "effect": "cloud_nine",
+    "use": {
+      "kind": "pill",
+      "hp": 45,
+      "wait": 240
+    }
+  },
+  "petrol": {
+    "name_key": "item.petrol",
+    "max_stack": 50,
+    "base_value": 9,
+    "category": "additive",
+    "effect": "explosive",
+    "use": {
+      "kind": "tune",
+      "tune": "petrol",
+      "minutes": 240
+    }
+  },
+  "motor_oil": {
+    "name_key": "item.motor_oil",
+    "max_stack": 50,
+    "base_value": 9,
+    "category": "additive",
+    "effect": "oily",
+    "use": {
+      "kind": "tune",
+      "tune": "oil",
+      "minutes": 480
+    }
+  },
+  "car_battery": {
+    "name_key": "item.car_battery",
+    "max_stack": 50,
+    "base_value": 14,
+    "category": "additive",
+    "effect": "electric",
+    "use": {
+      "kind": "tune",
+      "tune": "battery",
+      "minutes": 240
+    }
+  },
+  "carbon_filter": {
+    "name_key": "item.carbon_filter",
+    "max_stack": 50,
+    "base_value": 3,
+    "category": "packaging"
+  },
+  "lighter": {
+    "name_key": "item.lighter",
+    "max_stack": 50,
+    "base_value": 2,
+    "category": "tool"
+  },
+  "pickaxe": {
+    "name_key": "item.pickaxe",
+    "max_stack": 1,
+    "base_value": 85,
+    "category": "tool",
+    "damage": 26,
+    "reach": 1.6,
+    "cooldown": 0.95,
+    "push": 0.6
+  },
+  "scissors": {
+    "name_key": "item.scissors",
+    "max_stack": 1,
+    "base_value": 12,
+    "category": "tool",
+    "damage": 14,
+    "reach": 1.0,
+    "cooldown": 0.4,
+    "push": 0.15
+  },
+  "lean": {
+    "name_key": "item.lean",
+    "max_stack": 50,
+    "base_value": 24,
+    "category": "product",
+    "has_quality": true,
+    "family": "lean",
+    "deal_mult": 1.0,
+    "use": {
+      "kind": "drink",
+      "hp": 10,
+      "speed": 0.75,
+      "high": 60,
+      "minutes": 60
+    }
+  },
+  "preroll_og": {
+    "name_key": "item.preroll_og",
+    "max_stack": 50,
+    "base_value": 24,
+    "category": "smokable",
+    "legal": true,
+    "use": {
+      "kind": "smoke",
+      "hp": 30,
+      "high": 60,
+      "minutes": 60
+    }
+  },
+  "preroll_lemon": {
+    "name_key": "item.preroll_lemon",
+    "max_stack": 50,
+    "base_value": 26,
+    "category": "smokable",
+    "legal": true,
+    "use": {
+      "kind": "smoke",
+      "hp": 10,
+      "speed": 1.25,
+      "high": 60,
+      "minutes": 90
+    }
+  },
+  "preroll_frost": {
+    "name_key": "item.preroll_frost",
+    "max_stack": 50,
+    "base_value": 28,
+    "category": "smokable",
+    "legal": true,
+    "use": {
+      "kind": "smoke",
+      "hp": 10,
+      "charm": 0.12,
+      "high": 60,
+      "minutes": 180
+    }
+  },
+  "v_nugget": {
+    "name_key": "item.v_nugget",
+    "max_stack": 50,
+    "base_value": 130,
+    "category": "valuable"
+  },
+  "v_crystal": {
+    "name_key": "item.v_crystal",
+    "max_stack": 50,
+    "base_value": 45,
+    "category": "valuable"
   }
 }

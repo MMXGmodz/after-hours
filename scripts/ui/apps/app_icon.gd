@@ -123,6 +123,11 @@ static func glyph(ci: CanvasItem, c: Vector2, u: float, k: String) -> void:
 			for e in [[-0.38, 0.22, 0.27], [0.0, 0.08, 0.36], [0.36, 0.24, 0.25]]:
 				ci.draw_circle(at.call(e[0], e[1]), float(e[2]) * u, w)
 			box.call(-0.38, 0.2, 0.74, 0.29, w)
+		"estate":
+			ci.draw_colored_polygon([at.call(-0.78, -0.02), at.call(0.0, -0.72), at.call(0.78, -0.02)], w)
+			box.call(-0.55, -0.02, 1.1, 0.68, w)
+			box.call(-0.14, 0.22, 0.28, 0.44, d)
+			ci.draw_circle(at.call(0.0, -0.3), 0.12 * u, d)
 		"deep":
 			ci.draw_colored_polygon([at.call(-0.68, -0.35), at.call(0.68, -0.35), at.call(0.55, 0.2), at.call(0.22, 0.32), at.call(0.0, 0.1), at.call(-0.22, 0.32), at.call(-0.55, 0.2)], w)
 			for x: float in [-0.33, 0.33]:
