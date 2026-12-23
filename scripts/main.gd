@@ -19,6 +19,7 @@ var pill_only := false
 var city_only := false
 var town_only := false
 var look_only := false
+var fx_only := false
 var guns_only := false
 var street_only := false
 var ui_only := false
@@ -56,6 +57,9 @@ func _ready() -> void:
 		elif a.begins_with("--look-shots="):
 			shots_dir = a.split("=")[1]
 			look_only = true
+		elif a.begins_with("--fx-shots="):
+			shots_dir = a.split("=")[1]
+			fx_only = true
 		elif a.begins_with("--guns-shots="):
 			shots_dir = a.split("=")[1]
 			guns_only = true
@@ -79,6 +83,8 @@ func _ready() -> void:
 			_run_barn_shots()
 		elif roll_only:
 			_run_roll_shots()
+		elif fx_only:
+			_run_fx_shots()
 		elif look_only:
 			_run_look_shots()
 		elif city_only:
@@ -1250,8 +1256,13 @@ func _e2e_guns(s: GameSession) -> Array:
 		fails.append("no parcel on the doorstep")
 	else:
 		world.ui.open_parcel(int(s.mail.parcels[0]["id"]))
-		(world.ui.current as UnpackPanel)._advance(1.0)
-		await _wait(1.2)
+		var up := world.ui.current as UnpackPanel
+		up._advance(1.0)
+		# the lid opens in game time, which lags on a slow machine
+		for i in 60:
+			if not up.on_done.is_valid():
+				break
+			await _wait(0.1)
 		world.ui.current.close()
 	if int(s.mail.store.get("laptop_desk", 0)) != 1:
 		fails.append("parcel not unpacked")
@@ -2265,3 +2276,70 @@ func _run_e2e() -> void:
 	else:
 		print("E2E FAIL: ", fails)
 		get_tree().quit(1)
+
+## Mix effects in the game: station, new mix, bag card, effect book, street.
+func _run_fx_shots() -> void:
+	Game.new_session("ci_fx_shots", 91)
+	_start_world()
+	var s := Game.session
+	s.wallet.cash = 5000
+	s.add_xp(4000)
+	await _wait(1.0)
+	var full := "cyclops+high_beams+weightless+turbo+carrot_top+makeover+big_ideas+monsoon"
+	full = Effects.join(Effects.tags(full))
+	s.discovered["lumen"] = ["chill", "cloud_nine+weightless", "awake+electric+high_beams", "amber+carrot_top+tomato_red", "awake+big_ideas", "stardust+flicker", "chromed+crisp", full]
+	s.player_inv.add("lumen_vial", 10, 92, full)
+	s.name_mix("lumen_vial", full, "Monsun Express")
+	var at := Vector3(-19.0, 0.1, 4.6)
+	s.clock.total_minutes = s.clock.day() * 1440 + 15 * 60
+	s.weather.forced = "clear"
+	_aim(at, Vector3(-19.6, 1.35, 0.0))
+	world.skies.snap()
+	var mixes := ["halo+winged", full, "gilded+payday", "fishbowl+bubbly", "little_devil+lava"]
+	var ids := ["pike", "hask", "dima", "juno", "sable"]
+	var cast: Array = []
+	for i in ids.size():
+		var n := Node3D.new()
+		world.add_child(n)
+		var fwd := -world.player.global_basis.z
+		var side := world.player.global_basis.x
+		n.global_position = Vector3(at.x, 0.12, at.z) + fwd * (3.4 + 0.4 * (i % 2)) + side * (i - 2.0) * 1.15
+		n.look_at(Vector3(at.x, n.global_position.y, at.z))
+		cast.append(Character.build(n, Game.db.customers[ids[i]]["look"]))
+		Character.show_effects(n, mixes[i], 300.0)
+		(n.get_node("EffectFX/Rig") as EffectRig)._t = 2.0
+	world.ui.visible = false
+	for k in 25:
+		await _wait(0.1)
+		for c in cast:
+			Character.alive(c, 1.0)
+	await _shot("x_1_street")
+	world.ui.visible = true
+	world.ui._show_mix("lumen_vial", full, 92)
+	await _wait(1.5)
+	await _shot("x_2_new_mix")
+	world.ui.current.close()
+	world.ui.open_bag()
+	await _wait(1.0)
+	var grid := world.ui.current.find_children("*", "InvGrid", true, false)[0] as InvGrid
+	for b: Control in grid.get_children():
+		if (b as InvGrid.SlotButton).stack != null and (b as InvGrid.SlotButton).stack.variant != "":
+			# what hovering the slot shows, no real mouse needed
+			var card := PanelContainer.new()
+			card.theme_type_variation = "TooltipPanel"
+			card.add_child(b._make_custom_tooltip(""))
+			world.ui.current.add_child(card)
+			card.global_position = b.global_position + Vector2(50, 60)
+	await _wait(1.0)
+	await _shot("x_3_bag_card")
+	world.ui.current.close()
+	world.ui.open_phone()
+	(world.ui.current as PhonePanel).open_app(5)
+	await _wait(1.0)
+	await _shot("x_4_effect_book")
+	var sc := (world.ui.current as PhonePanel).recipes_box.get_parent()
+	if sc is ScrollContainer:
+		(sc as ScrollContainer).scroll_vertical = 640
+	await _shot("x_5_effect_book")
+	world.ui.current.close()
+	get_tree().quit()

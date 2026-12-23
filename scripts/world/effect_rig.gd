@@ -372,7 +372,7 @@ func _fx_eyes(s: PackedStringArray) -> void:
 	beam.cull_mode = BaseMaterial3D.CULL_DISABLED
 	beam.albedo_color = Color(c, 0.08)
 	for sx: float in [-1.0, 1.0]:
-		var b := _add(n, EffectShapes.cone(0.17, 0.9, 0.03), Vector3(sx * (CharMesh.EYE_X + 0.05), CharMesh.EYE_Y - 0.05, CharMesh.EYE_Z - 0.48), c, 0.0, Vector3.ONE, Vector3(PI / 2 - 0.12, 0, sx * 0.1))
+		var b := _add(n, EffectShapes.cone(0.075, 0.6, 0.03), Vector3(sx * (CharMesh.EYE_X + 0.03), CharMesh.EYE_Y - 0.035, CharMesh.EYE_Z - 0.33), c, 0.0, Vector3.ONE, Vector3(PI / 2 - 0.12, 0, sx * 0.1))
 		b.material_override = beam
 		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var l := SpotLight3D.new()

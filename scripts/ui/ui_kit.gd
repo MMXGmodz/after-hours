@@ -131,8 +131,17 @@ static func effect_grid(parent: Node, variant: String, fs: int = 16, cols: int =
 ## Card for a stack under the mouse: name (yours if you named the mix),
 ## grade and every effect in its colour.
 static func stack_card(st: ItemStack) -> Control:
+	var card := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.1, 0.15)
+	sb.border_color = Color(1, 1, 1, 0.35)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", sb)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
+	card.add_child(box)
 	var title := Game.db.item_name(st.id)
 	var named := String(Game.session.mix_names.get(Game.session.mix_key(st.id, st.variant), "")) if Game.session != null and st.variant != "" else ""
 	label(box, named if named != "" else "%s ×%d" % [title, st.qty], 20, TEXT)
@@ -142,7 +151,7 @@ static func stack_card(st: ItemStack) -> Control:
 		label(box, "%s  %d" % [Game.db.grade_text(st.id, st.quality), st.quality], 16, Color(1.0, 0.85, 0.3))
 	if st.variant != "":
 		effect_grid(box, st.variant)
-	return box
+	return card
 
 static func stack_text(st: ItemStack) -> String:
 	if st == null:
