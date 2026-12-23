@@ -25,11 +25,9 @@ func setup(p_item: String, p_variant: String, quality: int) -> void:
 	name_edit.text = s.variant_label(item_id, variant) if s.mix_names.has(s.mix_key(item_id, variant)) else s.random_mix_name(RandomNumberGenerator.new())
 	name_edit.add_theme_font_size_override("font_size", 20)
 	row.add_child(name_edit)
-	var fx := UIKit.vbox(body, 2)
-	for e in Effects.tags(variant):
-		var d: Dictionary = Game.db.effects.get(e, {})
-		var l := UIKit.label(fx, "• " + Loc.t(String(d.get("name_key", e))), 20, Color.html(String(d.get("color", "#ffffff"))))
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var mid := CenterContainer.new()
+	body.add_child(mid)
+	UIKit.effect_grid(mid, variant, 20, 1 if Effects.tags(variant).size() < 4 else 2)
 	var v := UIKit.label(body, Loc.t("mix.value", {"v": s.market_value(item_id, variant, quality)}), 22, Color(0.45, 0.95, 0.4))
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var done_row := CenterContainer.new()

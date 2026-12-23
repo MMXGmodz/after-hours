@@ -324,7 +324,7 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_pressed("crouch"):
 			speed = CROUCH
 		if Input.is_action_just_pressed("jump") and is_on_floor():
-			velocity.y = JUMP if ride == "" else float(Game.db.vehicles[ride].get("jump", JUMP))
+			velocity.y = JUMP * sqrt(Game.session.vitals.jump()) if ride == "" else float(Game.db.vehicles[ride].get("jump", JUMP))
 	if ride == "":
 		speed *= Game.session.vitals.speed()
 	_ground_t -= delta

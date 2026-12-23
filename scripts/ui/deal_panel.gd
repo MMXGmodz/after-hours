@@ -209,13 +209,7 @@ func _show_tip(b: Control, inv: Inventory, i: int) -> void:
 	UIKit.label(tip_box, "%s ×%d" % [Game.db.item_name(st.id), st.qty], 18, UIKit.TEXT)
 	if bool(Game.db.item(st.id).get("has_quality", false)):
 		UIKit.label(tip_box, "%s  %d" % [Game.db.grade_text(st.id, st.quality), st.quality], 16, Color(1.0, 0.85, 0.3))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 14)
-	tip_box.add_child(grid)
-	for tag in Effects.tags(st.variant):
-		var fx: Dictionary = Game.db.effects.get(tag, {})
-		UIKit.label(grid, "• " + Loc.t(String(fx.get("name_key", tag))), 15, Color(String(fx.get("color", "#ffffff"))))
+	UIKit.effect_grid(tip_box, st.variant, 15)
 	tip.visible = true
 	tip.reset_size()
 	tip.global_position = b.global_position + Vector2(-20, b.size.y + 6)

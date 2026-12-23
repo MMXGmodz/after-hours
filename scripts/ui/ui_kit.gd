@@ -115,6 +115,35 @@ static func center(parent: Control) -> CenterContainer:
 	parent.add_child(c)
 	return c
 
+## The effects of a mix as coloured names, side by side in columns.
+static func effect_grid(parent: Node, variant: String, fs: int = 16, cols: int = 2) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = mini(cols, maxi(1, Effects.tags(variant).size()))
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 2)
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(grid)
+	for tag: String in Effects.tags(variant):
+		var fx: Dictionary = Game.db.effects.get(tag, {})
+		label(grid, "• " + Loc.t(String(fx.get("name_key", tag))), fs, Color(String(fx.get("color", "#ffffff"))))
+	return grid
+
+## Card for a stack under the mouse: name (yours if you named the mix),
+## grade and every effect in its colour.
+static func stack_card(st: ItemStack) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	var title := Game.db.item_name(st.id)
+	var named := String(Game.session.mix_names.get(Game.session.mix_key(st.id, st.variant), "")) if Game.session != null and st.variant != "" else ""
+	label(box, named if named != "" else "%s ×%d" % [title, st.qty], 20, TEXT)
+	if named != "":
+		label(box, "%s ×%d" % [title, st.qty], 14, DIM)
+	if bool(Game.db.item(st.id).get("has_quality", false)):
+		label(box, "%s  %d" % [Game.db.grade_text(st.id, st.quality), st.quality], 16, Color(1.0, 0.85, 0.3))
+	if st.variant != "":
+		effect_grid(box, st.variant)
+	return box
+
 static func stack_text(st: ItemStack) -> String:
 	if st == null:
 		return "—"
@@ -124,6 +153,13 @@ static func stack_text(st: ItemStack) -> String:
 	if st.variant != "":
 		s += "\n" + Effects.display(Game.db, st.variant)
 	return s
+
+## The same on one line, for the hand label: a big mix only names a few effects.
+static func stack_line(st: ItemStack) -> String:
+	var s := stack_text(st).split("\n")
+	if st.variant != "":
+		s[s.size() - 1] = Effects.short(Game.db, st.variant)
+	return " · ".join(s)
 
 static func focus_first(node: Node) -> void:
 	for c in node.find_children("*", "Button", true, false):

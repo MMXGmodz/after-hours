@@ -17,9 +17,9 @@ func test_reactions_replace_tags() -> void:
 func test_max_tags_cap() -> void:
 	var db := TestHelpers.db()
 	var v := ""
-	for e in ["crisp", "violet", "aurora", "flicker"]:
+	for e in ["crisp", "violet", "cyclops", "smoky", "amber", "sugar_high", "tomato_red", "gassy", "electric", "popcorn", "awake", "oily"]:
 		v = Effects.combine(db, v, e)
-	t.check(Effects.tags(v).size() <= 3, "capped at 3 tags: " + v)
+	t.check(Effects.tags(v).size() <= db.effect_max_tags, "capped: " + v)
 
 func test_value_mult_grows() -> void:
 	var db := TestHelpers.db()

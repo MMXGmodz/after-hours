@@ -134,6 +134,7 @@ static func _part(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, part: 
 static func _cloth(parent: Node3D, mesh: Mesh, kind: String, color: Color, pos: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := _mesh(parent, mesh, pos, color)
 	mi.material_override = stuff(kind, color)
+	mi.set_meta("stuff", kind)
 	return mi
 
 ## Seams, buttons and the like: no shadow, gone in the distance.
@@ -698,7 +699,8 @@ static func consume(parent: Node3D, item_id: String) -> void:
 # ------------------------------------------------------------------ effects
 ## Visible product effects on a person who just consumed something. The
 ## variant's effect tags map to visuals in data/effects.json ("visuals"):
-## glow, zombie, flame, smoke, sparks, cyclops, tiny, rainbow, cosmic.
+## glow, zombie, flame, smoke, sparks, cyclops, tiny, rainbow, cosmic, gas,
+## popcorn, pale, red, black, fro, and everything in EffectRig.
 ## Everything reverts after `seconds`.
 static func show_effects(parent: Node3D, variant: String, seconds: float = 40.0) -> void:
 	var body := parent.get_node_or_null("Body") as Node3D
@@ -719,9 +721,10 @@ static func show_effects(parent: Node3D, variant: String, seconds: float = 40.0)
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		if String(n.get_meta("part", "")) == "skin":
 			skins.append(n)
-			var m := ((n as MeshInstance3D).material_override as StandardMaterial3D)
-			n.set_meta("orig_color", m.albedo_color)
+			n.set_meta("orig_mat", (n as MeshInstance3D).material_override)
 	var tw := fx.create_tween()
+	# tags with ":" or without a case below live in EffectRig
+	EffectRig.start(fx, parent, body, visuals)
 	for v in visuals:
 		match v:
 			"glow":
@@ -856,6 +859,9 @@ static func _particles(parent: Node3D, pos: Vector3, color: Color, size: float, 
 static func clear_effects(parent: Node3D) -> void:
 	var fx := parent.get_node_or_null("EffectFX")
 	if fx != null:
+		var rig := fx.get_node_or_null("Rig") as EffectRig
+		if rig != null:
+			rig.undo()
 		fx.free()
 	if parent.has_meta("orig_scale"):
 		parent.scale = parent.get_meta("orig_scale")
@@ -869,11 +875,9 @@ static func clear_effects(parent: Node3D) -> void:
 			n.queue_free()
 			continue
 		n.visible = true
-		if n.has_meta("orig_color"):
-			var m := ((n as MeshInstance3D).material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-			m.albedo_color = n.get_meta("orig_color")
-			m.emission_enabled = false
-			(n as MeshInstance3D).material_override = m
+		if n.has_meta("orig_mat"):
+			(n as MeshInstance3D).material_override = n.get_meta("orig_mat")
+			n.remove_meta("orig_mat")
 
 ## Your own fist and forearm in first person, closed round a grip that runs
 ## along Y through the origin. The arm leaves toward the camera.

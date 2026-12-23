@@ -176,7 +176,7 @@ func _process(_d: float) -> void:
 	hp_bar.visible = s.combat.hp < Combat.MAX_HP or held != null and not s.combat.weapon(held.id).is_empty()
 	hp_bar.value = s.combat.hp
 	hp_bar.position = Vector2(vp.x / 2.0 - 150, hotbar.position.y - 60)
-	hand_label.text = "" if held == null else UIKit.stack_text(held).replace("\n", " · ")
+	hand_label.text = "" if held == null else UIKit.stack_line(held)
 	if held != null and not Vitals.use_of(Game.db, held.id).is_empty() and s.combat.weapon(held.id).is_empty():
 		hand_label.text += "   " + Loc.t("hud.use", {"key": InputSetup.key_name("attack"), "verb": Loc.t("use.verb_" + String(Vitals.use_of(Game.db, held.id)["kind"]))})
 	clock_label.text = "%s  %s" % [Loc.t("weekday.%d" % s.clock.weekday()), s.clock.time_string()] + "   " + Loc.t("day.short", {"d": s.clock.day() + 1}) + "   " + Loc.t("weather." + s.weather.kind_at(s.clock.total_minutes))
