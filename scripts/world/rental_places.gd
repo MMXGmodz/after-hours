@@ -64,9 +64,9 @@ func _for_rent(pid: String, pos: Vector3) -> void:
 	var pd: Dictionary = Game.db.properties[pid]
 	var it := _use(pos, Vector3(0.9, 1.7, 0.3), "prompt.estate", {"name": Loc.t(String(pd["name_key"]))}, func(_p: Node) -> void: world.ui.open_estate(pid))
 	Geo.box(it, Vector3(0.08, 1.2, 0.08), Vector3(0, 0.6, 0), Decor.METAL_DARK, false)
-	Geo.box(it, Vector3(1.0, 0.62, 0.05), Vector3(0, 1.4, 0), YELLOW, false, 0.5)
-	Geo.label(it, Loc.t("world.for_rent"), Vector3(0, 1.5, 0.04), 38, Color(0.1, 0.1, 0.1)).outline_size = 0
-	Geo.label(it, "$%d / $%d" % [int(pd["deposit"]), int(pd["price"])], Vector3(0, 1.28, 0.04), 30, Color(0.55, 0.1, 0.1)).outline_size = 0
+	Geo.box(it, Vector3(1.24, 0.66, 0.05), Vector3(0, 1.4, 0), YELLOW, false, 0.12)
+	Geo.label(it, Loc.t("world.for_rent"), Vector3(0, 1.52, 0.04), 32, Color(0.1, 0.1, 0.1)).outline_size = 0
+	Geo.label(it, "$%d / $%d" % [int(pd["deposit"]), int(pd["price"])], Vector3(0, 1.27, 0.04), 30, Color(0.55, 0.1, 0.1)).outline_size = 0
 	signs[pid] = it
 
 # ---------------------------------------------------------------- contents
@@ -154,7 +154,7 @@ func _lockup(r: Rect2) -> void:
 	_roller_gate("lockup", c.x, z - 0.1, 3.2, 2.7, Color(0.85, 0.42, 0.16))
 	_b(Vector3(r.size.x + 0.4, 0.22, r.size.y + 0.4), Vector3(c.x, 3.55, c.y), Color(0.26, 0.27, 0.29), false)
 	_b(Vector3(r.size.x, 0.34, 0.06), Vector3(c.x, 3.1, z + 0.04), Color(0.85, 0.42, 0.16), false)
-	_sign("LOCK-UP 12", Vector3(c.x, 3.1, z + 0.09), 70, Color(1, 1, 1))
+	_sign("LOCK-UP 12", Vector3(c.x, 3.1, z + 0.09), 70, Color(0.13, 0.1, 0.09))
 	_strip(Vector3(0.5, 0.08, 0.2), Vector3(c.x - 2.6, 2.6, z + 0.12), Color(1.0, 0.9, 0.7))
 	_lamp(Vector3(c.x - 2.6, 2.4, z + 0.8), Color(1.0, 0.85, 0.6), 1.3, 5.0)
 	Decor.hanging_lamp(self, Vector3(c.x, 2.8, c.y), 3.4, Color(0.95, 0.97, 1.0), 2.4, 9.0, false)
@@ -169,7 +169,6 @@ func _lockup(r: Rect2) -> void:
 		t.mesh = GeoMesh.tyre(0.33, 0.22)
 		t.material_override = Geo.mat(Color(0.08, 0.08, 0.09), 0.0, 0.9)
 		t.position = Vector3(r.end.x - 0.75, 0.19 + k * 0.23, z - 1.1)
-		t.rotation = Vector3(0, 0, PI / 2)
 		add_child(t)
 	fixed.append(["lockup", Rect2(r.end.x - 1.1, z - 1.45, 0.7, 0.7)])
 	_for_rent("lockup", Vector3(c.x + 2.4, 0, z + 0.6))
@@ -217,7 +216,7 @@ func _loft(r: Rect2) -> void:
 		_b(Vector3(1.55, 1.55, 0.06), Vector3(c.x + s * 2.5, 1.75, z + 0.025), Color(1.0, 0.82, 0.55), false, 0.55)
 		_b(Vector3(0.05, 1.55, 0.07), Vector3(c.x + s * 2.5, 1.75, z + 0.03), Color(0.16, 0.17, 0.2), false)
 	_b(Vector3(2.2, 0.1, 1.0), Vector3(c.x, 2.6, z + 0.45), Color(0.16, 0.28, 0.32), false)
-	_sign("BEACON LOFTS", Vector3(c.x, 2.95, z + 0.06), 64, Color(1.0, 0.85, 0.6))
+	_sign("BEACON LOFTS", Vector3(c.x, 2.95, z + 0.06), 70, Color(0.13, 0.24, 0.28))
 	_lamp(Vector3(c.x, 2.3, z + 0.9), Color(1.0, 0.8, 0.55), 1.2, 5.0)
 	Decor.hanging_lamp(self, Vector3(c.x - 0.6, 2.6, c.y - 1.6), 3.6, Color(1.0, 0.8, 0.55), 2.0, 8.0, false)
 	Decor.hanging_lamp(self, Vector3(c.x + 0.8, 2.6, c.y + 2.2), 3.6, Color(1.0, 0.8, 0.55), 1.8, 8.0, false)
@@ -295,7 +294,7 @@ func _house(r: Rect2) -> void:
 	# front garden: path, fence, hedges, mailbox
 	for s in [-1.0, 1.0]:
 		_b(Vector3(3.6, 0.7, 0.6), Vector3(c.x + s * 4.2, 0.35, z + 0.75), Color(0.2, 0.4, 0.18), true)
-	_for_rent("house", Vector3(dx - 2.05, 0, z + 1.5))
+	_for_rent("house", Vector3(dx - 3.2, 0, z + 1.75))
 
 # -------------------------------------------------------------- live state
 func refresh() -> void:
@@ -335,7 +334,7 @@ func _process(delta: float) -> void:
 		UIKit.clear(shows[uid])
 		if inv != null:
 			_show_goods(shows[uid], inv)
-		elif st != null and st.type == "roll_table":
+		elif st != null and st.type_id == "roll_table":
 			SmokeModels.tray(shows[uid], st.output, st.is_busy())
 		elif st != null:
 			Barn._show_rack(shows[uid], st)

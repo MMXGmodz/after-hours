@@ -23,6 +23,7 @@ func build(p_player: Player, p_world: Node) -> void:
 		faces.name = "PortraitFactory"
 		add_child(faces)
 	hud = HUD.new()
+	hud.z_index = -1     # always behind open panels, also right after one closed
 	add_child(hud)
 	hud.build(player)
 	debug = DebugOverlay.new()

@@ -22,7 +22,8 @@ func build(p_world: World) -> void:
 	world.player.camera.add_child(hand)
 	_flame = OmniLight3D.new()
 	_flame.light_color = Color(1.0, 0.6, 0.25)
-	_flame.omni_range = 2.5
+	_flame.omni_range = 1.6
+	_flame.light_energy = 0.35
 	_flame.visible = false
 	world.player.camera.add_child(_flame)
 	_flame.position = Vector3(0, -0.1, -0.4)
@@ -195,11 +196,11 @@ static func smoke(parent: Node3D, vel: Vector3, col: Color, n: int, life: float)
 	p.amount = n
 	p.lifetime = life
 	p.one_shot = true
-	p.explosiveness = 0.75
+	p.explosiveness = 0.6
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.04
+	p.emission_sphere_radius = 0.09
 	p.direction = vel.normalized() if vel.length() > 0.01 else Vector3.UP
-	p.spread = 16.0
+	p.spread = 30.0
 	p.initial_velocity_min = vel.length() * 0.5
 	p.initial_velocity_max = vel.length() * 1.2
 	p.damping_min = 0.35
@@ -212,25 +213,26 @@ static func smoke(parent: Node3D, vel: Vector3, col: Color, n: int, life: float)
 	p.scale_amount_curve = c
 	p.scale_amount_min = 0.7
 	p.scale_amount_max = 1.5
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
-	ramp.colors = PackedColorArray([Color(col, 0.0), col, Color(col, 0.0)])
-	p.color_ramp = ramp
 	var q := QuadMesh.new()
 	q.size = Vector2(0.55, 0.55)
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = _smoke_tex
-	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(col, 0.0)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.proximity_fade_enabled = true
+	m.proximity_fade_enabled = RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	m.proximity_fade_distance = 0.3
-	q.material = m
 	p.mesh = q
+	p.material_override = m
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(p)
 	p.emitting = true
+	# the whole puff fades through its material (particle colours came out
+	# black in the town scene)
+	var tw := p.create_tween()
+	tw.tween_property(m, "albedo_color:a", col.a * 0.3, 0.15)
+	tw.tween_property(m, "albedo_color:a", 0.0, life * 1.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 	return p
 
 ## "+15 Leben · Tempo +10 % (60 min)" for bag and toasts.
