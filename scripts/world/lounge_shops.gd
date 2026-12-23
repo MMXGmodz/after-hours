@@ -128,18 +128,40 @@ func _neon_leaf(pos: Vector3, h: float) -> void:
 		m.basis = Basis(Vector3(0, 0, 1), -a) * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.RIGHT, -PI / 2)
 
 ## Bushy plant with seven-finger leaves.
+static var _plant: ArrayMesh
+
+## One bushy plant: fan leaves on every knot of the stem and thick buds on
+## top, baked into a single mesh.
 func _hemp(pos: Vector3, h: float) -> void:
-	Geo.cylinder(self, 0.018, h, pos + Vector3(0, h / 2, 0), Color(0.35, 0.5, 0.22), 0.0, "", 0.01)
-	for k in 6:
-		var y := h * (0.25 + k * 0.13)
-		var size := 0.34 - k * 0.035
-		for s in 3:
-			var yaw := k * 1.1 + s * TAU / 3
-			var tip := pos + Vector3(0, y, 0) + Vector3(sin(yaw), 0.25, cos(yaw)) * 0.12
-			for f in 5:
-				ItemModels._leaf(self, tip, yaw + (f - 2) * 0.5, 1.15, size * (1.0 - absf(f - 2) * 0.2), 0.045, Color(0.24, 0.5 + 0.05 * (k % 3), 0.18), 0.5)
-	for k in 3:
-		ItemModels._m(self, ItemModels._sph(0.05), pos + Vector3(0, h - k * 0.07, 0), Color(0.5, 0.62, 0.3), 0.0, Vector3.ZERO, Vector3(0.8, 1.2, 0.8))
+	if _plant == null:
+		_plant = ArrayMesh.new()
+		var green := [SurfaceTool.new(), SurfaceTool.new(), SurfaceTool.new()]
+		for st: SurfaceTool in green:
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in 8:
+			var y := 0.16 + k * 0.095
+			var size := 0.42 - k * 0.032
+			for s in 4:
+				var yaw := k * 0.8 + s * TAU / 4
+				var tip := Vector3(sin(yaw) * (0.2 - k * 0.018), y + 0.04, cos(yaw) * (0.2 - k * 0.018))
+				for f in 7:
+					var d := absf(f - 3)
+					(green[k % 2] as SurfaceTool).append_from(GeoMesh.leaf(snappedf(size * (1.0 - d * 0.18), 0.02), 0.07, 0.6), 0, Transform3D(Basis(Vector3.UP, yaw + (f - 3) * 0.45) * Basis(Vector3.RIGHT, 1.05), tip))
+		(green[2] as SurfaceTool).append_from(GeoMesh.cylinder(0.02, 0.95, 0.01, 12), 0, Transform3D(Basis(), Vector3(0, 0.475, 0)))
+		for k in 7:
+			var a := k * 2.4
+			var r := 0.0 if k > 4 else 0.13
+			(green[2] as SurfaceTool).append_from(ItemModels._sph(0.06), 0, Transform3D(Basis().scaled(Vector3(0.85, 1.6, 0.85)), Vector3(sin(a) * r, (0.72 + 0.03 * k) if k < 5 else 0.92 + 0.1 * (k - 5), cos(a) * r)))
+		for st: SurfaceTool in green:
+			st.commit(_plant)
+		for k in 3:
+			_plant.surface_set_material(k, Geo.mat([Color(0.13, 0.36, 0.11), Color(0.2, 0.46, 0.15), Color(0.45, 0.55, 0.22)][k], 0.0, 0.75))
+	var mi := MeshInstance3D.new()
+	mi.mesh = _plant
+	mi.position = pos
+	mi.rotation.y = pos.z * 3.0
+	mi.scale = Vector3.ONE * h
+	add_child(mi)
 
 # -------------------------------------------------------------- Blue Anchor
 func _shisha(r: Rect2) -> void:
@@ -197,7 +219,7 @@ func _shisha(r: Rect2) -> void:
 	seat_cam = Camera3D.new()
 	seat_cam.fov = 72.0
 	add_child(seat_cam)
-	seat_cam.look_at_from_position(Vector3(r.position.x + 1.05, 1.27, c.y - 0.55), Vector3(c.x + 0.6, 0.98, c.y + 0.3), Vector3.UP)
+	seat_cam.look_at_from_position(Vector3(r.position.x + 1.05, 1.27, c.y - 0.55), Vector3(c.x + 0.6, 0.72, c.y + 0.3), Vector3.UP)
 
 func _flavor_col(i: int) -> Color:
 	var ids: Array = Game.db.shisha.keys()

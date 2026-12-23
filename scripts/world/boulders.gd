@@ -47,15 +47,16 @@ func _rock(i: int) -> Node3D:
 	return n
 
 static func boulder(n: Node3D, i: int) -> void:
-	var stone := Color(0.44, 0.43, 0.42)
+	var stone := Color(0.27, 0.27, 0.29)
 	for e in [[Vector3(0, 0.38, 0), Vector3(1.15, 0.85, 1.0), 0.0], [Vector3(0.42, 0.22, 0.2), Vector3(0.6, 0.5, 0.55), 0.6], [Vector3(-0.38, 0.18, -0.28), Vector3(0.55, 0.42, 0.6), 1.1]]:
 		var b := Geo.box(n, e[1], e[0], stone.darkened(0.06 * (i % 3)), false, 0.0, "concrete", 0.2)
 		b.rotation = Vector3(0.25, e[2] + i, 0.18)
 	# glittering veins tell you that there is something inside
-	for k in 7:
-		var a := k * 0.9 + i
-		var v := ItemModels._m(n, ItemModels._cyl(0.045, 0.16, 0.002), Vector3(cos(a) * 0.5, 0.3 + 0.09 * (k % 4), sin(a) * 0.46), [Color(1.0, 0.75, 0.25), Color(0.7, 0.45, 1.0), Color(0.75, 0.95, 1.0)][(i + k / 4) % 3], 0.7)
-		v.rotation = Vector3(sin(a) * 1.1, 0, -cos(a) * 1.1)
+	for k in 9:
+		var a := k * 1.25 + i
+		var top := k < 5
+		var v := ItemModels._m(n, ItemModels._cyl(0.055, 0.2 + 0.05 * (k % 3), 0.004), Vector3(cos(a) * (0.27 if top else 0.6), 0.82 if top else 0.42, sin(a) * (0.23 if top else 0.52)), [Color(1.0, 0.75, 0.25), Color(0.7, 0.45, 1.0), Color(0.75, 0.95, 1.0)][(i + k / 4) % 3], 0.7)
+		v.rotation = Vector3(sin(a), 0, -cos(a)) * (0.45 if top else 1.15)
 
 ## The pickaxe came down: true when it hit a boulder.
 func strike(from: Vector3, fwd: Vector3, reach: float) -> bool:
