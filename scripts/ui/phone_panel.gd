@@ -333,8 +333,13 @@ func refresh() -> void:
 	msgs.reverse()
 	for m in msgs.slice(0, 40):
 		var t := int(m["t"])
-		UIKit.label(msgs_box, "[%s %s] %s" % [Loc.t("day.short", {"d": t / 1440 + 1}), s._fmt_time(t), s.contact_name(String(m["from"]))], 14, UIKit.DIM)
-		UIKit.label(msgs_box, GameSession.message_text(m), 16, UIKit.TEXT, 880)
+		var mrow := UIKit.hbox(msgs_box, 10)
+		var lk := PortraitFactory.look_of(String(m["from"]))
+		if not lk.is_empty():
+			PortraitFactory.face_control(mrow, lk, 52)
+		var mbox := UIKit.vbox(mrow, 2)
+		UIKit.label(mbox, "[%s %s] %s" % [Loc.t("day.short", {"d": t / 1440 + 1}), s._fmt_time(t), s.contact_name(String(m["from"]))], 14, UIKit.DIM)
+		UIKit.label(mbox, GameSession.message_text(m), 16, UIKit.TEXT, 820)
 	# --- contacts
 	_refresh_contacts()
 	# --- quests
@@ -433,12 +438,17 @@ func _show_contact() -> void:
 		UIKit.label(contact_detail, Loc.t("phone.locked_title"), 22, UIKit.DIM)
 		UIKit.label(contact_detail, _unlock_hint(id), 16, UIKit.TEXT, w)
 		return
-	UIKit.label(contact_detail, s.contact_name(id), 24, UIKit.ACCENT)
+	var top := UIKit.hbox(contact_detail, 10)
+	var look := PortraitFactory.look_of(id)
+	if not look.is_empty() and DisplayServer.get_name() != "headless":
+		top.add_child(HeadView.new(look, Vector2(112, 124)))
+	var who := UIKit.vbox(top, 3)
+	UIKit.label(who, s.contact_name(id), 21, UIKit.ACCENT, 200)
 	if cs == null:
 		UIKit.label(contact_detail, Loc.t("contact.%s.desc" % id), 16, UIKit.TEXT, w)
 		return
 	var d: Dictionary = Game.db.customers[id]
-	UIKit.label(contact_detail, Loc.t(String(d["bio_key"])), 14, UIKit.DIM, w)
+	UIKit.label(who, Loc.t(String(d["bio_key"])), 13, UIKit.DIM, 200)
 	UIKit.label(contact_detail, Loc.t("phone.where_now", {"place": Loc.t("spot." + s.customer_place(id))}), 14, UIKit.TEXT, w)
 	var rr := UIKit.hbox(contact_detail, 8)
 	UIKit.label(rr, Loc.t("rel.title") + ":", 16)
@@ -494,10 +504,7 @@ func _refresh_staff() -> void:
 		var w: Dictionary = s.staff[wid]
 		var p := UIKit.panel(staff_box)
 		var row := UIKit.hbox(p, 10)
-		var face := Control.new()
-		face.custom_minimum_size = Vector2(70, 70)
-		row.add_child(face)
-		face.draw.connect(func() -> void: _draw_face(face, wd.get("look", {})))
+		PortraitFactory.face_control(row, wd.get("look", {}), 72)
 		var v := UIKit.vbox(row, 4)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UIKit.label(v, "%s — %s" % [String(wd["name"]), Loc.t(String(w["status"]))], 17, UIKit.ACCENT)
@@ -561,10 +568,7 @@ func _refresh_staff() -> void:
 			continue
 		var wd: Dictionary = Game.db.workers[wid]
 		var row := UIKit.hbox(staff_box, 10)
-		var face := Control.new()
-		face.custom_minimum_size = Vector2(56, 56)
-		row.add_child(face)
-		face.draw.connect(func() -> void: _draw_face(face, wd.get("look", {})))
+		PortraitFactory.face_control(row, wd.get("look", {}), 72)
 		var v := UIKit.vbox(row, 2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UIKit.label(v, String(wd["name"]) + " — " + Loc.t(String(wd["bio_key"])), 16, UIKit.TEXT, 560)
@@ -594,10 +598,7 @@ func _refresh_dealers() -> void:
 		dealer_idx -= 1
 		Sfx.play(self, "click")
 		_refresh_dealers(), 50)
-	var face := Control.new()
-	face.custom_minimum_size = Vector2(70, 70)
-	nav_row.add_child(face)
-	face.draw.connect(func() -> void: _draw_face(face, dd.get("look", {})))
+	PortraitFactory.face_control(nav_row, dd.get("look", {}), 72)
 	var nv := UIKit.vbox(nav_row, 2)
 	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UIKit.label(nv, String(dd["name"]), 22, UIKit.TEXT)
@@ -689,10 +690,6 @@ func _recipe_options(station_uid: String) -> Array:
 		for rid in st.recipes():
 			out.append([String(rid), Loc.t(String(Game.db.recipes[rid]["name_key"]))])
 	return out
-
-## Same flat portrait as the contacts network.
-func _draw_face(c: Control, look: Dictionary) -> void:
-	ContactsGraph.portrait(c, c.size / 2.0, c.size.x * 0.42, look)
 
 func _refresh_recipes() -> void:
 	var s := Game.session

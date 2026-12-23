@@ -209,7 +209,7 @@ func _shoe_wall(pos: Vector3) -> void:
 			for s in [-0.07, 0.07]:
 				var m := MeshInstance3D.new()
 				m.mesh = CharMesh.shoe()
-				m.material_override = Geo.mat(CLOTH[(k * 3 + y) % CLOTH.size()], 0.0, 0.6)
+				m.material_override = Character.stuff("fabric", CLOTH[(k * 3 + y) % CLOTH.size()])
 				m.position = pos + Vector3(-1.5 + k * 0.6 + s, 0.565 + y * 0.5, 0.05)
 				m.rotation.y = PI
 				add_child(m)
@@ -293,7 +293,7 @@ func _autos(r: Rect2) -> void:
 	world.map_rects.append([r, Color.GRAY, "lot"])
 	var sr := Rect2(r.position, Vector2(r.size.x, SHOW_D))
 	world.map_rects.append([sr, Color.GRAY])
-	_shell(sr, 5.2, Color(0.5, 0.56, 0.62), Color(0.36, 0.38, 0.42), sr.get_center().x, 3.2)
+	_shell(sr, 5.2, Color(0.74, 0.71, 0.66), Color(0.46, 0.44, 0.42), sr.get_center().x, 3.2)
 	_b(Vector3(sr.size.x + 1.2, 0.5, sr.size.y + 1.6), Vector3(sr.get_center().x, 5.45, sr.get_center().y + 0.3), Color(0.14, 0.16, 0.2), false)
 	_strip(Vector3(sr.size.x + 1.2, 0.1, 0.06), Vector3(sr.get_center().x, 5.3, sr.end.y + 1.12), TURQ)
 	_b(Vector3(13.0, 1.7, 0.3), Vector3(sr.get_center().x, 6.6, sr.end.y + 0.4), Color(0.1, 0.12, 0.16), false)

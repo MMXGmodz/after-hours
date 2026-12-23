@@ -150,6 +150,23 @@ func _ready() -> void:
 	_refresh_car()
 	Game.session.rank_up.connect(func(_r: int) -> void: Sfx.play(self, "done"))
 	_refresh_equipment()
+	_thin_out()
+
+## Small props are only drawn up close and tiny ones cast no shadow: from
+## further away nobody sees them, but each one costs a draw call.
+func _thin_out() -> void:
+	for g in find_children("*", "MeshInstance3D", true, false):
+		var m := g as MeshInstance3D
+		if m.mesh == null or m.visibility_range_end > 0.0 or player.is_ancestor_of(m):
+			continue
+		var s := m.get_aabb().size * m.global_basis.get_scale()
+		var big := maxf(s.x, maxf(s.y, s.z))
+		var mid := s.x + s.y + s.z - big - minf(s.x, minf(s.y, s.z))
+		if mid < 0.16:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var glow: bool = m.material_override is StandardMaterial3D and (m.material_override as StandardMaterial3D).emission_enabled
+		if big < 1.6 and not glow:
+			m.visibility_range_end = clampf(12.0 + big * 45.0, 14.0, 70.0)
 
 func store_state() -> void:
 	if player != null and Game.session != null:
@@ -194,23 +211,35 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	env.sky = sky
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 6.0
+	env.tonemap_exposure = 1.12
 	env.glow_enabled = true
 	env.glow_intensity = 0.9
-	env.glow_bloom = 0.15
+	env.glow_bloom = 0.06
+	env.glow_hdr_threshold = 1.15
 	env.ssao_enabled = true
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 2.2
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.8
+	env.ssao_light_affect = 0.18
+	env.ssil_radius = 4.0
+	env.ssr_max_steps = 48
+	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_length = 70.0
+	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.04
 	env.fog_enabled = true
 	env.fog_density = 0.008
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = 0.85
+	sun.shadow_normal_bias = 1.2
+	sun.shadow_bias = 0.04
 	add_child(sun)
 	face_light = DirectionalLight3D.new()
 	face_light.shadow_enabled = false
@@ -221,9 +250,11 @@ func _build_environment() -> void:
 	skies = SkyWeather.new()
 	add_child(skies)
 	skies.build(self)
+	Graphics.bind(env, sun)
 
 func _update_lighting(delta: float) -> void:
 	skies.update(delta)
+	Graphics.watch(delta)
 	if player != null:
 		face_light.rotation = Vector3(deg_to_rad(-20.0), player.rotation.y, 0.0)
 	var dark := skies.night > 0.45 or float(skies.cur["cloud"]) > 0.95 and float(skies.cur["rain"]) > 0.8
@@ -245,8 +276,8 @@ func _build_city() -> void:
 	var north := [[-42, 14, 10, Color(0.22, 0.2, 0.26)], [36, 16, 12, Color(0.24, 0.2, 0.2)]]
 	for b in north:
 		_bld(Vector3(b[1], b[2], 12), Vector3(b[0], b[2] / 2.0, -14), b[3])
-	Geo.box(self, Vector3(12, 9, 2), Vector3(-18, 4.5, -16.6), Color(0.25, 0.22, 0.3))
-	Geo.box(self, Vector3(14, 8, 2), Vector3(16, 4, -17.1), Color(0.26, 0.24, 0.22))
+	Geo.box(self, Vector3(12, 9, 2), Vector3(-18, 4.5, -16.6), Color(0.42, 0.25, 0.2), true, 0.0, "brick")
+	Geo.box(self, Vector3(14, 8, 2), Vector3(16, 4, -17.1), Color(0.4, 0.3, 0.27), true, 0.0, "brick")
 	station = PoliceStation.new()
 	add_child(station)
 	station.build(self)
@@ -269,7 +300,7 @@ func _build_city() -> void:
 			Geo.box(self, Vector3(2.4, 0.025, 0.6), Vector3(cx, 0.03, -3.75 + i * 1.5), Color(0.85, 0.85, 0.85), false)
 	_build_park()
 	# pier + water
-	Geo.box(self, Vector3(20, 0.06, 6), Vector3(34, 0.03, 11), Color(0.35, 0.28, 0.2))
+	Geo.box(self, Vector3(20, 0.06, 6), Vector3(34, 0.03, 11), Color(0.42, 0.31, 0.21), true, 0.0, "planks")
 	for x in [26, 30, 34, 38, 42]:
 		Geo.box(self, Vector3(0.3, 1.1, 0.3), Vector3(x, 0.85, 13.9), Color(0.3, 0.25, 0.2))
 	# street lamps
@@ -301,12 +332,13 @@ static func street_slab(parent: Node, size: Vector3, pos: Vector3, kind: String)
 func _bld(size: Vector3, pos: Vector3, color: Color) -> void:
 	# old flat greys get the brick tones, cornice and roof of the new town
 	color = (CityBuildings.BRICK[int(absf(pos.x) + size.x) % 8] as Color).lerp(color, 0.25)
-	Geo.box(self, size, pos, color)
 	var o := Transform3D(Basis(), Vector3(pos.x, 0, pos.z))
-	city.batch.box(o, Vector3(size.x + 0.3, 0.35, size.z + 0.3), Vector3(0, size.y - 0.1, 0), color.lightened(0.25))
-	city.batch.box(o, Vector3(size.x + 0.12, 0.5, size.z + 0.12), Vector3(0, 0.25, 0), color.darkened(0.35))
-	city.buildings.f = o
+	city.batch.box(o, size, Vector3(0, pos.y, 0), color, "brick", true)
+	city.batch.box(o, Vector3(size.x + 0.12, 0.6, size.z + 0.12), Vector3(0, 0.3, 0), Color(0.36, 0.35, 0.34), "concrete")
+	# street side of the core: +z for the north row, -z for the south row
+	city.buildings.f = o * Transform3D(Basis(Vector3.UP, 0.0 if pos.z < 0.0 else PI), Vector3.ZERO)
 	city.buildings.rng.seed = int(absf(pos.x) * 10)
+	city.buildings._cornice(size.x, size.z, size.y, CityBuildings.TRIM.lerp(color, 0.4))
 	city.buildings._roof_stuff(size.x, size.z, size.y)
 	_facade_windows(size, pos, 1.0)
 	_facade_windows(size, pos, -1.0)
@@ -316,31 +348,31 @@ func _bld(size: Vector3, pos: Vector3, color: Color) -> void:
 func _facade_windows(size: Vector3, pos: Vector3, side: float) -> void:
 	var face_z := pos.z - signf(pos.z) * side * (size.z / 2 + 0.03)
 	var seed_v := int(absf(pos.x) * 13 + absf(pos.z) * 7 + side * 2)
-	var o := Transform3D()
 	var cols := int((size.x - 1.0) / 2.4)
 	var rows := int((size.y - 3.0) / 2.8)
 	for r in rows:
 		for c in cols:
 			var x := pos.x - (cols - 1) * 1.2 + c * 2.4
 			var y := 3.6 + r * 2.8
-			var h := (seed_v + r * 5 + c * 3) % 7
-			var col := Color(1.0, 0.75, 0.45) if h < 2 else (Color(0.5, 0.8, 1.0) if h == 2 else Color(0.08, 0.09, 0.12))
-			city.batch.box(o, Vector3(1.1, 1.4, 0.04), Vector3(x, y, face_z), col, "lit" if h <= 2 else "gloss")
-			city.batch.box(o, Vector3(1.3, 0.08, 0.14), Vector3(x, y - 0.74, face_z), color_sill())
+			var keep := city.buildings.f
+			city.buildings.f = Transform3D(Basis(Vector3.UP, 0.0 if face_z > pos.z else PI), Vector3(x, 0, face_z - signf(face_z - pos.z) * 0.03))
+			city.buildings.rng.seed = seed_v + r * 53 + c * 7
+			city.buildings._win(0, 0.0, y, 0.0, 0.0, 1.15, 1.45, color_sill())
+			city.buildings.f = keep
 
 func color_sill() -> Color:
 	return Color(0.55, 0.53, 0.5)
 
 func _build_park() -> void:
 	var c := Vector3(-48.5, 0, 14)
-	Geo.box(self, Vector3(13, 0.05, 12), c + Vector3(0, 0.0, 0), Color(0.17, 0.29, 0.11), false)
+	Geo.box(self, Vector3(13, 0.05, 12), c + Vector3(0, 0.0, 0), Color(0.2, 0.34, 0.13), false, 0.0, "grass")
 	map_rects.append([Rect2(c.x - 6.5, c.z - 6, 13, 12), Color(0.15, 0.35, 0.15), "green"])
 	Geo.box(self, Vector3(2.0, 0.45, 0.6), Vector3(-47, 0.23, 13.2), Color(0.4, 0.3, 0.2))
 	Geo.label(self, Loc.t("spot.park"), Vector3(-48.5, 2.2, 8.3), 80, Color(0.7, 1, 0.7)).rotation.y = PI
 
 # ------------------------------------------------------------------ player room
 func _build_room() -> void:
-	Geo.room(self, ROOM, 9.0, 7.0, 3.2, Decor.WOOD_DARK, Decor.FLOOR_B, "south")
+	Geo.room(self, ROOM, 9.0, 7.0, 3.2, Decor.WOOD_MID, Decor.FLOOR_A, "south", 1.6, "planks", "planks")
 	Geo.label(self, Loc.t("world.laundry_sign"), ROOM + Vector3(0, 3.6, 3.62), 90, UIKit.ACCENT)
 	# Vat
 	var vat := _interactable(ROOM + Vector3(-3.0, 0, -2.4), Vector3(1.2, 1.2, 1.2), "prompt.use_station", {"name": ""})
@@ -371,8 +403,7 @@ func _build_room() -> void:
 		ui.open_container(st["inv"], Loc.t(String(Game.db.stations[st["type"]]["name_key"])))
 	# Bed
 	var bed := _interactable(ROOM + Vector3(-3.0, 0, 1.6), Vector3(2.0, 0.6, 1.2), "prompt.sleep", {})
-	Geo.box(bed, Vector3(2.0, 0.5, 1.2), Vector3(0, 0.25, 0), Color(0.3, 0.35, 0.55), false)
-	Geo.box(bed, Vector3(0.5, 0.15, 1.0), Vector3(-0.7, 0.57, 0), Color(0.85, 0.85, 0.9), false)
+	FurnitureModels.bed(bed, Vector2(2.0, 1.2), Color(0.24, 0.32, 0.52))
 	bed.action_cb = func(_p: Node) -> void: _sleep()
 	room_items["room_bed"] = bed
 	# Wall note for orientation
@@ -467,7 +498,9 @@ func _decorate_room() -> void:
 	Decor.poster(self, ROOM + Vector3(4.34, 1.75, -2.95), -PI / 2, Color(0.6, 0.2, 0.45), "THE HUM")
 	# bedside lamp
 	Geo.box(self, Vector3(0.45, 0.5, 0.45), ROOM + Vector3(-3.95, 0.25, 0.6), Decor.WOOD_MID)
-	Geo.cylinder(self, 0.1, 0.22, ROOM + Vector3(-3.95, 0.62, 0.6), Color(1.0, 0.8, 0.55), 1.5)
+	Geo.cylinder(self, 0.06, 0.03, ROOM + Vector3(-3.95, 0.515, 0.6), Decor.METAL_DARK)
+	Geo.cylinder(self, 0.012, 0.16, ROOM + Vector3(-3.95, 0.6, 0.6), Decor.METAL_DARK)
+	Geo.cylinder(self, 0.13, 0.17, ROOM + Vector3(-3.95, 0.73, 0.6), Color(1.0, 0.8, 0.55), 1.3, "", 0.08)
 	var bl := OmniLight3D.new()
 	bl.position = ROOM + Vector3(-3.95, 0.9, 0.6)
 	bl.light_color = Color(1.0, 0.7, 0.4)
@@ -708,12 +741,12 @@ func _build_spots() -> void:
 		homes[pname] = nav.place_pos(pname)
 	# doors of the new homes
 	for door in [[Vector3(-44, 1.15, -7.95), Color(0.3, 0.5, 0.8)], [Vector3(-39, 1.15, -7.95), Color(0.8, 0.5, 0.3)], [Vector3(8, 1.15, -7.95), Color(0.5, 0.2, 0.6)]]:
-		Geo.box(self, Vector3(1.4, 2.3, 0.1), door[0], door[1], false, 0.6)
-	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(18, 1.15, 11.95), Color(0.9, 0.7, 0.2), false, 0.6)
+		Decor.door(self, (door[0] as Vector3) * Vector3(1, 0, 1), 0.0, door[1])
+	Decor.door(self, Vector3(18, 0, 11.95), PI, Color(0.9, 0.7, 0.2))
 	# club "The Hum"
-	Geo.box(self, Vector3(1.8, 2.5, 0.1), Vector3(-28, 1.25, 10.95), Color(1.0, 0.3, 0.8), false, 1.2)
+	Decor.door(self, Vector3(-28, 0, 10.95), PI, Color(1.0, 0.3, 0.8), Vector2(1.8, 2.5), 1.6)
 	Geo.label(self, "THE HUM", Vector3(-31, 6.5, 10.9), 160, UIKit.ACCENT2).rotation.y = PI
-	Geo.box(self, Vector3(1.0, 2.0, 0.1), Vector3(-38, 1.0, 10.95), Color(0.3, 0.3, 0.4), false)
+	Decor.door(self, Vector3(-38, 0, 10.95), PI, Color(0.3, 0.3, 0.4), Vector2(1.0, 2.0))
 	# mural wall: stripes of glowing ink
 	var cols := [Color(0.2, 1, 0.8), Color(1, 0.3, 0.7), Color(0.9, 0.9, 0.2), Color(0.4, 0.5, 1)]
 	for i in 8:

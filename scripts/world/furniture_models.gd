@@ -1,6 +1,6 @@
 class_name FurnitureModels
 extends RefCounted
-## Low-poly furniture for the build mode, in real metres, standing on y = 0
+## Furniture for the build mode, in real metres, standing on y = 0
 ## and facing -Z (front).
 
 static func build(parent: Node3D, id: String) -> Node3D:
@@ -11,10 +11,9 @@ static func build(parent: Node3D, id: String) -> Node3D:
 		"plant":
 			Geo.cylinder(n, 0.22, 0.4, Vector3(0, 0.2, 0), Color(0.75, 0.42, 0.28))
 			Geo.cylinder(n, 0.2, 0.04, Vector3(0, 0.39, 0), Color(0.25, 0.17, 0.1))
-			for i in 7:
-				var a := i * TAU / 7.0
-				var leaf := Geo.box(n, Vector3(0.1, 0.55, 0.03), Vector3(cos(a) * 0.12, 0.7, sin(a) * 0.12), Color(0.2, 0.55 + 0.05 * (i % 3), 0.25), false)
-				leaf.rotation = Vector3(sin(a) * 0.45, -a, -cos(a) * 0.45)
+			for i in 15:
+				var ring := i % 3
+				_leaf(n, Vector3(0, 0.4, 0), i * 2.4, 0.18 + ring * 0.28, 0.72 - ring * 0.12, 0.15, Color(0.16, 0.42 + 0.06 * ring, 0.2), 0.55 + ring * 0.2)
 		"floor_lamp":
 			Geo.cylinder(n, 0.2, 0.04, Vector3(0, 0.02, 0), Decor.METAL_DARK)
 			Geo.cylinder(n, 0.025, 1.5, Vector3(0, 0.77, 0), Decor.METAL_DARK)
@@ -28,15 +27,30 @@ static func build(parent: Node3D, id: String) -> Node3D:
 		"armchair", "sofa":
 			var w := 0.9 if id == "armchair" else 2.0
 			var col := Color(0.25, 0.45, 0.5) if id == "armchair" else Color(0.5, 0.22, 0.28)
-			Geo.box(n, Vector3(w, 0.42, 0.85), Vector3(0, 0.21, 0), col.darkened(0.15), false)
-			Geo.box(n, Vector3(w - 0.3, 0.14, 0.62), Vector3(0, 0.49, -0.06), col.lightened(0.1), false)
-			Geo.box(n, Vector3(w, 0.55, 0.2), Vector3(0, 0.7, 0.33), col, false)
 			for sx in [-1.0, 1.0]:
-				Geo.box(n, Vector3(0.15, 0.3, 0.85), Vector3(sx * (w / 2 - 0.075), 0.55, 0), col, false)
+				for sz in [-0.33, 0.33]:
+					Geo.cylinder(n, 0.025, 0.12, Vector3(sx * (w / 2 - 0.1), 0.06, sz), Color(0.3, 0.2, 0.13))
+				Geo.box(n, Vector3(0.18, 0.5, 0.86), Vector3(sx * (w / 2 - 0.09), 0.37, 0), col, false, 0.0, "fabric", 0.07)
+			Geo.box(n, Vector3(w - 0.1, 0.24, 0.8), Vector3(0, 0.23, 0.01), col.darkened(0.2), false, 0.0, "fabric", 0.05)
+			Geo.box(n, Vector3(w - 0.06, 0.66, 0.2), Vector3(0, 0.6, 0.35), col, false, 0.0, "fabric", 0.08)
+			var seats := 1 if id == "armchair" else 2
+			var sw := (w - 0.36) / seats
+			for i in seats:
+				var x := (i - (seats - 1) / 2.0) * sw
+				Geo.box(n, Vector3(sw - 0.01, 0.17, 0.66), Vector3(x, 0.42, -0.08), col.lightened(0.07), false, 0.0, "fabric", 0.065)
+				Geo.box(n, Vector3(sw - 0.02, 0.42, 0.17), Vector3(x, 0.68, 0.22), col.lightened(0.05), false, 0.0, "fabric", 0.08).rotation.x = 0.14
+			var pil := Geo.box(n, Vector3(0.36, 0.34, 0.13), Vector3(w / 2 - 0.36 if seats == 2 else 0.0, 0.64, 0.05), Color(0.85, 0.65, 0.3), false, 0.0, "fabric", 0.06)
+			pil.rotation = Vector3(0.3, 0.2, 0.12)
 		"speaker":
 			Geo.box(n, Vector3(0.5, 0.9, 0.4), Vector3(0, 0.45, 0), Color(0.12, 0.12, 0.14), false)
 			for y in [0.3, 0.68]:
-				Geo.cylinder(n, 0.14 if y < 0.5 else 0.08, 0.03, Vector3(0, y, -0.2), Color(0.25, 0.25, 0.3)).rotation.x = PI / 2
+				var r := 0.16 if y < 0.5 else 0.09
+				var ring := MeshInstance3D.new()
+				ring.mesh = GeoMesh.lathe([[0.0, r * 1.15], [0.02, r * 1.12], [0.022, r], [0.008, r * 0.92], [-0.02, r * 0.4], [-0.004, r * 0.36], [0.012, r * 0.18], [0.016, 0.0]], 28, 50.0)
+				ring.material_override = Geo.mat(Color(0.2, 0.2, 0.23), 0.0, 0.45)
+				ring.position = Vector3(0, y, -0.2)
+				ring.rotation.x = -PI / 2
+				n.add_child(ring)
 			Geo.box(n, Vector3(0.06, 0.03, 0.02), Vector3(0.17, 0.85, -0.2), UIKit.ACCENT2, false, 2.0)
 		"metal_shelf":
 			for sx in [-0.78, 0.78]:
@@ -102,17 +116,17 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				Geo.cylinder(n, 0.035, 0.09, Vector3(0.45, 0.81, 0.1), Color(0.9, 0.35, 0.3))
 				Geo.box(n, Vector3(0.22, 0.012, 0.3), Vector3(-0.46, 0.77, 0.0), Color(0.95, 0.94, 0.88), false)
 		"trash_bin":
-			var bin := Geo.cylinder(n, 0.2, 0.55, Vector3(0, 0.29, 0), Color(0.3, 0.34, 0.36))
-			(bin.mesh as CylinderMesh).top_radius = 0.24
+			Geo.cylinder(n, 0.2, 0.55, Vector3(0, 0.29, 0), Color(0.3, 0.34, 0.36), 0.0, "", 0.24)
 			Geo.cylinder(n, 0.25, 0.04, Vector3(0, 0.57, 0), Color(0.18, 0.2, 0.22))
 			Geo.cylinder(n, 0.19, 0.03, Vector3(0, 0.58, 0), Color(0.05, 0.05, 0.06))
 		"office_chair":
 			for i in 5:
+				Geo.cylinder(n, 0.028, 0.03, Vector3(cos(i * TAU / 5) * 0.27, 0.028, sin(i * TAU / 5) * 0.27), Color(0.07, 0.07, 0.08)).rotation.x = PI / 2
 				var leg := Geo.box(n, Vector3(0.28, 0.03, 0.05), Vector3(cos(i * TAU / 5) * 0.14, 0.07, sin(i * TAU / 5) * 0.14), Decor.METAL_DARK, false)
 				leg.rotation.y = -i * TAU / 5
 			Geo.cylinder(n, 0.03, 0.36, Vector3(0, 0.25, 0), Decor.METAL)
-			Geo.box(n, Vector3(0.48, 0.08, 0.46), Vector3(0, 0.47, 0), Color(0.16, 0.18, 0.24), false)
-			Geo.box(n, Vector3(0.46, 0.55, 0.07), Vector3(0, 0.82, 0.22), Color(0.16, 0.18, 0.24), false).rotation.x = 0.1
+			Geo.box(n, Vector3(0.48, 0.08, 0.46), Vector3(0, 0.47, 0), Color(0.16, 0.18, 0.24), false, 0.0, "fabric", 0.035)
+			Geo.box(n, Vector3(0.46, 0.55, 0.07), Vector3(0, 0.82, 0.22), Color(0.16, 0.18, 0.24), false, 0.0, "fabric", 0.034).rotation.x = 0.1
 		"tv_stand":
 			Geo.box(n, Vector3(1.4, 0.42, 0.42), Vector3(0, 0.23, 0), Color(0.35, 0.24, 0.17), false)
 			for sx in [-0.35, 0.35]:
@@ -165,10 +179,31 @@ static func _uv_lamp(n: Node3D, y: float) -> void:
 
 static func _pot(n: Node3D, p: Vector3) -> void:
 	Geo.cylinder(n, 0.12, 0.2, p + Vector3(0, 0.1, 0), Color(0.13, 0.13, 0.14))
-	for i in 6:
-		var a := i * TAU / 6.0
-		var leaf := Geo.box(n, Vector3(0.07, 0.36, 0.02), p + Vector3(cos(a) * 0.08, 0.36, sin(a) * 0.08), Color(0.22, 0.55, 0.28), false)
-		leaf.rotation = Vector3(sin(a) * 0.5, -a, -cos(a) * 0.5)
+	for i in 12:
+		_leaf(n, p + Vector3(0, 0.2 + 0.05 * (i % 4), 0), i * 2.4, 0.9 - 0.18 * (i % 4), 0.24, 0.075, Color(0.2, 0.46 + 0.05 * (i % 3), 0.24), 0.7)
+
+static func _leaf(n: Node3D, at: Vector3, yaw: float, lean: float, l: float, w: float, col: Color, droop: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = GeoMesh.leaf(l, w, droop)
+	mi.material_override = Geo.mat(col, 0.0, 0.55)
+	mi.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean), at)
+	n.add_child(mi)
+
+## Bed along X, pillow at -X: wooden frame, mattress, blanket, two pillows.
+static func bed(n: Node3D, size: Vector2, cover: Color) -> void:
+	var wood := Color(0.42, 0.28, 0.18)
+	var l := size.x
+	var w := size.y
+	Geo.box(n, Vector3(l, 0.16, w), Vector3(0, 0.2, 0), wood, false, 0.0, "wood")
+	Geo.box(n, Vector3(0.07, 0.95, w + 0.04), Vector3(-l / 2, 0.475, 0), wood.darkened(0.1), false, 0.0, "wood")
+	for sz in [-1.0, 1.0]:
+		Geo.box(n, Vector3(0.07, 0.24, 0.07), Vector3(l / 2 - 0.05, 0.12, sz * (w / 2 - 0.05)), wood.darkened(0.1), false)
+	Geo.box(n, Vector3(l - 0.1, 0.22, w - 0.06), Vector3(0.02, 0.38, 0), Color(0.88, 0.87, 0.83), false, 0.0, "fabric", 0.07)
+	Geo.box(n, Vector3(l * 0.68, 0.17, w + 0.03), Vector3(l * 0.16, 0.44, 0), cover, false, 0.0, "fabric", 0.075)
+	Geo.box(n, Vector3(0.26, 0.19, w + 0.04), Vector3(-l * 0.16, 0.445, 0), cover.lightened(0.25), false, 0.0, "fabric", 0.08)
+	for sz in [-0.26, 0.26]:
+		var p := Geo.box(n, Vector3(0.42, 0.15, 0.5), Vector3(-l / 2 + 0.3, 0.55, sz * w / 1.2), Color(0.92, 0.91, 0.88), false, 0.0, "fabric", 0.072)
+		p.rotation = Vector3(0, sz * 0.3, 0.22)
 
 ## Open laptop, screen toward -Z viewer side.
 static func laptop(n: Node3D, p: Vector3, yaw: float) -> Node3D:

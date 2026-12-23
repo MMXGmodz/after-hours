@@ -11,8 +11,7 @@ var money: Label
 var line: Label
 var portrait: Control
 var _trust := 0.0
-var _face := Color.WHITE
-var _hair := Color.BLACK
+var _face: Dictionary = {}
 var _initial := ""
 var _tw: Tween
 
@@ -36,6 +35,7 @@ func _init() -> void:
 	portrait.custom_minimum_size = Vector2(64, 64)
 	portrait.size = Vector2(64, 64)
 	portrait.draw.connect(_draw_portrait)
+	PortraitFactory.follow(portrait)
 	add_child(portrait)
 
 func _lbl(fs: int, c: Color, pos: Vector2, w: float) -> Label:
@@ -53,21 +53,12 @@ func _lbl(fs: int, c: Color, pos: Vector2, w: float) -> Label:
 
 func _draw_portrait() -> void:
 	var c := Vector2(32, 32)
-	portrait.draw_circle(c, 30, Color(0.1, 0.1, 0.12, 0.85))
-	portrait.draw_circle(c, 24, _face)
-	portrait.draw_arc(c + Vector2(0, -8), 22, PI, TAU, 16, _hair, 9)
-	portrait.draw_circle(c + Vector2(-8, 2), 4, Color.WHITE)
-	portrait.draw_circle(c + Vector2(8, 2), 4, Color.WHITE)
-	portrait.draw_circle(c + Vector2(-8, 3), 1.8, Color.BLACK)
-	portrait.draw_circle(c + Vector2(8, 3), 1.8, Color.BLACK)
-	portrait.draw_line(c + Vector2(-6, 13), c + Vector2(6, 13), Color(0.3, 0.1, 0.1), 2)
+	PortraitFactory.draw_face(portrait, c, 29.0, _face)
 	# relationship ring: red -> green with trust
 	portrait.draw_arc(c, 31, -PI / 2, -PI / 2 + TAU * _trust, 40, Color(1.0, 0.35, 0.3).lerp(Color(0.4, 1.0, 0.4), _trust), 4)
 
 func _look(cid: String) -> void:
-	var look: Dictionary = Game.db.customers.get(cid, {}).get("look", {})
-	_face = Character.c(look.get("skin"), Character.SKINS[0])
-	_hair = Character.c(look.get("hair"), Color(0.15, 0.1, 0.06))
+	_face = PortraitFactory.look_of(cid)
 
 func show_deal(info: Dictionary) -> void:
 	_look(String(info.get("customer", "")))

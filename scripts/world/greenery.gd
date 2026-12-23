@@ -59,8 +59,8 @@ func tree(p: Vector2, kind: int, s: float, collide: bool = true) -> void:
 		0:  # broad crown
 			var col: Color = LEAVES[rng.randi_range(0, 4)] if rng.randf() < 0.86 else AUTUMN[rng.randi_range(0, 2)]
 			var th := 2.3 * s
-			b.shape("cyl", o, Vector3(0.34 * s, th, 0.34 * s), Vector3(0, th / 2, 0), Color(0.32, 0.23, 0.16))
-			b.shape("cyl", o, Vector3(0.16 * s, 1.2 * s, 0.16 * s), Vector3(0.35 * s, th, 0), Color(0.32, 0.23, 0.16), "solid", Vector3(0, 0, -0.7))
+			b.shape("cyl", o, Vector3(0.34 * s, th, 0.34 * s), Vector3(0, th / 2, 0), Color(0.32, 0.23, 0.16), "bark")
+			b.shape("cyl", o, Vector3(0.16 * s, 1.2 * s, 0.16 * s), Vector3(0.35 * s, th, 0), Color(0.32, 0.23, 0.16), "bark", Vector3(0, 0, -0.7))
 			b.shape("ball", o, Vector3(3.0, 2.5, 3.0) * s, Vector3(0, th + 1.0 * s, 0), col, "leaf")
 			b.shape("ball", o, Vector3(2.1, 1.8, 2.1) * s, Vector3(1.0 * s, th + 0.5 * s, 0.4 * s), col.darkened(0.12), "leaf")
 			b.shape("ball", o, Vector3(1.9, 1.7, 2.0) * s, Vector3(-0.8 * s, th + 0.7 * s, -0.7 * s), col.lightened(0.06), "leaf")
@@ -68,10 +68,10 @@ func tree(p: Vector2, kind: int, s: float, collide: bool = true) -> void:
 		1:  # pine
 			var col := Color(0.09, 0.25, 0.14).lightened(rng.randf() * 0.07)
 			var h := 6.0 * s
-			b.shape("cyl", o, Vector3(0.3, h * 0.4, 0.3) * Vector3(s, 1, s), Vector3(0, h * 0.2, 0), Color(0.29, 0.2, 0.14))
-			for k in 4:
-				var r := (2.9 - k * 0.62) * s
-				b.shape("cone", o, Vector3(r, h * 0.33, r), Vector3(0, h * (0.32 + k * 0.19), 0), col.lightened(k * 0.03), "leaf", Vector3(0, k * 0.7, 0))
+			b.shape("cyl", o, Vector3(0.3, h * 0.4, 0.3) * Vector3(s, 1, s), Vector3(0, h * 0.2, 0), Color(0.29, 0.2, 0.14), "bark")
+			for k in 6:
+				var r := (3.1 - k * 0.45) * s
+				b.shape("cone", o, Vector3(r, h * 0.3, r), Vector3(0, h * (0.27 + k * 0.138), 0), col.lightened(k * 0.03), "leaf", Vector3(0, k * 0.7, 0))
 		2:  # birch
 			var col: Color = Color(0.44, 0.56, 0.2).lerp(AUTUMN[1], rng.randf() * 0.35)
 			var h := 4.4 * s
@@ -81,14 +81,14 @@ func tree(p: Vector2, kind: int, s: float, collide: bool = true) -> void:
 			b.shape("ball", o, Vector3(1.7, 3.2, 1.7) * s, Vector3(0, h, 0), col, "leaf")
 			b.shape("ball", o, Vector3(1.3, 1.9, 1.3) * s, Vector3(0.45 * s, h - 0.8 * s, 0.3 * s), col.darkened(0.1), "leaf")
 		3:  # small blossom tree
-			b.shape("cyl", o, Vector3(0.2 * s, 1.8 * s, 0.2 * s), Vector3(0, 0.9 * s, 0), Color(0.28, 0.2, 0.18))
+			b.shape("cyl", o, Vector3(0.2 * s, 1.8 * s, 0.2 * s), Vector3(0, 0.9 * s, 0), Color(0.28, 0.2, 0.18), "bark")
 			for k in 4:
 				var a := k * TAU / 4.0
 				b.shape("ball", o, Vector3(1.5, 1.3, 1.5) * s, Vector3(cos(a) * 0.6 * s, (2.3 + 0.25 * (k % 2)) * s, sin(a) * 0.6 * s), BLOSSOM.lightened(0.1 * (k % 2)), "leaf")
 			b.shape("ball", o, Vector3(1.5, 1.2, 1.5) * s, Vector3(0, 2.9 * s, 0), BLOSSOM.lightened(0.2), "leaf")
 		4:  # dead tree
 			var c := Color(0.36, 0.32, 0.28)
-			b.shape("cyl", o, Vector3(0.28, 3.2 * s, 0.28), Vector3(0, 1.6 * s, 0), c)
+			b.shape("cyl", o, Vector3(0.28, 3.2 * s, 0.28), Vector3(0, 1.6 * s, 0), c, "bark")
 			for k in 4:
 				b.shape("cyl", o, Vector3(0.1, 1.5 * s, 0.1), Vector3(cos(k * 1.7) * 0.45, (1.8 + k * 0.4) * s, sin(k * 1.7) * 0.45), c, "solid", Vector3(sin(k * 1.7) * 0.8, 0, -cos(k * 1.7) * 0.8))
 	if collide:
@@ -116,7 +116,7 @@ func flower(p: Vector2, col: Color) -> void:
 	plant_count += 1
 
 func rock(p: Vector2, s: float) -> void:
-	b.shape("ball", Transform3D(), Vector3(s, s * 0.7, s * 1.2), City.v3(p, s * 0.15), Color(0.42, 0.41, 0.4).lightened(rng.randf() * 0.1), "solid", Vector3(0, rng.randf() * 6, 0))
+	b.shape("ball", Transform3D(), Vector3(s, s * 0.7, s * 1.2), City.v3(p, s * 0.15), Color(0.42, 0.41, 0.4).lightened(rng.randf() * 0.1), "concrete", Vector3(0, rng.randf() * 6, 0))
 
 # ------------------------------------------------------------------ placement
 func _street_trees() -> void:
@@ -130,7 +130,7 @@ func _street_trees() -> void:
 				var p := line[i] + n * (float(r["w"]) / 2.0 + 0.6)
 				if plan.road_dist(p, true, r) < 2.0 or plan.in_keep(p) or plan.is_bridge(p) or plan.in_reserved(p, 8.0):
 					continue
-				b.box(Transform3D(Basis(), City.v3(p, 0.09)), Vector3(1.1, 0.03, 1.1), Vector3.ZERO, Color(0.2, 0.15, 0.1))
+				b.box(Transform3D(Basis(), City.v3(p, 0.09)), Vector3(1.1, 0.03, 1.1), Vector3.ZERO, Color(0.2, 0.15, 0.1), "dirt")
 				tree(p, [0, 0, 2, 3][rng.randi_range(0, 3)], rng.randf_range(0.7, 0.95))
 
 func _gardens() -> void:

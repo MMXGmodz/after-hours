@@ -18,6 +18,7 @@ var roll_only := false
 var pill_only := false
 var city_only := false
 var town_only := false
+var look_only := false
 var guns_only := false
 var street_only := false
 var ui_only := false
@@ -52,6 +53,9 @@ func _ready() -> void:
 		elif a.begins_with("--city-shots="):
 			shots_dir = a.split("=")[1]
 			city_only = true
+		elif a.begins_with("--look-shots="):
+			shots_dir = a.split("=")[1]
+			look_only = true
 		elif a.begins_with("--guns-shots="):
 			shots_dir = a.split("=")[1]
 			guns_only = true
@@ -68,12 +72,15 @@ func _ready() -> void:
 			shots_dir = a.split("=")[1]
 			content_only = true
 	if shots_dir != "":
+		Graphics.watch_fps = false
 		if m3_only:
 			_run_m3_shots()
 		elif barn_only:
 			_run_barn_shots()
 		elif roll_only:
 			_run_roll_shots()
+		elif look_only:
+			_run_look_shots()
 		elif city_only:
 			_run_city_shots()
 		elif guns_only:
@@ -130,20 +137,31 @@ func show_menu() -> void:
 	bg.color = Color(0.02, 0.02, 0.05)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(bg)
-	var c := UIKit.center(bg)
-	var p := UIKit.panel(c, Vector2(620, 520))
+	bg.add_child(MenuBackdrop.new())
+	var side := MarginContainer.new()
+	side.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	for e in ["left", "top", "bottom"]:
+		side.add_theme_constant_override("margin_" + e, 70 if e == "left" else 40)
+	bg.add_child(side)
+	var col := UIKit.vbox(side, 10)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	MenuBackdrop.neon(col, "AFTER HOURS", 92, UIKit.ACCENT)
+	UIKit.label(col, Loc.t("menu.subtitle"), 20, UIKit.ACCENT2, 560)
+	var p := UIKit.panel(col, Vector2(560, 0))
 	var v := UIKit.vbox(p, 12)
-	var t := UIKit.label(v, "AFTER HOURS", 64, UIKit.ACCENT)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var st := UIKit.label(v, Loc.t("menu.subtitle"), 18, UIKit.ACCENT2, 600)
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var profiles := SaveSystem.list_profiles()
-	profiles.erase("ci_smoke")
+	profiles = profiles.filter(func(n: String) -> bool: return not n.begins_with("ci_"))
 	if not profiles.is_empty():
 		UIKit.label(v, Loc.t("menu.continue"), 18, UIKit.DIM)
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size.y = minf(profiles.size() * 52.0, 208.0)
+		v.add_child(scroll)
+		var list := UIKit.vbox(scroll, 8)
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for prof in profiles:
 			var pr: String = prof
-			var row := UIKit.hbox(v)
+			var row := UIKit.hbox(list)
 			var b := UIKit.button(row, "▶ " + pr, func() -> void: load_profile(pr), 360)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			UIKit.button(row, Loc.t("menu.delete"), func() -> void:
@@ -676,13 +694,9 @@ func _run_barn_shots() -> void:
 	s.wallet.earn(9000, "debug", "shots")
 	s.clock.total_minutes = s.clock.day() * 1440 + 11 * 60
 	await _wait(2.5)
-	var f := IconFactory.instance()
-	var tries := 0
-	while f != null and (not f._queue.is_empty() or f._busy != "") and tries < 300:
-		await _wait(0.2)
-		tries += 1
+	await _icons_done()
 	var b := Barn.CENTER
-	_aim(b + Vector3(6, 0.1, -19), b + Vector3(0, 2.5, -7))
+	_aim(b + Vector3(9, 0.1, -13.5), b + Vector3(-1, 2.2, -7))     # on the lane, the south row ends at z -15
 	await _wait(1.0)
 	await _shot("b_01_barn_for_rent")
 	var r := s.rent_property("barn")
@@ -1716,6 +1730,165 @@ func _run_city_shots() -> void:
 	ph.map_view.show_all()
 	await _shot("y_01_map_all")
 	print("fps ", Engine.get_frames_per_second(), " draw ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prims ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	get_tree().quit(0)
+
+## Graphics review: the same fixed views every time, for before/after
+## pictures. AH_PART picks views by name prefix (comma separated).
+func _run_look_shots() -> void:
+	Game.new_session("ci_look_shots" + OS.get_environment("AH_PART").replace(",", ""), 787)
+	_start_world()
+	var s := Game.session
+	await _wait(1.0)
+	world.ui.visible = false
+	var views := [
+		["a_room", 13.0, "clear", World.ROOM + Vector3(3.2, 0.1, 2.4), World.ROOM + Vector3(-2.2, 1.0, -2.2)],
+		["a_shop", 13.0, "clear", World.SHOP + Vector3(0.6, 0.1, 2.6), World.SHOP + Vector3(-0.2, 1.3, -2.0)],
+		["b_core", 15.0, "clear", Vector3(-44, 0.1, 5.8), Vector3(-10, 3.2, -7)],
+		["b_alley", 11.0, "clear", Vector3(-14, 0.1, 3.0), Vector3(-26, 3.0, -8)],
+		["c_beacon", 14.0, "clear", Vector3(-45, 0.1, -55.6), Vector3(0, 4, -66)],
+		["c_homes", 10.0, "clear", Vector3(-80, 0.1, 82), Vector3(-50, 2.5, 94)],
+		["d_park", 13.0, "clear", Vector3(42, 0.1, -72), Vector3(42, 1.4, -90)],
+		["d_woods", 16.0, "clear", Vector3(-100, 0.1, 111), Vector3(-72, 1.8, 128)],
+		["e_dusk", 19.3, "clear", Vector3(66, 0.1, 46), Vector3(20, 2.5, 34)],
+		["e_night", 23.0, "clear", Vector3(20, 0.1, -56), Vector3(-30, 4, -66)],
+		["f_rain", 22.0, "rain", Vector3(-10, 0.1, -58), Vector3(-45, 3, -62)],
+		["f_industry", 12.0, "cloudy", Vector3(140, 0.1, -48), Vector3(110, 2.6, -46)]]
+	var want := OS.get_environment("AH_PART").split(",", false)
+	for v in views:
+		if not want.is_empty() and not Array(want).any(func(w: String) -> bool: return String(v[0]).begins_with(w)):
+			continue
+		s.weather.forced = v[2]
+		s.clock.total_minutes = s.clock.day() * 1440 + int(float(v[1]) * 60)
+		_aim(v[3], v[4])
+		world.skies.snap()
+		await _wait(1.2)
+		await _shot(v[0])
+	var part := func(id: String) -> bool: return want.is_empty() or Array(want).any(func(w: String) -> bool: return id.begins_with(w))
+	if part.call("g_people"):
+		s.weather.forced = "clear"
+		s.clock.total_minutes = s.clock.day() * 1440 + 11 * 60
+		_aim(Vector3(-19.0, 0.1, 4.6), Vector3(-19.6, 1.1, 0.0))
+		world.skies.snap()
+		var at := world.player.global_position
+		var ids := ["pike", "hask", "dima", "juno"]
+		var cast: Array = []
+		for i in ids.size():
+			var n := Node3D.new()
+			world.add_child(n)
+			var fwd := -world.player.global_basis.z
+			var side := world.player.global_basis.x
+			n.global_position = Vector3(at.x, 0.12, at.z) + fwd * (2.3 + 0.35 * (i % 2)) + side * (i - 1.5) * 0.72
+			n.look_at(Vector3(at.x, n.global_position.y, at.z))
+			cast.append(Character.build(n, Game.db.customers[ids[i]]["look"]))
+		for k in 12:
+			await _wait(0.1)
+			for c in cast:
+				Character.alive(c, 1.0)
+		await _shot("g_people")
+	if part.call("k_hands"):
+		s.weather.forced = "clear"
+		s.clock.total_minutes = s.clock.day() * 1440 + 11 * 60
+		_aim(Vector3(-44, 0.1, 5.8), Vector3(-10, 2.4, -7))
+		world.skies.snap()
+		for id in ["w_bat", "w_knife", "g_pelican", "g_marsh"]:
+			s.player_inv.slots[0] = null
+			s.player_inv.add(id, 1, 50)
+			world.player.hotbar_index = 0
+			await _wait(1.0)
+			await _shot("k_" + id)
+	if part.call("m_menu"):
+		# the picture behind the main menu (assets/menu/street.webp)
+		get_window().size = Vector2i(1920, 1080)
+		s.weather.forced = "clear"
+		s.clock.total_minutes = s.clock.day() * 1440 + 22 * 60 + 30
+		_aim(Vector3(9.6, 0.1, -58.4), Vector3(-34, 1.9, -61.7))
+		world.skies.snap()
+		var base := world.player.global_transform
+		var here := func(right: float, ahead: float) -> Vector3: return base * Vector3(right, 0.02, -ahead)
+		var crew := [["pike", 0.55, 3.6], ["dima", 1.35, 4.4], ["juno", 2.0, 3.7], ["hask", 3.1, 4.4]]
+		for c in crew:
+			var n := Node3D.new()
+			world.add_child(n)
+			n.global_position = here.call(c[1], c[2])
+			n.look_at(Vector3(base.origin.x, n.global_position.y, base.origin.z))
+			Character.alive(Character.build(n, Game.db.customers[c[0]]["look"]), 1.0)
+		for l in [[Color(1.0, 0.72, 0.45), here.call(2.6, 1.2) + Vector3(0, 2.4, 0), 2.2, 6.0], [Color(1.0, 0.3, 0.75), here.call(-0.6, 5.0) + Vector3(0, 2.2, 0), 3.0, 5.0], [Color(0.2, 0.85, 0.95), here.call(3.6, 7.0) + Vector3(0, 2.4, 0), 3.0, 6.0]]:
+			var o := OmniLight3D.new()
+			o.light_color = l[0]
+			o.light_energy = l[2]
+			o.omni_range = l[3]
+			world.add_child(o)
+			o.global_position = l[1]
+		await _wait(1.0)
+		await _shot("m_menu")
+	if part.call("n_title"):
+		show_menu()
+		await _wait(0.5)
+		await _shot("n_title")
+		get_tree().quit(0)
+		return
+	if part.call("h_phone"):
+		for cid in s.customers:
+			(s.customers[cid] as CustomerState).unlocked = true
+			(s.customers[cid] as CustomerState).trust = 0.35 + 0.05 * (hash(cid) % 9)
+		world.ui.visible = true
+		get_viewport().disable_3d = true
+		world.ui.open_phone()
+		var ph := world.ui.current as PhonePanel
+		ph.graph.select("hask")
+		ph.open_app(2)
+		while not PortraitFactory.instance().idle():
+			await _wait(0.2)
+		await _wait(1.0)
+		await _shot("h_contacts")
+		for m in [["dima", 100], ["mara", 101], ["juno", 102]]:
+			s.send_message(m[0], "msg.mara.saltwick")
+		ph.refresh()
+		ph.open_app(1)
+		await _wait(0.5)
+		await _shot("h_messages")
+		for app in [8, 9]:
+			ph.open_app(app)
+			await _wait(0.5)
+			await _shot("h_app%d" % app)
+	if OS.has_environment("AH_STAT"):
+		var by := {}
+		var tris := {}
+		for m in world.find_children("*", "GeometryInstance3D", true, false):
+			if not (m as Node3D).is_visible_in_tree():
+				continue
+			var mesh: Mesh = null
+			var c := 1
+			if m is MeshInstance3D:
+				mesh = m.mesh
+			elif m is MultiMeshInstance3D:
+				mesh = m.multimesh.mesh
+				c = m.multimesh.instance_count
+			if mesh == null:
+				continue
+			if not tris.has(mesh):
+				var t := 0
+				for k in mesh.get_surface_count():
+					var a := mesh.surface_get_arrays(k)
+					t += (a[Mesh.ARRAY_INDEX].size() if a[Mesh.ARRAY_INDEX] != null else a[Mesh.ARRAY_VERTEX].size()) / 3
+				tris[mesh] = t
+			var path := str(world.get_path_to(m)).split("/")
+			var key := path[0].lstrip("@").get_slice("@", 0)
+			var o: Node = world.get_node(NodePath(path[0]))
+			if o.get_script() != null:
+				key = (o.get_script() as Script).resource_path.get_file()
+			if m is MultiMeshInstance3D:
+				key += " MM r%d t%d" % [int(m.visibility_range_end), tris[mesh]]
+			if not by.has(key):
+				by[key] = [0, 0, 0]
+			by[key][0] += 1
+			by[key][1] += c
+			by[key][2] += tris[mesh] * c
+		var ks: Array = by.keys()
+		ks.sort_custom(func(x: String, y: String) -> bool: return by[x][2] > by[y][2])
+		for k in ks.slice(0, 25):
+			print("STAT ", k, " nodes ", by[k][0], " inst ", by[k][1], " tris ", by[k][2])
+	print("draw ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prims ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	get_tree().quit(0)
 
 func _icons_done() -> void:

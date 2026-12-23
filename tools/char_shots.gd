@@ -39,6 +39,12 @@ func _ready() -> void:
 		cam.position = Vector3(0, 1.15, 8.6 - 30.0 * row)
 		cam.look_at(Vector3(0, 1.05, -30.0 * row))
 		await _snap(out + "/row_%d.png" % row)
+	for i in range(0, ids.size(), 3):
+		var mid := Vector3((i % per_row - (per_row - 1) / 2.0) * 0.85 + 0.85, 0.95, -30.0 * (i / per_row))
+		cam.fov = 40
+		cam.position = mid + Vector3(0.9, 0.35, 2.9)
+		cam.look_at(mid)
+		await _snap(out + "/body_%02d.png" % i)
 	for i in ids.size():
 		var at := Vector3((i % per_row - (per_row - 1) / 2.0) * 0.85, 1.8 * float(Game.db.customers[ids[i]].get("look", {}).get("height", 1.75)) / 1.75, -30.0 * (i / per_row))
 		cam.fov = 28

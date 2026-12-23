@@ -14,33 +14,57 @@ static func _m(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, emission:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(color, alpha)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.roughness = 0.15
+		m.roughness = 0.08
 		m.metallic_specular = 0.9
+		m.rim_enabled = true
+		m.rim = 0.6
+		m.rim_tint = 0.1
 		mi.material_override = m
 	else:
-		mi.material_override = Geo.mat(color, emission, 0.6)
+		mi.material_override = _stuff(color, emission)
 	parent.add_child(mi)
 	return mi
 
-static func _cyl(r: float, h: float, top: float = -1.0) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.top_radius = r if top < 0 else top
-	c.bottom_radius = r
-	c.height = h
-	c.radial_segments = 16
-	return c
+static var _mats: Dictionary = {}
 
-static func _box(s: Vector3) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = s
-	return b
+## Grey parts read as metal, bright ones as glossy plastic, the rest is matte.
+static func _stuff(color: Color, emission: float) -> StandardMaterial3D:
+	if emission > 0.0:
+		return Geo.mat(color, emission, 0.5)
+	var key := color.to_html()
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	if color.s < 0.16 and color.v < 0.86:
+		m.metallic = 0.65 if color.v > 0.3 else 0.2
+		m.roughness = 0.34
+	elif color.s > 0.55 and not (color.h > 0.03 and color.h < 0.13):
+		m.roughness = 0.38
+		m.clearcoat_enabled = true
+		m.clearcoat = 0.5
+		m.clearcoat_roughness = 0.2
+	else:
+		m.roughness = 0.62
+	_mats[key] = m
+	return m
+
+static func _leaf(n: Node3D, at: Vector3, yaw: float, lean: float, l: float, w: float, col: Color, droop: float = 0.9) -> void:
+	var mi := _m(n, GeoMesh.leaf(l, w, droop), at, col)
+	mi.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean)
+
+static func _cyl(r: float, h: float, top: float = -1.0) -> ArrayMesh:
+	return GeoMesh.cylinder(r, h, top, 24)
+
+static func _box(s: Vector3) -> ArrayMesh:
+	return GeoMesh.box(s, clampf(minf(s.x, minf(s.y, s.z)) * 0.24, 0.0, 0.025))
 
 static func _sph(r: float) -> SphereMesh:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2
-	s.radial_segments = 12
-	s.rings = 6
+	s.radial_segments = 24
+	s.rings = 12
 	return s
 
 static func _jar(n: Node3D, content: Color, glow: float, fill: float = 0.75) -> void:
@@ -186,7 +210,12 @@ static func build(parent: Node3D, id: String) -> Node3D:
 			_m(n, _cyl(0.14, 0.05, 0.16), Vector3(0, 0.025, 0), Color(0.45, 0.35, 0.25) if not fresh else Color(0.75, 0.85, 0.95))
 			for p in [Vector3(-0.05, 0.1, 0), Vector3(0.05, 0.1, 0.03), Vector3(0, 0.1, -0.06), Vector3(0.01, 0.16, 0.01), Vector3(0.04, 0.09, 0.07)]:
 				_m(n, _sph(0.055), p, Color(0.35, 0.6, 0.25) if not fresh else Color(0.45, 0.8, 0.35), 0.0, Vector3.ZERO, Vector3(1, 1.25, 1))
-				_m(n, _sph(0.02), p + Vector3(0.02, 0.04, 0.02), Color(0.85, 0.6, 0.3))
+				for k in 7:
+					var q := Vector3.UP.rotated(Vector3.RIGHT, 0.5 + 0.35 * (k % 3)).rotated(Vector3.UP, k * 0.9 + p.x * 40.0)
+					_m(n, _sph(0.022), p + q * 0.05, Color(0.4, 0.66, 0.3) if not fresh else Color(0.5, 0.84, 0.4))
+				_m(n, _sph(0.014), p + Vector3(0.02, 0.065, 0.02), Color(0.85, 0.6, 0.3))
+			for k in 7:
+				_leaf(n, Vector3(0, 0.05, 0), k * TAU / 7.0, 0.75, 0.17, 0.045, Color(0.24, 0.48, 0.2) if not fresh else Color(0.35, 0.68, 0.28), 0.5)
 			if fresh:
 				for i in 3:
 					_m(n, _box(Vector3(0.05, 0.05, 0.05)), Vector3(-0.08 + i * 0.08, 0.2, 0.05), Color(0.85, 0.95, 1.0), 0.0, Vector3(0.4, i, 0), Vector3.ONE, 0.6)

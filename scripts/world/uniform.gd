@@ -61,7 +61,7 @@ static func dress(root: Node3D, look_d: Dictionary) -> void:
 	var back := 0.126 if vest else 0.108
 	if vest:
 		var col := HIVIS if kind == "traffic" else BLACK
-		Character._part(root, CharMesh.coat(0.05, 0.98, 1.45, 0.018), Vector3.ZERO, col)
+		Character._cloth(root, CharMesh.coat(0.05, 0.98, 1.45, 0.018), "fabric", col)
 	if kind == "traffic":
 		for y in [1.08, 1.2]:
 			Character._part(root, CharMesh.torso_band(y, y + 0.035, 0.028), Vector3.ZERO, SILVER)
@@ -70,7 +70,7 @@ static func dress(root: Node3D, look_d: Dictionary) -> void:
 			_p(root, Vector3(0.07, 0.1, 0.035), Vector3(-0.08 + k * 0.08, 1.1, -0.125), Color("20222b"))
 			_p(root, Vector3(0.07, 0.025, 0.042), Vector3(-0.08 + k * 0.08, 1.15, -0.126), Color("2c2f3a"))
 		for side in [-1.0, 1.0]:
-			_p(root, Vector3(0.1, 0.1, 0.03), Vector3(side * 0.072, 0.5, -0.064), Color("20222b"))
+			Character._on_leg(_p(root, Vector3(0.1, 0.1, 0.03), Vector3(side * 0.076, 0.47, -0.068), Color("20222b")), side, true)
 		_text(root, Vector3(0.0, 1.235, front - 0.012), PI, 40, Color.WHITE)
 	_text(root, Vector3(0, 1.33, back + 0.004), 0.0, 58, Color.WHITE if kind != "traffic" else NAVY)
 	# badge, name tag, radio with cord
@@ -85,7 +85,7 @@ static func dress(root: Node3D, look_d: Dictionary) -> void:
 		for k in (3 if kind == "sergeant" else 1):
 			_p(root, Vector3(0.01, 0.017, 0.062), Vector3(side * (0.15 - k * 0.02), 1.473 + k * 0.011, 0.0), GOLD if kind == "sergeant" else SILVER, Vector3(0, 0, -side * 0.5))
 		# sleeve patch
-		_p(root, Vector3(0.012, 0.055, 0.045), Vector3(side * 0.222, 1.35, -0.005), GOLD.darkened(0.15), Vector3(0, 0, side * 0.12))
+		Character._on_arm(_p(root, Vector3(0.012, 0.055, 0.045), Vector3(side * 0.252, 1.335, -0.002), GOLD.darkened(0.15), Vector3(0, 0, side * 0.25)), side)
 	# duty belt: pouches, torch, handcuffs, baton
 	for a in [[-0.105, 0.05], [0.09, 0.055]]:
 		_p(root, Vector3(a[1], 0.055, 0.03), Vector3(a[0], 0.955, -0.098), BLACK)
@@ -112,10 +112,10 @@ static func headgear(head: Node3D, look_d: Dictionary, hair: Color) -> void:
 		# clear visor pushed up
 		_p(head, Vector3(0.26, 0.07, 0.012), Vector3(0, 0.205, -0.2), Color(0.45, 0.6, 0.72), Vector3(-0.5, 0, 0))
 		return
-	Character._part(head, CharMesh.hair("under"), Vector3.ZERO, hair)
+	Character._cloth(head, CharMesh.hair("under"), "hair", hair)
 	Character._part(head, CharMesh.peaked("band"), Vector3.ZERO, BLACK)
 	Character._part(head, CharMesh.peaked("trim"), Vector3.ZERO, SILVER)
-	Character._part(head, CharMesh.peaked("crown"), Vector3.ZERO, Character.c(look_d.get("cap"), NAVY))
+	Character._cloth(head, CharMesh.peaked("crown"), "fabric", Character.c(look_d.get("cap"), NAVY))
 	Character._part(head, CharMesh.visor(), Vector3.ZERO, Color("08080c"))
 	_p(head, Vector3(0.05, 0.05, 0.014), Vector3(0, 0.232, -0.222), GOLD, Vector3(0.25, 0, PI / 4), 0.5)
 	_p(head, Vector3(0.024, 0.024, 0.018), Vector3(0, 0.232, -0.226), Color(0.25, 0.4, 0.8), Vector3(0.25, 0, PI / 4))
