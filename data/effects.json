@@ -424,6 +424,655 @@
       "mult": 1.32,
       "color": "#ff7a5a",
       "flavor": true
+    },
+    "weightless": {
+      "name_key": "fx.weightless",
+      "mult": 1.5,
+      "color": "#3a9bff",
+      "visuals": [
+        "float:0.55"
+      ],
+      "perk": {
+        "jump": 1.6
+      }
+    },
+    "high_beams": {
+      "name_key": "fx.high_beams",
+      "mult": 1.4,
+      "color": "#c8f4ff",
+      "visuals": [
+        "eyes:#d8f6ff"
+      ]
+    },
+    "turbo": {
+      "name_key": "fx.turbo",
+      "mult": 1.3,
+      "color": "#8aff5a",
+      "visuals": [
+        "shiver:0.6",
+        "trail:#8aff5a"
+      ],
+      "perk": {
+        "speed": 1.3
+      }
+    },
+    "carrot_top": {
+      "name_key": "fx.carrot_top",
+      "mult": 1.25,
+      "color": "#ff8a2a",
+      "visuals": [
+        "hair:#ff7a1a"
+      ]
+    },
+    "makeover": {
+      "name_key": "fx.makeover",
+      "mult": 1.42,
+      "color": "#ffa8f0",
+      "visuals": [
+        "makeover"
+      ]
+    },
+    "big_ideas": {
+      "name_key": "fx.big_ideas",
+      "mult": 1.4,
+      "color": "#ffb0d8",
+      "visuals": [
+        "head:1.55",
+        "orbit:bulb:#ffe680:3"
+      ]
+    },
+    "monsoon": {
+      "name_key": "fx.monsoon",
+      "mult": 1.45,
+      "color": "#ffc27a",
+      "visuals": [
+        "storm:#5a6478:#7ac8ff:bolt"
+      ]
+    },
+    "giant": {
+      "name_key": "fx.giant",
+      "mult": 1.38,
+      "color": "#e0a060",
+      "visuals": [
+        "size:1.35:1.35:1.35"
+      ]
+    },
+    "noodle": {
+      "name_key": "fx.noodle",
+      "mult": 1.25,
+      "color": "#f0d890",
+      "visuals": [
+        "size:0.68:1.28:0.68"
+      ]
+    },
+    "pancake": {
+      "name_key": "fx.pancake",
+      "mult": 1.25,
+      "color": "#e8b860",
+      "visuals": [
+        "size:1.5:0.62:1.5"
+      ]
+    },
+    "balloon": {
+      "name_key": "fx.balloon",
+      "mult": 1.35,
+      "color": "#ff6a8a",
+      "visuals": [
+        "size:1.5:1.0:1.5",
+        "float:0.35"
+      ],
+      "perk": {
+        "jump": 1.3
+      }
+    },
+    "bobblehead": {
+      "name_key": "fx.bobblehead",
+      "mult": 1.3,
+      "color": "#d8a070",
+      "visuals": [
+        "head:1.35",
+        "nod"
+      ]
+    },
+    "pinhead": {
+      "name_key": "fx.pinhead",
+      "mult": 1.25,
+      "color": "#c8c8e0",
+      "visuals": [
+        "head:0.5"
+      ]
+    },
+    "giraffe": {
+      "name_key": "fx.giraffe",
+      "mult": 1.4,
+      "color": "#e8b040",
+      "visuals": [
+        "neck:0.45:#e8b040"
+      ]
+    },
+    "gilded": {
+      "name_key": "fx.gilded",
+      "mult": 1.7,
+      "color": "#ffd040",
+      "visuals": [
+        "metal:#ffc020"
+      ]
+    },
+    "chromed": {
+      "name_key": "fx.chromed",
+      "mult": 1.5,
+      "color": "#d0dce8",
+      "visuals": [
+        "metal:#dfe6ee"
+      ]
+    },
+    "glassy": {
+      "name_key": "fx.glassy",
+      "mult": 1.5,
+      "color": "#bff0f0",
+      "visuals": [
+        "glass:#bff0f0"
+      ]
+    },
+    "blue_moon": {
+      "name_key": "fx.blue_moon",
+      "mult": 1.25,
+      "color": "#4a7aff",
+      "visuals": [
+        "skin:#3a66f0"
+      ]
+    },
+    "bubblegum": {
+      "name_key": "fx.bubblegum",
+      "mult": 1.3,
+      "color": "#ff7ac8",
+      "visuals": [
+        "skin:#ff8ad0",
+        "rise:ball:#ff9ad8"
+      ]
+    },
+    "martian": {
+      "name_key": "fx.martian",
+      "mult": 1.45,
+      "color": "#6ae04a",
+      "visuals": [
+        "skin:#5ad03a",
+        "hat:antennas:#8aff5a"
+      ]
+    },
+    "lava": {
+      "name_key": "fx.lava",
+      "mult": 1.5,
+      "color": "#ff5a20",
+      "visuals": [
+        "lava:#ff4a10"
+      ]
+    },
+    "icicle": {
+      "name_key": "fx.icicle",
+      "mult": 1.4,
+      "color": "#a8e4ff",
+      "visuals": [
+        "skin:#a8dcff",
+        "shiver:0.4",
+        "fall:ball:#ffffff"
+      ]
+    },
+    "stardust": {
+      "name_key": "fx.stardust",
+      "mult": 1.55,
+      "color": "#8a8aff",
+      "visuals": [
+        "skin:#20205a",
+        "orbit:star:#ffe680:7"
+      ]
+    },
+    "halo": {
+      "name_key": "fx.halo",
+      "mult": 1.4,
+      "color": "#fff0a0",
+      "visuals": [
+        "hat:halo:#ffe880"
+      ]
+    },
+    "little_devil": {
+      "name_key": "fx.little_devil",
+      "mult": 1.4,
+      "color": "#e02a2a",
+      "visuals": [
+        "hat:horns:#c01818",
+        "tail:#c01818"
+      ]
+    },
+    "royal": {
+      "name_key": "fx.royal",
+      "mult": 1.65,
+      "color": "#ffcc33",
+      "visuals": [
+        "hat:crown:#ffcc33"
+      ]
+    },
+    "unicorn": {
+      "name_key": "fx.unicorn",
+      "mult": 1.55,
+      "color": "#f0b0ff",
+      "visuals": [
+        "hat:horn:#f8e0ff",
+        "rise:star:#ffb0f0"
+      ]
+    },
+    "bunny": {
+      "name_key": "fx.bunny",
+      "mult": 1.3,
+      "color": "#f8e0e8",
+      "visuals": [
+        "hat:bunny:#f4ece8",
+        "hop:0.3"
+      ]
+    },
+    "kitty": {
+      "name_key": "fx.kitty",
+      "mult": 1.3,
+      "color": "#e0a080",
+      "visuals": [
+        "hat:cat:#3a3038",
+        "tail:#3a3038"
+      ]
+    },
+    "stag": {
+      "name_key": "fx.stag",
+      "mult": 1.35,
+      "color": "#a87848",
+      "visuals": [
+        "hat:antlers:#8a5a30"
+      ]
+    },
+    "propeller": {
+      "name_key": "fx.propeller",
+      "mult": 1.4,
+      "color": "#ff5a4a",
+      "visuals": [
+        "hat:propeller:#ff4a3a",
+        "float:0.2"
+      ]
+    },
+    "wizard": {
+      "name_key": "fx.wizard",
+      "mult": 1.55,
+      "color": "#6a5aff",
+      "visuals": [
+        "hat:wizard:#4a3ad0",
+        "rise:star:#ffe680"
+      ]
+    },
+    "party_mood": {
+      "name_key": "fx.party_mood",
+      "mult": 1.35,
+      "color": "#ff5ad0",
+      "visuals": [
+        "hat:party:#ff4ac0",
+        "fall:confetti:#ffffff"
+      ]
+    },
+    "flower_child": {
+      "name_key": "fx.flower_child",
+      "mult": 1.3,
+      "color": "#ff9ad0",
+      "visuals": [
+        "hat:flowers:#ff9ad0",
+        "orbit:flower:#ff9ad0:4"
+      ]
+    },
+    "cactus": {
+      "name_key": "fx.cactus",
+      "mult": 1.35,
+      "color": "#5aa04a",
+      "visuals": [
+        "skin:#4a9a40",
+        "spikes:#f0f0d0"
+      ]
+    },
+    "toadstool": {
+      "name_key": "fx.toadstool",
+      "mult": 1.4,
+      "color": "#e83a2a",
+      "visuals": [
+        "hat:mushroom:#e02a1a"
+      ]
+    },
+    "sunflower": {
+      "name_key": "fx.sunflower",
+      "mult": 1.4,
+      "color": "#ffc81a",
+      "visuals": [
+        "hat:petals:#ffc81a"
+      ]
+    },
+    "clown": {
+      "name_key": "fx.clown",
+      "mult": 1.3,
+      "color": "#ff4a4a",
+      "visuals": [
+        "nose:ball:#ff2020",
+        "hair:#3ad04a:1.3"
+      ]
+    },
+    "tall_tale": {
+      "name_key": "fx.tall_tale",
+      "mult": 1.25,
+      "color": "#d8a878",
+      "visuals": [
+        "nose:long:#e0a880"
+      ]
+    },
+    "jumbo_ears": {
+      "name_key": "fx.jumbo_ears",
+      "mult": 1.25,
+      "color": "#e0a898",
+      "visuals": [
+        "ears:2.2"
+      ]
+    },
+    "tin_head": {
+      "name_key": "fx.tin_head",
+      "mult": 1.45,
+      "color": "#9ab0c0",
+      "visuals": [
+        "tin:#8a9aa8",
+        "hat:antenna:#ff3a3a"
+      ]
+    },
+    "fishbowl": {
+      "name_key": "fx.fishbowl",
+      "mult": 1.5,
+      "color": "#5ac8e8",
+      "visuals": [
+        "bowl"
+      ]
+    },
+    "bubbly": {
+      "name_key": "fx.bubbly",
+      "mult": 1.25,
+      "color": "#a0e8ff",
+      "visuals": [
+        "rise:bubble:#c0f0ff"
+      ]
+    },
+    "lovesick": {
+      "name_key": "fx.lovesick",
+      "mult": 1.4,
+      "color": "#ff4a7a",
+      "visuals": [
+        "rise:heart:#ff3060"
+      ]
+    },
+    "earworm": {
+      "name_key": "fx.earworm",
+      "mult": 1.3,
+      "color": "#b08aff",
+      "visuals": [
+        "rise:note:#c09aff",
+        "nod"
+      ]
+    },
+    "sleepwalker": {
+      "name_key": "fx.sleepwalker",
+      "mult": 1.25,
+      "color": "#90a0e0",
+      "visuals": [
+        "rise:zed:#c0ccff",
+        "sway:0.12"
+      ]
+    },
+    "puzzled": {
+      "name_key": "fx.puzzled",
+      "mult": 1.2,
+      "color": "#e0e060",
+      "visuals": [
+        "orbit:question:#fff06a:4"
+      ]
+    },
+    "solar_system": {
+      "name_key": "fx.solar_system",
+      "mult": 1.6,
+      "color": "#ffa04a",
+      "visuals": [
+        "orbit:planet:#ffa04a:6"
+      ]
+    },
+    "beehive": {
+      "name_key": "fx.beehive",
+      "mult": 1.35,
+      "color": "#ffc020",
+      "visuals": [
+        "orbit:bee:#ffc020:8"
+      ]
+    },
+    "butterflies": {
+      "name_key": "fx.butterflies",
+      "mult": 1.4,
+      "color": "#ff9a4a",
+      "visuals": [
+        "orbit:butterfly:#ff8a3a:6"
+      ]
+    },
+    "payday": {
+      "name_key": "fx.payday",
+      "mult": 1.6,
+      "color": "#5ac05a",
+      "visuals": [
+        "fall:bill:#6ac86a"
+      ]
+    },
+    "autumn": {
+      "name_key": "fx.autumn",
+      "mult": 1.2,
+      "color": "#d8702a",
+      "visuals": [
+        "fall:leaf:#d8702a"
+      ]
+    },
+    "blizzard": {
+      "name_key": "fx.blizzard",
+      "mult": 1.45,
+      "color": "#e0f0ff",
+      "visuals": [
+        "storm:#c8d4e0:#ffffff:snow"
+      ]
+    },
+    "sunshine": {
+      "name_key": "fx.sunshine",
+      "mult": 1.4,
+      "color": "#ffe04a",
+      "visuals": [
+        "above:sun:#ffd030"
+      ]
+    },
+    "abducted": {
+      "name_key": "fx.abducted",
+      "mult": 1.65,
+      "color": "#7affc8",
+      "visuals": [
+        "above:ufo:#7affc8",
+        "float:0.4"
+      ]
+    },
+    "limelight": {
+      "name_key": "fx.limelight",
+      "mult": 1.4,
+      "color": "#fff8d0",
+      "visuals": [
+        "above:spot:#fff4c0"
+      ]
+    },
+    "disco_fever": {
+      "name_key": "fx.disco_fever",
+      "mult": 1.5,
+      "color": "#ff6aff",
+      "visuals": [
+        "above:disco:#ff6aff",
+        "groove"
+      ]
+    },
+    "spinning_top": {
+      "name_key": "fx.spinning_top",
+      "mult": 1.35,
+      "color": "#ff9a6a",
+      "visuals": [
+        "spin:5"
+      ]
+    },
+    "seasick": {
+      "name_key": "fx.seasick",
+      "mult": 1.2,
+      "color": "#7ab0a0",
+      "visuals": [
+        "sway:0.3"
+      ]
+    },
+    "springy": {
+      "name_key": "fx.springy",
+      "mult": 1.35,
+      "color": "#6ae0a0",
+      "visuals": [
+        "hop:0.6"
+      ],
+      "perk": {
+        "jump": 1.5
+      }
+    },
+    "invisible": {
+      "name_key": "fx.invisible",
+      "mult": 1.75,
+      "color": "#e8e8ff",
+      "visuals": [
+        "invisible"
+      ]
+    },
+    "upside_down": {
+      "name_key": "fx.upside_down",
+      "mult": 1.5,
+      "color": "#6ab0ff",
+      "visuals": [
+        "flip"
+      ]
+    },
+    "twisted": {
+      "name_key": "fx.twisted",
+      "mult": 1.3,
+      "color": "#d08aff",
+      "visuals": [
+        "twist"
+      ]
+    },
+    "double_take": {
+      "name_key": "fx.double_take",
+      "mult": 1.65,
+      "color": "#b0b0ff",
+      "visuals": [
+        "clones"
+      ]
+    },
+    "comic_outline": {
+      "name_key": "fx.comic_outline",
+      "mult": 1.4,
+      "color": "#ffee50",
+      "visuals": [
+        "outline:#ffee50"
+      ]
+    },
+    "winged": {
+      "name_key": "fx.winged",
+      "mult": 1.55,
+      "color": "#fff4e0",
+      "visuals": [
+        "wings:#ffffff:wing",
+        "float:0.25"
+      ],
+      "perk": {
+        "jump": 1.35
+      }
+    },
+    "batty": {
+      "name_key": "fx.batty",
+      "mult": 1.5,
+      "color": "#8a6aaa",
+      "visuals": [
+        "wings:#2a2030:batwing",
+        "hat:cat:#2a2030"
+      ]
+    },
+    "superhero": {
+      "name_key": "fx.superhero",
+      "mult": 1.55,
+      "color": "#ff3a3a",
+      "visuals": [
+        "cape:#d01a2a"
+      ],
+      "perk": {
+        "speed": 1.2,
+        "jump": 1.2
+      }
+    },
+    "turtle": {
+      "name_key": "fx.turtle",
+      "mult": 1.35,
+      "color": "#6aa84a",
+      "visuals": [
+        "shell:#4a8a3a",
+        "skin:#7ab850"
+      ]
+    },
+    "peacock": {
+      "name_key": "fx.peacock",
+      "mult": 1.6,
+      "color": "#1ab0a0",
+      "visuals": [
+        "fan:#1a9a80"
+      ]
+    },
+    "glitch": {
+      "name_key": "fx.glitch",
+      "mult": 1.55,
+      "color": "#3affea",
+      "visuals": [
+        "glitch:#3affea"
+      ]
+    },
+    "swamp_thing": {
+      "name_key": "fx.swamp_thing",
+      "mult": 1.35,
+      "color": "#8a9a4a",
+      "visuals": [
+        "skin:#56682e",
+        "orbit:fly:#202018:9"
+      ]
+    },
+    "cotton_candy": {
+      "name_key": "fx.cotton_candy",
+      "mult": 1.4,
+      "color": "#ffb0e0",
+      "visuals": [
+        "hair:#ffa8dc:1.5",
+        "fall:ball:#ffd0ee"
+      ]
+    },
+    "rainbow_arc": {
+      "name_key": "fx.rainbow_arc",
+      "mult": 1.5,
+      "color": "#ff8a8a",
+      "visuals": [
+        "above:rainbow:#ffffff"
+      ]
+    },
+    "black_hole": {
+      "name_key": "fx.black_hole",
+      "mult": 1.8,
+      "color": "#9a7aff",
+      "visuals": [
+        "above:hole:#7a5aff",
+        "orbit:planet:#a08aff:4"
+      ]
     }
   },
   "reactions": [
@@ -558,5 +1207,622 @@
       "result": "sunset_soda"
     }
   ],
-  "max_tags": 3
+  "max_tags": 8,
+  "changes": [
+    {
+      "add": "cloud_nine",
+      "from": "chill",
+      "to": "weightless"
+    },
+    {
+      "add": "electric",
+      "from": "awake",
+      "to": "high_beams"
+    },
+    {
+      "add": "wired",
+      "from": "sugar_high",
+      "to": "turbo"
+    },
+    {
+      "add": "tomato_red",
+      "from": "amber",
+      "to": "carrot_top"
+    },
+    {
+      "add": "big_fro",
+      "from": "silky",
+      "to": "makeover"
+    },
+    {
+      "add": "awake",
+      "from": "violet",
+      "to": "big_ideas"
+    },
+    {
+      "add": "fresh",
+      "from": "electric",
+      "to": "monsoon"
+    },
+    {
+      "add": "popcorn",
+      "from": "tiny",
+      "to": "giant"
+    },
+    {
+      "add": "slippery",
+      "from": "ghostly",
+      "to": "noodle"
+    },
+    {
+      "add": "ghostly",
+      "from": "sugar_high",
+      "to": "pancake"
+    },
+    {
+      "add": "gassy",
+      "from": "cloud_nine",
+      "to": "balloon"
+    },
+    {
+      "add": "wired",
+      "from": "slippery",
+      "to": "bobblehead"
+    },
+    {
+      "add": "crisp",
+      "from": "tiny",
+      "to": "pinhead"
+    },
+    {
+      "add": "popcorn",
+      "from": "amber",
+      "to": "giraffe"
+    },
+    {
+      "add": "amber",
+      "from": "chromed",
+      "to": "gilded"
+    },
+    {
+      "add": "crisp",
+      "from": "oily",
+      "to": "chromed"
+    },
+    {
+      "add": "crisp",
+      "from": "ghostly",
+      "to": "glassy"
+    },
+    {
+      "add": "violet",
+      "from": "chill",
+      "to": "blue_moon"
+    },
+    {
+      "add": "sugar_high",
+      "from": "fresh",
+      "to": "bubblegum"
+    },
+    {
+      "add": "glowing",
+      "from": "electric",
+      "to": "martian"
+    },
+    {
+      "add": "fire_breath",
+      "from": "ember",
+      "to": "lava"
+    },
+    {
+      "add": "chill",
+      "from": "fresh",
+      "to": "icicle"
+    },
+    {
+      "add": "flicker",
+      "from": "blue_moon",
+      "to": "stardust"
+    },
+    {
+      "add": "cloud_nine",
+      "from": "amber",
+      "to": "halo"
+    },
+    {
+      "add": "fire_breath",
+      "from": "tomato_red",
+      "to": "little_devil"
+    },
+    {
+      "add": "amber",
+      "from": "halo",
+      "to": "royal"
+    },
+    {
+      "add": "sugar_high",
+      "from": "violet",
+      "to": "unicorn"
+    },
+    {
+      "add": "silky",
+      "from": "popcorn",
+      "to": "bunny"
+    },
+    {
+      "add": "silky",
+      "from": "smoky",
+      "to": "kitty"
+    },
+    {
+      "add": "awake",
+      "from": "zombie",
+      "to": "stag"
+    },
+    {
+      "add": "wired",
+      "from": "gassy",
+      "to": "propeller"
+    },
+    {
+      "add": "violet",
+      "from": "stardust",
+      "to": "wizard"
+    },
+    {
+      "add": "sugar_high",
+      "from": "popcorn",
+      "to": "party_mood"
+    },
+    {
+      "add": "gassy",
+      "from": "violet",
+      "to": "flower_child"
+    },
+    {
+      "add": "crisp",
+      "from": "zombie",
+      "to": "cactus"
+    },
+    {
+      "add": "zombie",
+      "from": "tomato_red",
+      "to": "toadstool"
+    },
+    {
+      "add": "popcorn",
+      "from": "glowing",
+      "to": "sunflower"
+    },
+    {
+      "add": "tomato_red",
+      "from": "big_fro",
+      "to": "clown"
+    },
+    {
+      "add": "slippery",
+      "from": "tiny",
+      "to": "tall_tale"
+    },
+    {
+      "add": "fresh",
+      "from": "gassy",
+      "to": "jumbo_ears"
+    },
+    {
+      "add": "electric",
+      "from": "oily",
+      "to": "tin_head"
+    },
+    {
+      "add": "fresh",
+      "from": "glassy",
+      "to": "fishbowl"
+    },
+    {
+      "add": "fresh",
+      "from": "sugar_high",
+      "to": "bubbly"
+    },
+    {
+      "add": "tomato_red",
+      "from": "violet",
+      "to": "lovesick"
+    },
+    {
+      "add": "electric",
+      "from": "big_fro",
+      "to": "earworm"
+    },
+    {
+      "add": "cloud_nine",
+      "from": "awake",
+      "to": "sleepwalker"
+    },
+    {
+      "add": "smoky",
+      "from": "awake",
+      "to": "puzzled"
+    },
+    {
+      "add": "glowing",
+      "from": "stardust",
+      "to": "solar_system"
+    },
+    {
+      "add": "amber",
+      "from": "gassy",
+      "to": "beehive"
+    },
+    {
+      "add": "silky",
+      "from": "flower_child",
+      "to": "butterflies"
+    },
+    {
+      "add": "oily",
+      "from": "gilded",
+      "to": "payday"
+    },
+    {
+      "add": "smoky",
+      "from": "amber",
+      "to": "autumn"
+    },
+    {
+      "add": "chill",
+      "from": "monsoon",
+      "to": "blizzard"
+    },
+    {
+      "add": "amber",
+      "from": "glowing",
+      "to": "sunshine"
+    },
+    {
+      "add": "cloud_nine",
+      "from": "martian",
+      "to": "abducted"
+    },
+    {
+      "add": "flicker",
+      "from": "awake",
+      "to": "limelight"
+    },
+    {
+      "add": "electric",
+      "from": "violet",
+      "to": "disco_fever"
+    },
+    {
+      "add": "slippery",
+      "from": "wired",
+      "to": "spinning_top"
+    },
+    {
+      "add": "oily",
+      "from": "slippery",
+      "to": "seasick"
+    },
+    {
+      "add": "wired",
+      "from": "popcorn",
+      "to": "springy"
+    },
+    {
+      "add": "ghostly",
+      "from": "glassy",
+      "to": "invisible"
+    },
+    {
+      "add": "slippery",
+      "from": "weightless",
+      "to": "upside_down"
+    },
+    {
+      "add": "flicker",
+      "from": "slippery",
+      "to": "twisted"
+    },
+    {
+      "add": "crisp",
+      "from": "makeover",
+      "to": "double_take"
+    },
+    {
+      "add": "violet",
+      "from": "oily",
+      "to": "comic_outline"
+    },
+    {
+      "add": "wired",
+      "from": "halo",
+      "to": "winged"
+    },
+    {
+      "add": "smoky",
+      "from": "little_devil",
+      "to": "batty"
+    },
+    {
+      "add": "explosive",
+      "from": "turbo",
+      "to": "superhero"
+    },
+    {
+      "add": "zombie",
+      "from": "slippery",
+      "to": "turtle"
+    },
+    {
+      "add": "violet",
+      "from": "makeover",
+      "to": "peacock"
+    },
+    {
+      "add": "electric",
+      "from": "flicker",
+      "to": "glitch"
+    },
+    {
+      "add": "gassy",
+      "from": "zombie",
+      "to": "swamp_thing"
+    },
+    {
+      "add": "sugar_high",
+      "from": "big_fro",
+      "to": "cotton_candy"
+    },
+    {
+      "add": "glowing",
+      "from": "monsoon",
+      "to": "rainbow_arc"
+    },
+    {
+      "add": "explosive",
+      "from": "solar_system",
+      "to": "black_hole"
+    },
+    {
+      "add": "cyclops",
+      "from": "awake",
+      "to": "high_beams"
+    },
+    {
+      "add": "cyclops",
+      "from": "violet",
+      "to": "big_ideas"
+    },
+    {
+      "add": "tiny",
+      "from": "awake",
+      "to": "pinhead"
+    },
+    {
+      "add": "tiny",
+      "from": "gassy",
+      "to": "balloon"
+    },
+    {
+      "add": "cyclops",
+      "from": "slippery",
+      "to": "twisted"
+    },
+    {
+      "add": "tiny",
+      "from": "popcorn",
+      "to": "springy"
+    },
+    {
+      "add": "cyclops",
+      "from": "electric",
+      "to": "martian"
+    },
+    {
+      "add": "tiny",
+      "from": "pancake",
+      "to": "noodle"
+    },
+    {
+      "add": "tiny",
+      "from": "giant",
+      "to": "double_take"
+    },
+    {
+      "add": "cyclops",
+      "from": "oily",
+      "to": "tin_head"
+    },
+    {
+      "add": "explosive",
+      "from": "slippery",
+      "to": "propeller"
+    },
+    {
+      "add": "explosive",
+      "from": "cloud_nine",
+      "to": "abducted"
+    },
+    {
+      "add": "explosive",
+      "from": "ghostly",
+      "to": "glitch"
+    },
+    {
+      "add": "ember",
+      "from": "violet",
+      "to": "little_devil"
+    },
+    {
+      "add": "ember",
+      "from": "slippery",
+      "to": "lava"
+    },
+    {
+      "add": "ember",
+      "from": "gassy",
+      "to": "balloon"
+    },
+    {
+      "add": "chill",
+      "from": "electric",
+      "to": "blizzard"
+    },
+    {
+      "add": "chill",
+      "from": "slippery",
+      "to": "icicle"
+    },
+    {
+      "add": "glowing",
+      "from": "violet",
+      "to": "stardust"
+    },
+    {
+      "add": "glowing",
+      "from": "cloud_nine",
+      "to": "halo"
+    },
+    {
+      "add": "fire_breath",
+      "from": "amber",
+      "to": "sunshine"
+    },
+    {
+      "add": "fire_breath",
+      "from": "sugar_high",
+      "to": "clown"
+    },
+    {
+      "add": "smoky",
+      "from": "violet",
+      "to": "wizard"
+    },
+    {
+      "add": "smoky",
+      "from": "cloud_nine",
+      "to": "sleepwalker"
+    },
+    {
+      "add": "oily",
+      "from": "amber",
+      "to": "beehive"
+    },
+    {
+      "add": "oily",
+      "from": "wired",
+      "to": "seasick"
+    },
+    {
+      "add": "tomato_red",
+      "from": "slippery",
+      "to": "clown"
+    },
+    {
+      "add": "tomato_red",
+      "from": "smoky",
+      "to": "toadstool"
+    },
+    {
+      "add": "big_fro",
+      "from": "sugar_high",
+      "to": "cotton_candy"
+    },
+    {
+      "add": "big_fro",
+      "from": "violet",
+      "to": "peacock"
+    },
+    {
+      "add": "flicker",
+      "from": "electric",
+      "to": "disco_fever"
+    },
+    {
+      "add": "flicker",
+      "from": "amber",
+      "to": "limelight"
+    },
+    {
+      "add": "popcorn",
+      "from": "slippery",
+      "to": "giraffe"
+    },
+    {
+      "add": "silky",
+      "from": "amber",
+      "to": "lovesick"
+    },
+    {
+      "add": "silky",
+      "from": "awake",
+      "to": "sleepwalker"
+    },
+    {
+      "add": "crisp",
+      "from": "turbo",
+      "to": "comic_outline"
+    },
+    {
+      "add": "violet",
+      "from": "halo",
+      "to": "unicorn"
+    },
+    {
+      "add": "amber",
+      "from": "royal",
+      "to": "gilded"
+    },
+    {
+      "add": "gassy",
+      "from": "springy",
+      "to": "jumbo_ears"
+    },
+    {
+      "add": "cloud_nine",
+      "from": "puzzled",
+      "to": "big_ideas"
+    },
+    {
+      "add": "fresh",
+      "from": "bunny",
+      "to": "kitty"
+    },
+    {
+      "add": "fresh",
+      "from": "lava",
+      "to": "monsoon"
+    },
+    {
+      "add": "awake",
+      "from": "earworm",
+      "to": "party_mood"
+    },
+    {
+      "add": "zombie",
+      "from": "violet",
+      "to": "batty"
+    },
+    {
+      "add": "wired",
+      "from": "weightless",
+      "to": "winged"
+    },
+    {
+      "add": "slippery",
+      "from": "turbo",
+      "to": "spinning_top"
+    },
+    {
+      "add": "ghostly",
+      "from": "amber",
+      "to": "glassy"
+    },
+    {
+      "add": "ghostly",
+      "from": "bubbly",
+      "to": "weightless"
+    }
+  ]
 }

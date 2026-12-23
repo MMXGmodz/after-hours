@@ -100,7 +100,9 @@
     ],
     "likes_effects": [
       "violet",
-      "crisp"
+      "crisp",
+      "stardust",
+      "halo"
     ],
     "effect_request_chance": 0.25,
     "look": {
@@ -153,7 +155,9 @@
     "likes_effects": [
       "aurora",
       "prism",
-      "flicker"
+      "flicker",
+      "disco_fever",
+      "wizard"
     ],
     "effect_request_chance": 0.4,
     "look": {
@@ -252,7 +256,8 @@
     "likes_branded": true,
     "likes_effects": [
       "violet",
-      "mirage"
+      "mirage",
+      "invisible"
     ],
     "effect_request_chance": 0.5,
     "unlock": "referral:juno",
@@ -304,7 +309,9 @@
     "likes_branded": false,
     "likes_effects": [
       "flicker",
-      "aurora"
+      "aurora",
+      "glitch",
+      "turbo"
     ],
     "effect_request_chance": 0.3,
     "unlock": "equip_desk",
@@ -395,7 +402,9 @@
     ],
     "likes_effects": [
       "ember",
-      "steam"
+      "steam",
+      "lava",
+      "tin_head"
     ],
     "effect_request_chance": 0.25,
     "look": {
@@ -461,7 +470,9 @@
     "likes_effects": [
       "chill",
       "glacier",
-      "nebula"
+      "nebula",
+      "weightless",
+      "blizzard"
     ],
     "effect_request_chance": 0.35,
     "look": {
@@ -572,7 +583,9 @@
     "likes_effects": [
       "glowing",
       "tiny",
-      "gnome"
+      "gnome",
+      "toadstool",
+      "giant"
     ],
     "effect_request_chance": 0.4,
     "look": {
@@ -618,7 +631,9 @@
     "likes_effects": [
       "neon",
       "cyclops",
-      "toxic"
+      "toxic",
+      "high_beams",
+      "royal"
     ],
     "effect_request_chance": 0.35,
     "look": {
@@ -663,7 +678,9 @@
     "likes_effects": [
       "zombie",
       "inferno",
-      "undead_fire"
+      "undead_fire",
+      "little_devil",
+      "superhero"
     ],
     "effect_request_chance": 0.35,
     "look": {
@@ -711,7 +728,9 @@
     "likes_effects": [
       "violet",
       "aurora",
-      "glowing"
+      "glowing",
+      "flower_child",
+      "lovesick"
     ],
     "effect_request_chance": 0.3,
     "look": {
@@ -752,7 +771,9 @@
     ],
     "likes_effects": [
       "neon",
-      "aurora"
+      "aurora",
+      "makeover",
+      "earworm"
     ],
     "effect_request_chance": 0.3,
     "look": {
@@ -798,7 +819,9 @@
     ],
     "likes_effects": [
       "inferno",
-      "neon"
+      "neon",
+      "gilded",
+      "payday"
     ],
     "effect_request_chance": 0.3,
     "look": {
@@ -844,7 +867,9 @@
     ],
     "likes_effects": [
       "zombie",
-      "glowing"
+      "glowing",
+      "cactus",
+      "swamp_thing"
     ],
     "effect_request_chance": 0.35,
     "look": {
@@ -889,7 +914,9 @@
     "likes_effects": [
       "neon",
       "glowing",
-      "aurora"
+      "aurora",
+      "party_mood",
+      "rainbow_arc"
     ],
     "effect_request_chance": 0.3,
     "look": {
@@ -933,7 +960,9 @@
     "likes_effects": [
       "cyclops",
       "tiny",
-      "aurora"
+      "aurora",
+      "abducted",
+      "upside_down"
     ],
     "effect_request_chance": 0.3,
     "look": {

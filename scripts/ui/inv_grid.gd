@@ -14,6 +14,12 @@ func setup(p_inv: Inventory, cols: int = 3) -> void:
 	inv.changed.connect(refresh)
 	refresh()
 
+## Shows the coloured stack card instead of a plain text tooltip.
+class SlotButton extends Button:
+	var stack: ItemStack
+	func _make_custom_tooltip(_text: String) -> Object:
+		return UIKit.stack_card(stack) if stack != null else null
+
 const CELL := Vector2(92, 92)
 
 func refresh() -> void:
@@ -23,12 +29,13 @@ func refresh() -> void:
 		var b := get_child(i) as Button
 		var st := inv.get_slot(i)
 		(b.get_child(0) as SlotView).set_stack(st)
+		(b as SlotButton).stack = st
 		b.tooltip_text = "" if st == null else UIKit.stack_text(st)
 
 func _rebuild() -> void:
 	UIKit.clear(self)
 	for i in inv.size():
-		var b := Button.new()
+		var b := SlotButton.new()
 		b.custom_minimum_size = CELL
 		SlotView.make(b, 62.0)
 		var idx := i

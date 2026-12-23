@@ -94,8 +94,8 @@ func _draw() -> void:
 	else:
 		# soft floor glow behind the rendered model
 		draw_circle(size * Vector2(0.5, 0.72), size.x * 0.32, Color(c.r, c.g, c.b, 0.18))
-	var x := size.x - 9.0
-	for d in dots:
-		draw_circle(Vector2(x, 9.0), 5.0, d)
-		draw_arc(Vector2(x, 9.0), 5.0, 0, TAU, 12, Color(0, 0, 0, 0.6), 1.0)
-		x -= 12.0
+	# rows of four from the top right, so eight effects still fit a small slot
+	for i in dots.size():
+		var at := Vector2(size.x - 9.0 - 12.0 * (i % 4), 9.0 + 12.0 * (i / 4))
+		draw_circle(at, 5.0, dots[i])
+		draw_arc(at, 5.0, 0, TAU, 12, Color(0, 0, 0, 0.6), 1.0)

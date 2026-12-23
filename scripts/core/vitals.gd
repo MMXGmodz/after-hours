@@ -63,6 +63,8 @@ func use(slot: int) -> Dictionary:
 	var u := use_of(s.db, id)
 	s.player_inv.take_from_slot(slot, 1)
 	apply(id, u)
+	if variant != "":
+		_apply_perks(id, variant)
 	used.emit(id, u)
 	return {"ok": true, "id": id, "variant": variant, "use": u}
 
@@ -83,6 +85,16 @@ func apply(id: String, u: Dictionary) -> void:
 	if u.has("wait"):
 		pill_until = now() + int(u["wait"])
 
+## A strong mix can make you faster or let you jump higher for a while.
+func _apply_perks(id: String, variant: String) -> void:
+	var p := Effects.perks(s.db, variant)
+	if float(p["speed"]) <= 1.0 and float(p["jump"]) <= 1.0:
+		return
+	var b: Dictionary = buffs.get(id, {"until": now() + 30, "speed": 1.0, "charm": 0.0})
+	b["speed"] = maxf(float(b["speed"]), float(p["speed"]))
+	b["jump"] = float(p["jump"])
+	buffs[id] = b
+
 func now() -> int:
 	return s.clock.total_minutes
 
@@ -99,6 +111,13 @@ func speed() -> float:
 		up = maxf(up, float(buffs[id]["speed"]))
 		down = minf(down, float(buffs[id]["speed"]))
 	return up * down
+
+## How much higher you jump right now.
+func jump() -> float:
+	var j := 1.0
+	for id in buffs:
+		j = maxf(j, float(buffs[id].get("jump", 1.0)))
+	return j
 
 func charm() -> float:
 	var c := 0.0
@@ -130,7 +149,7 @@ func load_dict(d: Dictionary) -> void:
 	buffs = {}
 	var b: Dictionary = d.get("buffs", {})
 	for id in b:
-		buffs[id] = {"until": int(b[id]["until"]), "speed": float(b[id]["speed"]), "charm": float(b[id]["charm"])}
+		buffs[id] = {"until": int(b[id]["until"]), "speed": float(b[id]["speed"]), "charm": float(b[id]["charm"]), "jump": float(b[id].get("jump", 1.0))}
 	high_until = int(d.get("high", -1))
 	pill_until = int(d.get("pill", -1))
 	tunes = {}

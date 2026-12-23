@@ -701,6 +701,7 @@ func _refresh_recipes() -> void:
 		if String(it.get("category", "")) == "additive" and not bool(it.get("flavor", false)):
 			UIKit.label(recipes_box, "%s → %s" % [Game.db.item_name(id), Effects.display(Game.db, String(it["effect"]))], 15, UIKit.TEXT)
 	UIKit.label(recipes_box, Loc.t("phone.recipes_hint"), 14, UIKit.DIM, 880)
+	_effect_book()
 	# flavours: which ones you have tasted so far (in any liquid or vape)
 	var tasted: Array = []
 	for fam in ["vape", "haze"]:
@@ -739,7 +740,38 @@ func _refresh_recipes() -> void:
 			UIKit.label(recipes_box, Loc.t("phone.nothing_found"), 15, UIKit.DIM)
 		for v in found:
 			var name := Loc.t("phone.plain") if String(v) == "" else Effects.display(Game.db, String(v))
-			UIKit.label(recipes_box, "• %s  ×%.2f" % [name, Effects.value_mult(Game.db, String(v))], 15, UIKit.TEXT)
+			UIKit.label(recipes_box, "• %s  ×%.2f" % [name, Effects.value_mult(Game.db, String(v))], 15, UIKit.TEXT, 880)
+
+## Every effect found so far with its worth and the ways you know to get it.
+func _effect_book() -> void:
+	var s := Game.session
+	var found := Effects.found(Game.db, s.discovered).filter(func(e: String) -> bool: return not bool(Game.db.effects[e].get("flavor", false)))
+	var total := Game.db.effects.size() - Game.db.flavor_tags().size()
+	UIKit.label(recipes_box, Loc.t("phone.effects", {"n": found.size(), "total": total}), 17, UIKit.ACCENT2)
+	UIKit.label(recipes_box, Loc.t("phone.effects_hint", {"max": Game.db.effect_max_tags}), 14, UIKit.DIM, 880)
+	if found.is_empty():
+		return
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	recipes_box.add_child(grid)
+	for e: String in found:
+		var fx: Dictionary = Game.db.effects[e]
+		UIKit.label(grid, "• %s  ×%.2f" % [Loc.t(String(fx["name_key"])), float(fx["mult"])], 15, Color(String(fx["color"])))
+		UIKit.label(grid, _effect_ways(e, found), 14, UIKit.DIM, 600)
+
+func _effect_ways(e: String, found: Array) -> String:
+	var ways: Array = []
+	for id: String in Game.db.items:
+		var add := Game.db.additive_effect(id)
+		if not Game.db.is_additive(id) or not add in found:
+			continue
+		if add == e:
+			ways.append(Game.db.item_name(id))
+		for from: String in Game.db.effect_changes.get(add, {}):
+			if from in found and Game.db.effect_change(add, from) == e:
+				ways.append(Loc.t("phone.effect_way", {"from": Effects.display(Game.db, from), "item": Game.db.item_name(id)}))
+	return " / ".join(ways)
 
 func _refresh_supplier() -> void:
 	var s := Game.session

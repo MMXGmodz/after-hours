@@ -23,7 +23,8 @@ var shisha: Dictionary = {}
 var ranks: Array = []
 var effects: Dictionary = {}
 var effect_reactions: Array = []
-var effect_max_tags: int = 3
+var effect_changes: Dictionary = {}  # ingredient effect -> {tag in the mix: what it becomes}
+var effect_max_tags: int = 8
 
 func load_all(base: String = "res://data") -> bool:
 	items = _load(base + "/items.json")
@@ -48,7 +49,12 @@ func load_all(base: String = "res://data") -> bool:
 	var fx := _load(base + "/effects.json")
 	effects = fx.get("effects", {})
 	effect_reactions = fx.get("reactions", [])
-	effect_max_tags = int(fx.get("max_tags", 3))
+	effect_changes = {}
+	for c in fx.get("changes", []):
+		if not effect_changes.has(c["add"]):
+			effect_changes[c["add"]] = {}
+		effect_changes[c["add"]][c["from"]] = String(c["to"])
+	effect_max_tags = int(fx.get("max_tags", 8))
 	return not items.is_empty() and not recipes.is_empty()
 
 func _load(path: String) -> Dictionary:
@@ -136,6 +142,13 @@ func flavor_tags() -> Array:
 		if bool(effects[e].get("flavor", false)):
 			out.append(e)
 	return out
+
+func effect_change(add: String, tag: String) -> String:
+	return String((effect_changes.get(add, {}) as Dictionary).get(tag, ""))
+
+## True for effects you only get by changing another one.
+func is_change_result(e: String) -> bool:
+	return effect_changes.values().any(func(c: Dictionary) -> bool: return e in c.values())
 
 func additive_effect(id: String) -> String:
 	return String(item(id).get("effect", ""))

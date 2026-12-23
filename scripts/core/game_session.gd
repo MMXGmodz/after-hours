@@ -1171,7 +1171,7 @@ func _discover(item_id: String, variant: String, quality: int = 50) -> void:
 	discovered[fam] = list
 	variant_discovered.emit(fam, variant)
 	mix_discovered.emit(item_id, variant, quality)
-	send_message("mara", "msg.mara.variant", {"name": Effects.display(db, variant)})
+	send_message("mara", "msg.mara.variant", {"name": Effects.short(db, variant)})
 	add_xp(12)
 
 func is_discovered(item_id: String, variant: String) -> bool:
@@ -1276,9 +1276,7 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 	# Sometimes customers ask for a specific (discovered) effect and pay more.
 	x.req_effect = forced_effect
 	if x.req_effect == "" and forced_qty < 0 and not side and rng.randf() < float(d.get("effect_request_chance", 0.0)):
-		var liked: Array = d.get("likes_effects", [])
-		if not liked.is_empty():
-			x.req_effect = String(liked[rng.randi_range(0, liked.size() - 1)])
+		x.req_effect = wanted_effect(cid)
 	if x.req_effect != "":
 		price *= 1.3
 	x.price = int(round(price))
@@ -1346,6 +1344,14 @@ func _pick_product(d: Dictionary, family: String) -> String:
 				return String(id)
 		return ""
 	return String(pool[rng.randi_range(0, pool.size() - 1)])
+
+## An effect this customer likes, "" = no wish. The ones that only turn up
+## when ingredients change each other are asked for once you have made them.
+func wanted_effect(cid: String) -> String:
+	var known := Effects.found(db, discovered)
+	var pool: Array = (customer_def(cid).get("likes_effects", []) as Array).filter(func(e: String) -> bool:
+		return e in known or not db.is_change_result(e))
+	return "" if pool.is_empty() else String(pool[rng.randi_range(0, pool.size() - 1)])
 
 func deal_product_name(x: Deal) -> String:
 	return db.item_name(x.product) if x.product != "" else Loc.t("family." + x.family)
