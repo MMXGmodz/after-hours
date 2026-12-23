@@ -54,7 +54,8 @@ void sky() {
 	}
 	c = mix(c, mix(vec3(0.05, 0.055, 0.08), vec3(0.5, 0.54, 0.58), day), smoothstep(0.6, 1.0, cloud) * (1.0 - smoothstep(0.0, 0.4, d.y)) * 0.8);
 	c += vec3(0.7, 0.75, 1.0) * flash * (0.4 + 0.6 * noise(d.xz * 4.0));
-	COLOR = c;
+	float g = dot(c, vec3(0.3, 0.55, 0.15));
+	COLOR = max(mix(vec3(g), c, 1.0 + 0.4 * day) * mix(1.0, 0.86, day), vec3(0.0));
 }"
 
 var world: World
@@ -208,7 +209,7 @@ func update(delta: float) -> void:
 	world.sun.look_at_from_position(Vector3.ZERO, -Vector3(ld.x, maxf(ld.y, 0.12), ld.z), Vector3.UP if absf(ld.y) < 0.98 else Vector3.RIGHT)
 	var shade := 1.0 - smoothstep(0.3, 1.0, cloud) * 0.72
 	if alt > -0.02:
-		world.sun.light_energy = (0.06 + 1.25 * smoothstep(-0.02, 0.4, alt)) * shade
+		world.sun.light_energy = (0.08 + 2.1 * smoothstep(-0.02, 0.4, alt)) * shade
 		world.sun.light_color = Color(1.0, 0.94, 0.84).lerp(Color(1.0, 0.56, 0.28), dusk)
 	else:
 		world.sun.light_energy = 0.5 * smoothstep(0.02, 0.2, -alt) * shade
@@ -218,16 +219,17 @@ func update(delta: float) -> void:
 		world.sun.light_color = Color(0.8, 0.86, 1.0)
 	var haze := Color(0.05, 0.06, 0.13).lerp(Color(0.64, 0.74, 0.85).lerp(Color(0.55, 0.58, 0.62), cloud), day).lerp(Color(0.86, 0.5, 0.38), dusk * 0.6)
 	var env := world.env
-	env.ambient_light_energy = lerpf(1.0, 1.0, day) + _flash * 0.5
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.26, 0.31, 0.55).lerp(Color(0.74, 0.79, 0.88), day).lerp(Color(0.72, 0.52, 0.5), dusk * 0.6)
+	env.ambient_light_energy = lerpf(0.95, 0.86, day) + float(cur["cloud"]) * day * 0.35 + _flash * 0.5
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.45 * day
+	env.ambient_light_color = Color(0.26, 0.31, 0.55).lerp(Color(0.66, 0.74, 0.9), day).lerp(Color(0.72, 0.52, 0.5), dusk * 0.6)
 	env.fog_light_color = haze
 	env.fog_density = 0.0011 + float(cur["fog"]) * 0.026 * (1.0 if not indoors else 0.5)
 	env.fog_sky_affect = clampf(float(cur["fog"]) * 0.9, 0.0, 0.92)
 	env.fog_aerial_perspective = 0.35
 	env.glow_intensity = lerpf(1.05, 0.55, day)
 	env.adjustment_saturation = lerpf(1.16, 0.96, smoothstep(0.5, 1.0, cloud) * day)
-	world.face_light.light_energy = 0.14 + day * 0.42 * lerpf(1.0, 0.75, cloud)
+	world.face_light.light_energy = 0.16 + day * 0.34 * lerpf(1.0, 0.75, cloud)
 	CityMats.set_all("night", snappedf(night, 0.01))
 	CityMats.set_all("wet", snappedf(float(cur["wet"]), 0.01))
 	CityMats.set_all("wind", snappedf(float(cur["wind"]), 0.01))

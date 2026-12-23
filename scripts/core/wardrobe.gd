@@ -8,10 +8,10 @@ extends RefCounted
 signal changed
 
 const SLOTS := ["head", "eyes", "face", "neck", "top", "jacket", "legs", "shoes"]
-const BASE := {"skin": "#c99a72", "shirt": "#2f3b52", "pants": "#22232a", "hair": "#2a1a10", "hair_style": "short", "height": 1.78, "lids": 0.15}
+const BASE := {"skin": "#c99a72", "shirt": "#2f3b52", "pants": "#22232a", "hair": "#2a1a10", "hair_style": "short", "height": 1.78, "lids": 0.15, "shirt_style": "tee", "build": 1.0}
 const SKINS := ["#f5c799", "#dba06d", "#c99a72", "#a8734d", "#734c33"]
 const HAIRS := ["#2a1a10", "#5a3818", "#bf994d", "#8a8a90", "#99401f", "#d04a8a", "#2f8fc0"]
-const HAIR_STYLES := ["short", "curly", "long", "bun", "mohawk", "bald"]
+const HAIR_STYLES := ["short", "side", "curly", "afro", "long", "ponytail", "bun", "mohawk", "bald"]
 const DISGUISE_EVERY := 360
 
 var s: GameSession

@@ -17,20 +17,26 @@ static func theme() -> Theme:
 	t.default_font_size = 18
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = BG
-	panel.border_color = ACCENT.darkened(0.3)
-	panel.set_border_width_all(2)
-	panel.set_corner_radius_all(10)
+	panel.border_color = Color(ACCENT.darkened(0.2), 0.55)
+	panel.set_border_width_all(1)
+	panel.border_width_top = 3
+	panel.set_corner_radius_all(12)
+	panel.shadow_color = Color(0, 0, 0, 0.45)
+	panel.shadow_size = 16
 	panel.set_content_margin_all(14)
 	t.set_stylebox("panel", "PanelContainer", panel)
 	var btn := StyleBoxFlat.new()
-	btn.bg_color = Color(0.1, 0.12, 0.2)
-	btn.border_color = Color(0.2, 0.25, 0.35)
+	btn.bg_color = Color(0.1, 0.125, 0.2)
+	btn.border_color = Color(0.22, 0.27, 0.38)
 	btn.set_border_width_all(1)
-	btn.set_corner_radius_all(6)
+	btn.border_width_bottom = 3
+	btn.set_corner_radius_all(8)
 	btn.set_content_margin_all(8)
 	var hov := btn.duplicate()
 	hov.bg_color = Color(0.14, 0.2, 0.3)
 	hov.border_color = ACCENT
+	var prs := hov.duplicate()
+	prs.bg_color = ACCENT.darkened(0.62)
 	var foc := hov.duplicate()
 	foc.border_color = ACCENT2
 	foc.set_border_width_all(2)
@@ -38,7 +44,7 @@ static func theme() -> Theme:
 	dis.bg_color = Color(0.07, 0.07, 0.1)
 	t.set_stylebox("normal", "Button", btn)
 	t.set_stylebox("hover", "Button", hov)
-	t.set_stylebox("pressed", "Button", hov)
+	t.set_stylebox("pressed", "Button", prs)
 	t.set_stylebox("focus", "Button", foc)
 	t.set_stylebox("disabled", "Button", dis)
 	t.set_color("font_color", "Button", TEXT)

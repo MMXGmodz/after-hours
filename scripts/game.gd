@@ -10,6 +10,7 @@ var db: DataDB
 var session: GameSession
 var profile: String = "player1"
 var settings: Dictionary = {
+	"quality": -1, "quality_auto": 2, "render_scale": 1.0, "vsync": true,
 	"lang": "de", "master_volume": 0.8, "mouse_sens": 0.12, "invert_y": false,
 	"fov": 75.0, "fullscreen": false, "ui_scale": 1.0, "pad_sens": 2.6, "bindings": {},
 }
@@ -81,3 +82,4 @@ func apply_settings() -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if bool(settings["fullscreen"]) else DisplayServer.WINDOW_MODE_WINDOWED)
 	get_tree().root.content_scale_factor = float(settings.get("ui_scale", 1.0))
+	Graphics.apply()

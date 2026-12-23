@@ -18,6 +18,10 @@ func build(p_player: Player, p_world: Node) -> void:
 		icons.name = "IconFactory"
 		add_child(icons)
 		icons.warm_up(Game.db.items.keys() + Game.db.stations.keys() + Game.db.vehicles.keys())
+	if PortraitFactory.instance() == null:
+		var faces := PortraitFactory.new()
+		faces.name = "PortraitFactory"
+		add_child(faces)
 	hud = HUD.new()
 	add_child(hud)
 	hud.build(player)

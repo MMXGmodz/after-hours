@@ -21,13 +21,28 @@ func setup() -> void:
 		Game.settings["lang"] = Loc.languages[i]
 		Game.save_settings())
 	lang.add_child(ob)
+	UIKit.label(v, Loc.t("opt.graphics"), 20, UIKit.ACCENT)
+	var qr := _row(v, Loc.t("opt.quality"))
+	var qb := OptionButton.new()
+	for k in ["auto", "low", "medium", "high", "ultra"]:
+		qb.add_item(Loc.t("opt.q_" + k))
+	qb.selected = int(Game.settings["quality"]) + 1
+	qb.item_selected.connect(func(i: int) -> void:
+		Game.settings["quality"] = i - 1
+		# choosing automatic again gives it a fresh start
+		Game.settings["quality_auto"] = Graphics.HIGH
+		Game.save_settings())
+	qr.add_child(qb)
+	_slider(v, "opt.render_scale", "render_scale", 0.5, 1.0, 0.05)
+	_check(v, "opt.vsync", "vsync")
+	_check(v, "opt.fullscreen", "fullscreen")
+	UIKit.label(v, Loc.t("opt.general"), 20, UIKit.ACCENT)
 	_slider(v, "opt.volume", "master_volume", 0.0, 1.0, 0.05)
 	_slider(v, "opt.mouse_sens", "mouse_sens", 0.02, 0.5, 0.01)
 	_slider(v, "opt.pad_sens", "pad_sens", 0.5, 6.0, 0.1)
 	_slider(v, "opt.fov", "fov", 60.0, 100.0, 1.0)
 	_slider(v, "opt.ui_scale", "ui_scale", 0.75, 1.5, 0.05)
 	_check(v, "opt.invert_y", "invert_y")
-	_check(v, "opt.fullscreen", "fullscreen")
 	UIKit.label(v, Loc.t("opt.bindings"), 20, UIKit.ACCENT)
 	UIKit.label(v, Loc.t("opt.bindings_help"), 14, UIKit.DIM)
 	for action in InputSetup.REBINDABLE:

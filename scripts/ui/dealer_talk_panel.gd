@@ -10,7 +10,10 @@ func setup(p_did: String) -> void:
 	did = p_did
 	var dd: Dictionary = Game.db.dealers[did]
 	build_frame(String(dd["name"]), Vector2(640, 360))
-	say_label = UIKit.label(body, Loc.t("dealer.hi"), 22, UIKit.TEXT, 600)
+	var row := UIKit.hbox(body, 14)
+	if DisplayServer.get_name() != "headless":
+		row.add_child(HeadView.new(dd.get("look", {}), Vector2(120, 130)))
+	say_label = UIKit.label(row, Loc.t("dealer.hi"), 22, UIKit.TEXT, 460)
 	lines = UIKit.vbox(body, 6)
 	_options()
 	UIKit.focus_first(lines)

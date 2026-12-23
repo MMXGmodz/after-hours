@@ -22,8 +22,8 @@ func _ready() -> void:
 	set_lights(lights_on)
 
 func build() -> void:
-	_mesh(extrude(LOWER, HW, HW), WHITE)
-	_mesh(extrude(CABIN, HW - 0.04, 0.68), WHITE)
+	_mesh(GeoMesh.shell(LOWER, HW, HW, 0.07, 0.16, 0.02), WHITE)
+	_mesh(GeoMesh.shell(CABIN, HW - 0.04, 0.68, 0.06, 0.12), WHITE)
 	_b(Vector3(HW * 2 - 0.1, 0.14, 4.0), Vector3(0, 0.27, 0), Color(0.08, 0.08, 0.1))
 	_glass()
 	# side checks and lettering
@@ -40,10 +40,14 @@ func build() -> void:
 		_b(Vector3(0.2, 0.13, 0.1), Vector3(sx * (HW + 0.08), 1.05, -0.6), WHITE)
 		# wheels in dark arches
 		for z in [-1.32, 1.32]:
-			_wheel(Vector3(sx * (HW - 0.08), 0.34, z), 0.41, 0.17, Color(0.05, 0.05, 0.06))
-			_wheel(Vector3(sx * (HW - 0.05), 0.33, z), 0.33, 0.2, Color(0.1, 0.1, 0.11))
-			_wheel(Vector3(sx * (HW - 0.04), 0.33, z), 0.2, 0.2, Color(0.7, 0.72, 0.76))
-			_wheel(Vector3(sx * (HW - 0.035), 0.33, z), 0.07, 0.2, Color(0.2, 0.2, 0.22))
+			_wheel(Vector3(sx * (HW - 0.065), 0.34, z), 0.41, 0.17, Color(0.05, 0.05, 0.06))
+			_turned(GeoMesh.tyre(0.34, 0.24), Vector3(sx * (HW - 0.09), 0.34, z), sx, Color(0.07, 0.07, 0.08), 0.85)
+			_turned(GeoMesh.rim(0.34, 0.24), Vector3(sx * (HW - 0.09), 0.34, z), sx, Color(0.7, 0.72, 0.76), 0.3)
+			for k in 6:
+				var a := TAU * k / 6.0
+				_b(Vector3(0.03, 0.19, 0.06), Vector3(sx * (HW + 0.0), 0.34 + cos(a) * 0.11, z + sin(a) * 0.11), Color(0.7, 0.72, 0.76)).rotation.x = a
+			_wheel(Vector3(sx * (HW + 0.0), 0.34, z), 0.06, 0.05, Color(0.2, 0.2, 0.22))
+			_mesh(GeoMesh.arch(0.42, 0.028), WHITE).position = Vector3(sx * (HW - 0.01), 0.34, z)
 		# head and tail lamps
 		_b(Vector3(0.42, 0.13, 0.05), Vector3(sx * 0.62, 0.66, -2.14), Color(1.0, 0.96, 0.82), 2.2)
 		_b(Vector3(0.36, 0.14, 0.04), Vector3(sx * 0.68, 0.78, 2.12), Color(1.0, 0.12, 0.1), 1.6)
@@ -119,6 +123,12 @@ func _b(size: Vector3, pos: Vector3, col: Color, em: float = 0.0) -> Node3D:
 func _wheel(pos: Vector3, r: float, w: float, col: Color) -> void:
 	Geo.cylinder(self, r, w, pos, col).rotation.z = PI / 2
 
+## Wheel part from the lathe, outer face towards side sx.
+func _turned(m: Mesh, pos: Vector3, sx: float, col: Color, rough: float) -> void:
+	var mi := _mesh(m, col, rough)
+	mi.position = pos
+	mi.rotation.z = -sx * PI / 2
+
 func _text(pos: Vector3, yaw: float, size: int) -> Label3D:
 	var l := Geo.label(self, Loc.t("police.word"), pos, size, Color.WHITE)
 	l.pixel_size = 0.002
@@ -149,37 +159,3 @@ func _quad(p: Array, _flip: bool) -> void:
 		st.set_normal(n if out else -n)
 		st.add_vertex(p[i] + (n if out else -n) * 0.012)
 	_mesh(st.commit(), GLASS, 0.12)
-
-## Solid from a side outline [z, y]; half width goes from w0 at the lowest
-## to w1 at the highest point.
-static func extrude(outline: Array, w0: float, w1: float) -> ArrayMesh:
-	var ylo := INF
-	var yhi := -INF
-	var poly := PackedVector2Array()
-	var c := Vector2.ZERO
-	for q in outline:
-		ylo = minf(ylo, q[1])
-		yhi = maxf(yhi, q[1])
-		poly.append(Vector2(q[0], q[1]))
-		c += Vector2(q[0], q[1]) / outline.size()
-	var at := func(i: int, s: float) -> Vector3:
-		return Vector3(s * lerpf(w0, w1, (poly[i].y - ylo) / (yhi - ylo)), poly[i].y, poly[i].x)
-	var tris: Array = []
-	var idx := Geometry2D.triangulate_polygon(poly)
-	for s in [-1.0, 1.0]:
-		for k in range(0, idx.size(), 3):
-			tris.append([at.call(idx[k], s), at.call(idx[k + 1], s), at.call(idx[k + 2], s)])
-	for i in poly.size():
-		var j := (i + 1) % poly.size()
-		tris.append([at.call(i, -1.0), at.call(j, -1.0), at.call(j, 1.0)])
-		tris.append([at.call(i, -1.0), at.call(j, 1.0), at.call(i, 1.0)])
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var centre := Vector3(0, c.y, c.x)
-	for t in tris:
-		var n := ((t[1] - t[0]) as Vector3).cross(t[2] - t[0]).normalized()
-		var out := n.dot((t[0] + t[1] + t[2]) / 3.0 - centre) > 0.0
-		for i in ([0, 2, 1] if out else [0, 1, 2]):  # Godot: clockwise = front
-			st.set_normal(n if out else -n)
-			st.add_vertex(t[i])
-	return st.commit()

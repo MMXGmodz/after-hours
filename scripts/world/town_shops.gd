@@ -209,7 +209,7 @@ func _shoe_wall(pos: Vector3) -> void:
 			for s in [-0.07, 0.07]:
 				var m := MeshInstance3D.new()
 				m.mesh = CharMesh.shoe()
-				m.material_override = Geo.mat(CLOTH[(k * 3 + y) % CLOTH.size()], 0.0, 0.6)
+				m.material_override = Character.stuff("fabric", CLOTH[(k * 3 + y) % CLOTH.size()])
 				m.position = pos + Vector3(-1.5 + k * 0.6 + s, 0.565 + y * 0.5, 0.05)
 				m.rotation.y = PI
 				add_child(m)

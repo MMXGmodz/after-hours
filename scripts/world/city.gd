@@ -205,14 +205,14 @@ func _coast() -> void:
 				var f := Transform3D(Basis(Vector3.UP, yaw), v3(m))
 				batch.collide_box(f, Vector3(line[k].distance_to(line[k + 1]) + 0.1, 5.0, 0.3), Vector3(0, 2.5, 0))
 				if stone:
-					batch.box(f, Vector3(line[k].distance_to(line[k + 1]) + 0.02, 0.35, 0.45), Vector3(0, 0.1, 0), Color(0.5, 0.49, 0.47))
+					batch.box(f, Vector3(line[k].distance_to(line[k + 1]) + 0.02, 0.35, 0.45), Vector3(0, 0.1, 0), Color(0.5, 0.49, 0.47), "concrete")
 					if k % 3 == 0:
 						batch.shape("cyl", f, Vector3(0.09, 1.0, 0.09), Vector3(0, 0.75, 0), Color(0.18, 0.2, 0.22))
 					for y in [0.7, 1.15]:
 						batch.box(f, Vector3(line[k].distance_to(line[k + 1]) + 0.02, 0.05, 0.05), Vector3(0, y, 0), Color(0.18, 0.2, 0.22))
 				elif rng.randf() < 0.45:
 					var s := rng.randf_range(0.6, 2.2)
-					batch.shape("ball", Transform3D(), Vector3(s, s * 0.7, s * 1.2), v3(m + out * rng.randf_range(0.2, 3.0), -0.35), Color(0.36, 0.35, 0.34).lightened(rng.randf() * 0.15), "solid", Vector3(rng.randf(), rng.randf() * 6.0, 0))
+					batch.shape("ball", Transform3D(), Vector3(s, s * 0.7, s * 1.2), v3(m + out * rng.randf_range(0.2, 3.0), -0.35), Color(0.36, 0.35, 0.34).lightened(rng.randf() * 0.15), "concrete", Vector3(rng.randf(), rng.randf() * 6.0, 0))
 	_mesh(st, "ground")
 	# hills on the horizon across the water
 	for i in 22:
@@ -344,7 +344,7 @@ func _bridges() -> void:
 			var d := line[i + 1] - line[i]
 			var f := Transform3D(Basis(Vector3.UP, atan2(-d.y, d.x)), v3(m))
 			var l := d.length() + 0.02
-			batch.box(f, Vector3(l, 0.5, full + 0.5), Vector3(0, -0.26, 0), Color(0.4, 0.4, 0.42))
+			batch.box(f, Vector3(l, 0.5, full + 0.5), Vector3(0, -0.26, 0), Color(0.4, 0.4, 0.42), "concrete")
 			for sz in [-1.0, 1.0]:
 				var z: float = sz * (full / 2.0 + 0.05)
 				batch.box(f, Vector3(l, 0.16, 0.22), Vector3(0, 1.05, z), Color(0.62, 0.3, 0.2))
@@ -394,7 +394,7 @@ func _furniture(r: Dictionary, c: Vector2, d: Vector2, side: float, rng: RandomN
 	var f := Transform3D(Basis(Vector3.UP, atan2(n.x, n.y)), v3(p, 0.07))
 	match rng.randi_range(0, 6):
 		0, 1:  # bench facing the pavement
-			batch.box(f, Vector3(1.8, 0.07, 0.45), Vector3(0, 0.45, 0), Color(0.5, 0.34, 0.2), "solid", true)
+			batch.box(f, Vector3(1.8, 0.07, 0.45), Vector3(0, 0.45, 0), Color(0.5, 0.34, 0.2), "wood", true)
 			batch.box(f, Vector3(1.8, 0.45, 0.06), Vector3(0, 0.75, -0.24), Color(0.5, 0.34, 0.2))
 			for x in [-0.7, 0.7]:
 				batch.box(f, Vector3(0.07, 0.45, 0.42), Vector3(x, 0.22, 0), Color(0.12, 0.13, 0.14))
@@ -413,7 +413,7 @@ func _furniture(r: Dictionary, c: Vector2, d: Vector2, side: float, rng: RandomN
 				batch.box(f, Vector3(0.38, 0.3, 0.02), Vector3(-0.3 + k * 0.6, 0.75, 0.23), Color(0.85, 0.85, 0.8))
 				batch.box(f, Vector3(0.1, 0.35, 0.1), Vector3(-0.3 + k * 0.6, 0.17, 0), Color(0.1, 0.1, 0.1))
 		5:  # planter
-			batch.box(f, Vector3(1.6, 0.5, 0.6), Vector3(0, 0.25, 0), Color(0.45, 0.43, 0.4), "solid", true)
+			batch.box(f, Vector3(1.6, 0.5, 0.6), Vector3(0, 0.25, 0), Color(0.45, 0.43, 0.4), "concrete", true)
 			for k in 5:
 				batch.shape("ball", f, Vector3(0.42, 0.42, 0.42), Vector3(-0.6 + k * 0.3, 0.62, rng.randf_range(-0.08, 0.08)), [Color(0.25, 0.45, 0.2), Color(0.85, 0.35, 0.45), Color(0.9, 0.75, 0.3)][k % 3], "leaf")
 		6:  # parking meter

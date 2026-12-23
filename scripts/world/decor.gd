@@ -11,40 +11,39 @@ const FLOOR_B := Color(0.34, 0.25, 0.19)
 const METAL := Color(0.55, 0.57, 0.6)
 const METAL_DARK := Color(0.22, 0.23, 0.26)
 
-static func planks_floor(parent: Node, center: Vector3, w: float, d: float, plank: float = 0.32) -> void:
-	var n := int(d / plank)
-	for i in n:
-		var z := center.z - d / 2 + plank * (i + 0.5)
-		var col := FLOOR_A if i % 2 == 0 else FLOOR_B
-		col = col.lightened(0.04 * float((i * 7) % 3))
-		Geo.box(parent, Vector3(w - 0.25, 0.02, plank - 0.015), Vector3(center.x, center.y + 0.05, z), col, false)
+static func planks_floor(parent: Node, center: Vector3, w: float, d: float, _plank: float = 0.32) -> void:
+	Geo.box(parent, Vector3(w - 0.25, 0.02, d - 0.1), center + Vector3(0, 0.05, 0), FLOOR_A, false, 0.0, "planks", 0.0)
 
-## Vertical planks on the inner face of the four walls. door_w > 0 leaves a gap
-## in the south wall around center.x.
+## Panelled inner walls: boards below, a rail, plaster above, posts in the
+## corners. door_w > 0 leaves a gap in the south wall around center.x.
 static func planks_walls(parent: Node, center: Vector3, w: float, d: float, h: float, door_w: float = 1.6) -> void:
 	var t := 0.12
-	var plank := 0.28
-	var i := 0
-	var x := center.x - w / 2 + 0.2
-	while x < center.x + w / 2 - 0.2:
-		var col := WOOD_MID if i % 2 == 0 else WOOD_DARK
-		Geo.box(parent, Vector3(plank - 0.02, h - 0.1, 0.02), Vector3(x, h / 2, center.z - d / 2 + t), col, false)
-		if absf(x - center.x) > door_w / 2 + 0.15:
-			Geo.box(parent, Vector3(plank - 0.02, h - 0.1, 0.02), Vector3(x, h / 2, center.z + d / 2 - t), col, false)
-		else:
-			Geo.box(parent, Vector3(plank - 0.02, h - 2.4, 0.02), Vector3(x, 2.35 + (h - 2.4) / 2, center.z + d / 2 - t), col, false)
-		x += plank
-		i += 1
-	var z := center.z - d / 2 + 0.2
-	i = 0
-	while z < center.z + d / 2 - 0.2:
-		var col := WOOD_MID if i % 2 == 0 else WOOD_DARK
-		for sx in [-1.0, 1.0]:
-			Geo.box(parent, Vector3(0.02, h - 0.1, plank - 0.02), Vector3(center.x + sx * (w / 2 - t), h / 2, z), col, false)
-		z += plank
-		i += 1
+	var rail := 1.15
+	var up := h - rail - 0.05
+	var tone := Color(0.5, 0.43, 0.34)
+	var side := func(len: float, at: Vector3, along_x: bool, from_y: float) -> void:
+		for part in [[from_y, rail, WOOD_MID.lightened(0.06), "planks"], [maxf(rail, from_y), h - 0.05, tone, "plaster"]]:
+			if part[1] - part[0] < 0.05:
+				continue
+			var hh: float = part[1] - part[0]
+			Geo.box(parent, Vector3(len, hh, 0.02) if along_x else Vector3(0.02, hh, len), at + Vector3(0, part[0] + hh / 2.0, 0), part[2], false, 0.0, part[3], 0.0)
+		if from_y < rail:
+			Geo.box(parent, Vector3(len, 0.09, 0.05) if along_x else Vector3(0.05, 0.09, len), at + Vector3(0, rail, 0), WOOD_DARK.lightened(0.05), false, 0.0, "wood")
+			Geo.box(parent, Vector3(len, 0.14, 0.05) if along_x else Vector3(0.05, 0.14, len), at + Vector3(0, 0.12, 0), WOOD_DARK, false, 0.0, "wood")
+	side.call(w - 0.24, center + Vector3(0, 0, -d / 2 + t), true, 0.05)
+	for sx in [-1.0, 1.0]:
+		side.call(d - 0.24, center + Vector3(sx * (w / 2 - t), 0, 0), false, 0.05)
+		var seg := (w - 0.24 - door_w) / 2.0 - 0.02
+		side.call(seg, center + Vector3(sx * (door_w / 2 + seg / 2 + 0.02), 0, d / 2 - t), true, 0.05)
+		for sz in [-1.0, 1.0]:
+			Geo.box(parent, Vector3(0.12, h - 0.05, 0.12), center + Vector3(sx * (w / 2 - 0.16), h / 2, sz * (d / 2 - 0.16)), WOOD_DARK, false, 0.0, "wood")
+		if door_w > 0.0:
+			Geo.box(parent, Vector3(0.12, 2.36, 0.3), center + Vector3(sx * (door_w / 2 + 0.03), 1.18, d / 2 - 0.03), WOOD_DARK.lightened(0.08), false, 0.0, "wood")
+	if door_w > 0.0:
+		side.call(door_w, center + Vector3(0, 0, d / 2 - t), true, 2.34)
+		Geo.box(parent, Vector3(door_w + 0.3, 0.14, 0.3), center + Vector3(0, 2.36, d / 2 - 0.03), WOOD_DARK.lightened(0.08), false, 0.0, "wood")
 	# skirting + ceiling beams
-	Geo.box(parent, Vector3(w - 0.3, 0.12, 0.04), Vector3(center.x, 0.1, center.z - d / 2 + 0.15), WOOD_DARK.darkened(0.3), false)
+	Geo.box(parent, Vector3(w - 0.24, 0.02, d - 0.24), center + Vector3(0, h - 0.06, 0), Color(0.42, 0.36, 0.29), false, 0.0, "plaster")
 	var bx := center.x - w / 2 + 1.2
 	while bx < center.x + w / 2:
 		Geo.box(parent, Vector3(0.18, 0.22, d - 0.2), Vector3(bx, h - 0.15, center.z), WOOD_DARK.darkened(0.2), false)
@@ -153,3 +152,27 @@ static func poster(parent: Node, pos: Vector3, rot_y: float, color: Color, text:
 	Geo.box(n, Vector3(0.5, 0.35, 0.012), Vector3(0, 0.12, 0), color.lightened(0.4), false, 0.4)
 	var l := Geo.label(n, text, Vector3(0, -0.28, 0.01), 26, Color(1, 1, 1))
 	l.outline_size = 4
+
+## Front door, foot of it at pos, looking toward +Z before yaw: frame, leaf
+## with panels, glass, handle, step and a lamp. neon > 0 lights the frame.
+static func door(parent: Node, pos: Vector3, yaw: float, color: Color, s: Vector2 = Vector2(1.3, 2.3), neon: float = 0.0) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation.y = yaw
+	parent.add_child(n)
+	var leaf := color.darkened(0.25)
+	leaf.s = minf(leaf.s, 0.75)
+	Geo.box(n, Vector3(s.x, s.y, 0.06), Vector3(0, s.y / 2, 0.0), leaf, false, 0.0, "wood")
+	var trim := color if neon > 0.0 else Color(0.82, 0.8, 0.75)
+	for sx in [-1.0, 1.0]:
+		Geo.box(n, Vector3(0.1, s.y + 0.1, 0.14), Vector3(sx * (s.x / 2 + 0.05), s.y / 2 + 0.05, 0.02), trim, false, neon)
+		Geo.box(n, Vector3(s.x * 0.34, s.y * 0.3, 0.035), Vector3(sx * s.x * 0.22, s.y * 0.23, 0.035), leaf.lightened(0.08), false, 0.0, "wood")
+		Geo.box(n, Vector3(s.x * 0.34, s.y * 0.36, 0.02), Vector3(sx * s.x * 0.22, s.y * 0.66, 0.035), Color(1.0, 0.84, 0.58), false, 0.55)
+		Geo.box(n, Vector3(0.025, s.y * 0.36, 0.03), Vector3(sx * s.x * 0.22, s.y * 0.66, 0.042), leaf.darkened(0.2), false)
+	Geo.box(n, Vector3(s.x + 0.2, 0.1, 0.14), Vector3(0, s.y + 0.05, 0.02), trim, false, neon)
+	Geo.cylinder(n, 0.025, 0.05, Vector3(s.x * 0.42, s.y * 0.44, 0.05), Color(0.85, 0.7, 0.35)).rotation.x = PI / 2
+	Geo.cylinder(n, 0.02, 0.16, Vector3(s.x * 0.42, s.y * 0.44, 0.09), Color(0.85, 0.7, 0.35)).rotation.z = PI / 2
+	Geo.box(n, Vector3(s.x + 0.4, 0.05, 0.5), Vector3(0, 0.025, 0.25), Color(0.5, 0.5, 0.5), false, 0.0, "concrete")
+	Geo.box(n, Vector3(s.x + 0.3, 0.06, 0.55), Vector3(0, s.y + 0.32, 0.26), color.darkened(0.4), false, 0.0, "metal")
+	Geo.cylinder(n, 0.07, 0.1, Vector3(0, s.y + 0.24, 0.3), Color(1.0, 0.82, 0.55), 2.4)
+	return n

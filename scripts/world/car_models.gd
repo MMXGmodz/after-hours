@@ -1,12 +1,13 @@
 class_name CarModels
 extends RefCounted
-## Low-poly cars and trucks from the outlines in data/cars.json. Every model
+## Cars and trucks from the outlines in data/cars.json. Every model
 ## and colour is merged into one mesh with four surfaces (paint, trim,
 ## glass, lights), so traffic and the showroom stay cheap to draw.
 
 const RUBBER := Color(0.07, 0.07, 0.08)
 const CHROME := Color(0.72, 0.74, 0.78)
 const DARK := Color(0.1, 0.1, 0.12)
+const CROWN := 0.025        # how far bonnet and boot arch in the middle
 const GLASS := Color(0.07, 0.1, 0.14)
 
 static var _cache: Dictionary = {}
@@ -60,11 +61,15 @@ static func _mat(kind: String) -> StandardMaterial3D:
 	match kind:
 		"paint":
 			x.roughness = 0.28
-			x.metallic = 0.25
+			x.metallic = 0.35
 			x.clearcoat_enabled = true
-			x.clearcoat = 0.6
+			x.clearcoat = 1.0
+			x.clearcoat_roughness = 0.06
 		"trim":
 			x.roughness = 0.65
+		"chrome":
+			x.roughness = 0.22
+			x.metallic = 0.85
 		"glass":
 			x.roughness = 0.08
 			x.metallic = 0.5
@@ -90,18 +95,11 @@ func _put(mesh: Mesh, x: Transform3D, surf: String, col: Color) -> void:
 		st.add_vertex(x * v[i])
 
 func _b(size: Vector3, pos: Vector3, col: Color, surf: String = "trim", rot: Vector3 = Vector3.ZERO) -> void:
-	var bm := BoxMesh.new()
-	bm.size = size
-	_put(bm, Transform3D(Basis.from_euler(rot), pos), surf, col)
+	# slim strips need no rounding
+	_put(GeoMesh.box(size, 0.0 if minf(size.x, minf(size.y, size.z)) < 0.035 else -1.0), Transform3D(Basis.from_euler(rot), pos), surf, col)
 
 func _cyl(r: float, h: float, pos: Vector3, col: Color, rot: Vector3 = Vector3(0, 0, PI / 2), surf: String = "trim", top: float = -1.0) -> void:
-	var cm := CylinderMesh.new()
-	cm.bottom_radius = r
-	cm.top_radius = r if top < 0.0 else top
-	cm.height = h
-	cm.radial_segments = 16
-	cm.rings = 0
-	_put(cm, Transform3D(Basis.from_euler(rot), pos), surf, col)
+	_put(GeoMesh.cylinder(r, h, top), Transform3D(Basis.from_euler(rot), pos), surf, col)
 
 func _quad(p: Array, col: Color, surf: String, centre: Vector3) -> void:
 	if not _st.has(surf):
@@ -123,17 +121,20 @@ func _make(id: String, col: Color) -> ArrayMesh:
 	var lower: Array = m["lower"]
 	var cabin: Array = m["cabin"]
 	var truck: bool = m.has("box")
-	_put(PoliceCar.extrude(lower, hw, hw - 0.03), Transform3D(), "paint", paint)
-	_put(PoliceCar.extrude(cabin, hw - 0.05, float(m["roof_hw"])), Transform3D(), "paint", paint if String(m["cls"]) != "muscle" else paint.darkened(0.1))
+	_put(GeoMesh.shell(lower, hw, hw - 0.03, 0.07, 0.16, 0.0 if m.has("bed") else CROWN), Transform3D(), "paint", paint)
+	_put(GeoMesh.shell(cabin, hw - 0.05, float(m["roof_hw"]), 0.06, 0.13), Transform3D(), "paint", paint if String(m["cls"]) != "muscle" else paint.darkened(0.1))
 	_glass(cabin)
 	_wheels(truck)
 	_front_rear(lower)
 	_details(id, lower, cabin)
-	var am := ArrayMesh.new()
+	# cheaper versions for traffic far down the road
+	var im := ImporterMesh.new()
 	for surf in _st:
-		(_st[surf] as SurfaceTool).commit(am)
-		am.surface_set_material(am.get_surface_count() - 1, _mat(surf))
-	return am
+		var st: SurfaceTool = _st[surf]
+		st.index()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, _mat(surf), surf)
+	im.generate_lods(25.0, 60.0, [])
+	return im.get_mesh()
 
 func _glass(c: Array) -> void:
 	var y0 := float(c[0][1])
@@ -187,15 +188,20 @@ func _wheels(truck: bool) -> void:
 	for z in m["wheels"]:
 		for sx in [-1.0, 1.0]:
 			var x: float = sx * (hw - 0.1)
-			_cyl(r + 0.07, 0.18, Vector3(sx * (hw - 0.085), r + 0.02, z), Color(0.04, 0.04, 0.05))
-			_cyl(r, 0.24 if not (truck and twin) else 0.42, Vector3(x + sx * (0.02 if not (truck and twin) else -0.07), r, z), RUBBER)
-			var face: float = x + sx * (0.145 if not (truck and twin) else 0.145)
-			_cyl(r * 0.62, 0.02, Vector3(face, r, z), CHROME)
-			_cyl(r * 0.5, 0.024, Vector3(face, r, z), CHROME.darkened(0.45))
+			var w := 0.42 if truck and twin else 0.25
+			var turn := Vector3(0, 0, -sx * PI / 2)
+			_cyl(r + 0.07, 0.18, Vector3(sx * (hw - 0.085), r + 0.02, z), Color(0.03, 0.03, 0.035))
+			var at := Vector3(x - sx * (w - 0.25) * 0.5 + sx * 0.01, r, z)
+			var here := Transform3D(Basis.from_euler(turn), at)
+			_put(GeoMesh.tyre(r, w), here, "trim", RUBBER)
+			_put(GeoMesh.rim(r, w), here, "chrome", CHROME)
+			var face: float = at.x + sx * w * 0.44
 			for k in 5:
 				var a := TAU * k / 5.0
-				_b(Vector3(0.028, r * 0.5, r * 0.13), Vector3(face, r + cos(a) * r * 0.28, float(z) + sin(a) * r * 0.28), CHROME, "trim", Vector3(a, 0, 0))
-			_cyl(r * 0.13, 0.04, Vector3(face, r, z), DARK)
+				for off in [-0.13, 0.13]:
+					_b(Vector3(0.03, r * 0.52, r * 0.1), Vector3(face, r + cos(a + off) * r * 0.32, float(z) + sin(a + off) * r * 0.32), CHROME, "chrome", Vector3(a, 0, 0))
+			_cyl(r * 0.14, 0.05, Vector3(face, r, z), CHROME.darkened(0.25), Vector3(0, 0, PI / 2), "chrome")
+			_put(GeoMesh.arch(r + 0.085, 0.026), Transform3D(Basis(), Vector3(sx * (hw - 0.012), r + 0.02, z)), "paint" if String(m["cls"]) != "suv" else "trim", paint if String(m["cls"]) != "suv" else DARK)
 		twin = true
 
 func _front_rear(lower: Array) -> void:
@@ -216,7 +222,7 @@ func _front_rear(lower: Array) -> void:
 			"sport":
 				_b(Vector3(0.4, 0.05, 0.1), Vector3(sx * (hw - 0.26), y_lamp + 0.03, zf + 0.1), Color(0.85, 0.97, 1.0), "light", Vector3(0, sx * -0.25, sx * -0.12))
 			_:
-				_b(Vector3(0.34, 0.15, 0.06), Vector3(lx, y_lamp, zf + 0.02), CHROME)
+				_b(Vector3(0.34, 0.15, 0.06), Vector3(lx, y_lamp, zf + 0.02), CHROME, "chrome")
 				_b(Vector3(0.29, 0.1, 0.08), Vector3(lx, y_lamp, zf + 0.0), Color(1.0, 0.97, 0.86), "light")
 		_b(Vector3(0.1, 0.06, 0.05), Vector3(sx * (hw - 0.07), y_lamp - 0.13, zf + 0.04), Color(1.0, 0.6, 0.15), "light")
 		var y_t := float(lower[lower.size() - 1][1]) + 0.36
@@ -226,11 +232,12 @@ func _front_rear(lower: Array) -> void:
 	var gh := 0.26 if cls in ["suv", "truck"] else 0.14
 	_b(Vector3(gw, gh, 0.05), Vector3(0, yf, zf + 0.02), DARK)
 	for k in 4:
-		_b(Vector3(gw - 0.04, 0.018, 0.07), Vector3(0, yf - gh / 2.0 + gh * (k + 0.5) / 4.0, zf + 0.01), CHROME.darkened(0.2))
+		_b(Vector3(gw - 0.04, 0.018, 0.07), Vector3(0, yf - gh / 2.0 + gh * (k + 0.5) / 4.0, zf + 0.01), CHROME.darkened(0.2), "chrome")
 	var y_b := float(lower[0][1]) + 0.08
 	var bump := CHROME if cls in ["muscle", "sedan"] else DARK.lightened(0.08)
-	_b(Vector3(hw * 2.0 + 0.04, 0.15, 0.16), Vector3(0, y_b, zf - 0.02), bump)
-	_b(Vector3(hw * 2.0 + 0.04, 0.15, 0.16), Vector3(0, y_b, zb + 0.02), bump)
+	var bk := "chrome" if bump == CHROME else "trim"
+	_b(Vector3(hw * 2.0 + 0.04, 0.15, 0.16), Vector3(0, y_b, zf - 0.02), bump, bk)
+	_b(Vector3(hw * 2.0 + 0.04, 0.15, 0.16), Vector3(0, y_b, zb + 0.02), bump, bk)
 	for z in [zf - 0.11, zb + 0.11]:
 		_b(Vector3(0.44, 0.11, 0.015), Vector3(0, y_b + 0.02, z), Color(0.93, 0.92, 0.85))
 		_b(Vector3(0.34, 0.05, 0.02), Vector3(0, y_b + 0.02, z), Color(0.15, 0.2, 0.4))
@@ -251,8 +258,8 @@ func _details(id: String, lower: Array, cabin: Array) -> void:
 		for z in doors:
 			_b(Vector3(0.012, y_belt - y_lo - 0.18, 0.014), Vector3(sx * (hw - 0.004), (y_belt + y_lo) / 2.0, z), Color(0.05, 0.05, 0.06))
 		for i in doors.size() - 1:
-			_b(Vector3(0.03, 0.03, 0.15), Vector3(sx * hw, y_belt - 0.14, float(doors[i + 1]) - 0.16), CHROME)
-		_b(Vector3(0.2, 0.13, 0.09), Vector3(sx * (hw + 0.07), y_belt + 0.08, z_a + 0.34), paint)
+			_b(Vector3(0.03, 0.03, 0.15), Vector3(sx * hw, y_belt - 0.14, float(doors[i + 1]) - 0.16), CHROME, "chrome")
+		_put(GeoMesh.box(Vector3(0.2, 0.13, 0.09), 0.035), Transform3D(Basis(), Vector3(sx * (hw + 0.07), y_belt + 0.08, z_a + 0.34)), "paint", paint)
 		_b(Vector3(0.15, 0.09, 0.02), Vector3(sx * (hw + 0.07), y_belt + 0.08, z_a + 0.39), Color(0.6, 0.7, 0.8), "glass")
 		_b(Vector3(0.03, 0.07, float(m["wheels"][1]) - float(m["wheels"][0]) - 0.9), Vector3(sx * hw, y_lo + 0.05, (float(m["wheels"][0]) + float(m["wheels"][1])) / 2.0), DARK)
 	var white := Color(0.95, 0.94, 0.9)
@@ -276,9 +283,9 @@ func _details(id: String, lower: Array, cabin: Array) -> void:
 		var rz0 := float(cabin[1][0]) + 0.25
 		var rz1 := float(cabin[2][0]) - 0.2
 		for sx in [-1.0, 1.0]:
-			_b(Vector3(0.04, 0.04, rz1 - rz0), Vector3(sx * (float(m["roof_hw"]) - 0.08), y_roof + 0.07, (rz0 + rz1) / 2.0), CHROME.darkened(0.3))
+			_b(Vector3(0.04, 0.04, rz1 - rz0), Vector3(sx * (float(m["roof_hw"]) - 0.08), y_roof + 0.07, (rz0 + rz1) / 2.0), CHROME.darkened(0.3), "chrome")
 		for k in 3:
-			_b(Vector3(float(m["roof_hw"]) * 1.8, 0.03, 0.05), Vector3(0, y_roof + 0.08, lerpf(rz0, rz1, k / 2.0)), CHROME.darkened(0.3))
+			_b(Vector3(float(m["roof_hw"]) * 1.8, 0.03, 0.05), Vector3(0, y_roof + 0.08, lerpf(rz0, rz1, k / 2.0)), CHROME.darkened(0.3), "chrome")
 	if bool(m.get("spare", false)):
 		var zb := float(lower[5][0])
 		_cyl(0.38, 0.2, Vector3(0.1, 1.05, zb + 0.12), RUBBER, Vector3(PI / 2, 0, 0))
@@ -292,7 +299,7 @@ func _details(id: String, lower: Array, cabin: Array) -> void:
 		for sx in [-1.0, 1.0]:
 			_b(Vector3(0.09, hh + 0.04, length), Vector3(sx * (hw - 0.05), (float(bd[2]) + float(bd[3])) / 2.0, mid), paint, "paint")
 		_b(Vector3(hw * 2.0, hh, 0.08), Vector3(0, (float(bd[2]) + float(bd[3])) / 2.0, float(bd[1]) - 0.02), paint, "paint")
-		_b(Vector3(hw * 2.0 - 0.1, 0.06, 0.08), Vector3(0, y_roof + 0.04, float(cabin[2][0]) + 0.12), CHROME)
+		_b(Vector3(hw * 2.0 - 0.1, 0.06, 0.08), Vector3(0, y_roof + 0.04, float(cabin[2][0]) + 0.12), CHROME, "chrome")
 		for x in [-0.45, -0.15, 0.15, 0.45]:
 			_cyl(0.075, 0.06, Vector3(x, y_roof + 0.13, float(cabin[2][0]) + 0.1), Color(1.0, 0.95, 0.75), Vector3(PI / 2, 0, 0), "light")
 	if m.has("box"):
@@ -304,14 +311,14 @@ func _details(id: String, lower: Array, cabin: Array) -> void:
 		for sx in [-1.0, 1.0]:
 			_b(Vector3(0.02, 0.34, length - 0.3), Vector3(sx * (hw + 0.056), float(bx[2]) + h * 0.4, mid), paint, "paint")
 			for y in [float(bx[2]) + 0.03, float(bx[3]) - 0.03]:
-				_b(Vector3(0.05, 0.07, length + 0.02), Vector3(sx * (hw + 0.05), y, mid), CHROME.darkened(0.35))
+				_b(Vector3(0.05, 0.07, length + 0.02), Vector3(sx * (hw + 0.05), y, mid), CHROME.darkened(0.35), "chrome")
 			for k in 5:
 				_b(Vector3(0.02, 0.06, 0.1), Vector3(sx * (hw + 0.07), float(bx[2]) + 0.14, lerpf(float(bx[0]) + 0.3, float(bx[1]) - 0.3, k / 4.0)), Color(1.0, 0.55, 0.12), "light")
-			_b(Vector3(0.05, h - 0.2, 0.03), Vector3(sx * 0.3, float(bx[2]) + h / 2.0, float(bx[1]) + 0.03), CHROME.darkened(0.3))
+			_b(Vector3(0.05, h - 0.2, 0.03), Vector3(sx * 0.3, float(bx[2]) + h / 2.0, float(bx[1]) + 0.03), CHROME.darkened(0.3), "chrome")
 		_b(Vector3(0.02, h - 0.1, 0.02), Vector3(0, float(bx[2]) + h / 2.0, float(bx[1]) + 0.02), DARK)
 		for x in [-0.6, 0.0, 0.6]:
 			_b(Vector3(0.14, 0.06, 0.06), Vector3(x, y_roof + 0.05, float(cabin[1][0]) + 0.1), Color(1.0, 0.6, 0.15), "light")
-		_b(Vector3(0.5, 0.35, 0.9), Vector3(-hw + 0.3, float(bx[2]) - 0.16, float(m["wheels"][0]) + 1.4), CHROME.darkened(0.2))
+		_b(Vector3(0.5, 0.35, 0.9), Vector3(-hw + 0.3, float(bx[2]) - 0.16, float(m["wheels"][0]) + 1.4), CHROME.darkened(0.2), "chrome")
 	if bool(m.get("stacks", false)):
 		for sx in [-1.0, 1.0]:
 			_cyl(0.09, 2.6, Vector3(sx * (hw - 0.15), 2.3, -1.12), CHROME, Vector3.ZERO)
@@ -321,6 +328,7 @@ func _details(id: String, lower: Array, cabin: Array) -> void:
 			_b(Vector3(0.015, 0.2, 3.2), Vector3(sx * (hw + 0.002), 0.62, 0.1), Color(0.5, 0.33, 0.18))
 
 func _stripe(o: Array, i: int, j: int, x: float, w: float, col: Color) -> void:
+	var up := Vector3(0, CROWN, 0)
 	var a := Vector3(x, o[i][1], o[i][0])
 	var b := Vector3(x, o[j][1], o[j][0])
-	_quad([a - Vector3(w / 2, 0, 0), b - Vector3(w / 2, 0, 0), b + Vector3(w / 2, 0, 0), a + Vector3(w / 2, 0, 0)], col, "trim", Vector3(0, 0, 0))
+	_quad([a - Vector3(w / 2, 0, 0) + up, b - Vector3(w / 2, 0, 0) + up, b + Vector3(w / 2, 0, 0) + up, a + Vector3(w / 2, 0, 0) + up], col, "trim", Vector3(0, 0, 0))

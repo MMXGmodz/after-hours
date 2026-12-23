@@ -216,14 +216,16 @@
       ]
     ],
     "look": {
-      "skin": "#e0b48a",
-      "shirt": "#7d8a3a",
-      "pants": "#3a3a40",
-      "hair_style": "cap",
-      "cap": "#c84a2a",
-      "hair": "#3a2a1a",
+      "skin": "#c08a58",
+      "shirt": "#1f63b5",
+      "jacket": "#8f5718",
+      "pants": "#1e2a4a",
+      "hair": "#1b130d",
+      "hair_style": "side",
       "height": 1.8,
-      "lids": 0.6
+      "lids": 0.05,
+      "mood": -0.4,
+      "shirt_style": "tee"
     },
     "also": [
       "cigarette",
@@ -396,15 +398,17 @@
     ],
     "effect_request_chance": 0.25,
     "look": {
-      "skin": "#d9a77c",
-      "shirt": "#3d5a7a",
+      "skin": "#e2b28a",
+      "shirt": "#7a2a30",
       "pants": "#2b2b30",
-      "hair": "#5a3a22",
-      "hair_style": "cap",
-      "cap": "#c0392b",
+      "hair": "#7a4f28",
+      "hair_style": "side",
       "height": 1.84,
-      "lids": 0.25,
-      "beard": true
+      "lids": 0.6,
+      "beard": true,
+      "beard_style": "goatee",
+      "mood": -0.5,
+      "shirt_style": "plaid"
     }
   },
   "noor": {
@@ -795,15 +799,20 @@
     ],
     "effect_request_chance": 0.3,
     "look": {
-      "skin": "#e0b090",
-      "shirt": "#3a3a3a",
-      "pants": "#222226",
-      "hair": "#a04020",
-      "hair_style": "cap",
-      "cap": "#d04020",
+      "skin": "#e6b48c",
+      "shirt": "#a9d3ea",
+      "pants": "#33405c",
+      "hair": "#a8701c",
+      "hair_style": "flatcap",
+      "cap": "#4f9a42",
       "height": 1.84,
-      "lids": 0.4,
-      "beard": true
+      "lids": 0.62,
+      "beard": true,
+      "beard_style": "goatee",
+      "wrinkles": true,
+      "mood": -0.5,
+      "shirt_style": "tee",
+      "stripe": "#6d9fc4"
     },
     "also": [
       "cigarette"

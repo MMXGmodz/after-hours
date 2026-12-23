@@ -14,7 +14,7 @@ static func _m(n: Node3D, mesh: Mesh, pos: Vector3, col: Color, rot: Vector3 = V
 	var mi := ItemModels._m(n, mesh, pos, col, 0.0, rot, Vector3.ONE, alpha)
 	return mi
 
-static func _cyl(r: float, h: float, top: float = -1.0) -> CylinderMesh:
+static func _cyl(r: float, h: float, top: float = -1.0) -> ArrayMesh:
 	return ItemModels._cyl(r, h, top)
 
 static func _blade(pts: Array, thick: float) -> ArrayMesh:
