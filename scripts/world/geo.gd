@@ -59,7 +59,7 @@ static func label(parent: Node, text: String, pos: Vector3, size: int = 64, colo
 	l.text = text
 	l.font_size = size
 	l.modulate = color
-	l.outline_size = 12
+	l.outline_size = 12 if color.get_luminance() > 0.3 else 0     # dark print needs no black rim
 	l.position = pos
 	l.pixel_size = 0.005
 	if billboard:

@@ -850,3 +850,34 @@ static func clear_effects(parent: Node3D) -> void:
 			m.albedo_color = n.get_meta("orig_color")
 			m.emission_enabled = false
 			(n as MeshInstance3D).material_override = m
+
+## Your own fist and forearm in first person, closed round a grip that runs
+## along Y through the origin. The arm leaves toward the camera.
+static func fist(parent: Node3D, look: Dictionary) -> void:
+	var n := Node3D.new()
+	n.name = "Fist"
+	parent.add_child(n)
+	var skin := c(look.get("skin"), SKINS[0])
+	var sleeve := c(look.get("jacket", look.get("shirt")), Color(0.3, 0.5, 0.7))
+	var put := func(mesh: Mesh, pos: Vector3, rot: Vector3, kind: String, col: Color) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.position = pos
+		mi.rotation = rot
+		mi.material_override = stuff(kind, col)
+		n.add_child(mi)
+	# palm behind the grip, four fingers round the front, thumb on top
+	put.call(GeoMesh.box(Vector3(0.062, 0.094, 0.05), 0.022), Vector3(0.014, -0.025, 0.03), Vector3(0.1, 0, 0), "skin", skin)
+	for i in 4:
+		var y := 0.008 - i * 0.0215
+		put.call(GeoMesh.box(Vector3(0.05, 0.0205, 0.022), 0.0095), Vector3(-0.004, y, -0.028), Vector3.ZERO, "skin", skin)
+		put.call(GeoMesh.box(Vector3(0.021, 0.0205, 0.05), 0.0095), Vector3(0.03, y, -0.008), Vector3(0, 0.12, 0), "skin", skin)
+		put.call(GeoMesh.box(Vector3(0.02, 0.0195, 0.034), 0.009), Vector3(-0.03, y, -0.014), Vector3(0, -0.25, 0), "skin", skin)
+	put.call(GeoMesh.box(Vector3(0.022, 0.022, 0.06), 0.0105), Vector3(-0.028, 0.026, -0.002), Vector3(0.12, 0.25, 0), "skin", skin)
+	# wrist, cuff and sleeve
+	var dir := Vector3(0.05, -0.42, 1.0).normalized()
+	var turn := Basis(Quaternion(Vector3.UP, dir)).get_euler()
+	var root := Vector3(0.012, -0.036, 0.04)
+	put.call(GeoMesh.cylinder(0.029, 0.09, 0.032, 24), root + dir * 0.045, turn, "skin", skin)
+	put.call(GeoMesh.cylinder(0.041, 0.03, 0.043, 24), root + dir * 0.1, turn, "fabric", sleeve.darkened(0.12))
+	put.call(GeoMesh.cylinder(0.04, 0.42, 0.062, 24), root + dir * 0.32, turn, "fabric", sleeve)

@@ -103,6 +103,21 @@ void fragment() {
 	}
 }"
 
+## Goes last in the fragment part of everything built from bevelled boxes.
+const EDGE_GUARD := "
+	// 4x MSAA shades hair-thin bevels at points outside the triangle; seen
+	// edge-on the position there is not a number and one pixel lit up the glow
+	bool off_edge = any(isnan(VERTEX)) || !(dot(VERTEX, VERTEX) < 1.0e8) || !(VERTEX.z < 0.0);
+	LIGHT_VERTEX = off_edge ? vec3(0.0, 0.0, -10.0) : VERTEX;
+	if (off_edge) {
+		ALBEDO = vec3(0.15);
+		EMISSION = vec3(0.0);
+		ROUGHNESS = 0.8;
+		METALLIC = 0.0;
+		NORMAL = vec3(0.0, 0.0, 1.0);
+	}
+"
+
 ## Everything built from Batch shapes. Every instance brings its colour and,
 ## in INSTANCE_CUSTOM.x, its surface layer (Surf.SCALE order). Boxes arrive as
 ## a unit cube whose rounded edge keeps the same width at any size.
@@ -201,7 +216,7 @@ void fragment() {
 	SPECULAR = 0.4;
 	vec3 nn = NORMAL + (dir_t * m.x + dir_b * m.y) * (k == 6 ? 0.3 : 1.1) * (wrapped > 0.5 ? 0.45 : 1.0);
 	NORMAL = safe_n(nn, NORMAL);
-}"
+" + EDGE_GUARD + "}"
 
 ## Windows. cust.x = lights on (0/1), cust.y = style: 0 home, 1 shop, 2 door
 ## pane. Behind the glass sits a small painted room that shifts with the
@@ -319,7 +334,7 @@ void fragment() {
 			SPECULAR = 0.4;
 		}
 	}
-}"
+" + EDGE_GUARD + "}"
 
 const WATER := "shader_type spatial;" + COMMON + "
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -341,7 +356,7 @@ const NEON := "shader_type spatial;" + COMMON + "
 void fragment() {
 	ALBEDO = COLOR.rgb;
 	EMISSION = COLOR.rgb * mix(0.35, 2.6, night);
-}"
+" + EDGE_GUARD + "}"
 
 ## Leaves and grass: leaf cards (UV >= 0) or plain blades, sway in the wind.
 const LEAF := "shader_type spatial; render_mode cull_disabled, specular_schlick_ggx;" + COMMON + "

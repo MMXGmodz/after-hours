@@ -90,6 +90,7 @@ func _process(delta: float) -> void:
 			c.queue_free()
 		if id != "":
 			WeaponModels.build(hand, id)
+			Character.fist(hand, Game.session.wardrobe.look())
 			for m in hand.find_children("*", "MeshInstance3D", true, false):
 				(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if p.body.get_child_count() > 0 and not gun:

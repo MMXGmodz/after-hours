@@ -694,13 +694,9 @@ func _run_barn_shots() -> void:
 	s.wallet.earn(9000, "debug", "shots")
 	s.clock.total_minutes = s.clock.day() * 1440 + 11 * 60
 	await _wait(2.5)
-	var f := IconFactory.instance()
-	var tries := 0
-	while f != null and (not f._queue.is_empty() or f._busy != "") and tries < 300:
-		await _wait(0.2)
-		tries += 1
+	await _icons_done()
 	var b := Barn.CENTER
-	_aim(b + Vector3(6, 0.1, -19), b + Vector3(0, 2.5, -7))
+	_aim(b + Vector3(9, 0.1, -13.5), b + Vector3(-1, 2.2, -7))     # on the lane, the south row ends at z -15
 	await _wait(1.0)
 	await _shot("b_01_barn_for_rent")
 	var r := s.rent_property("barn")
@@ -1789,6 +1785,17 @@ func _run_look_shots() -> void:
 			for c in cast:
 				Character.alive(c, 1.0)
 		await _shot("g_people")
+	if part.call("k_hands"):
+		s.weather.forced = "clear"
+		s.clock.total_minutes = s.clock.day() * 1440 + 11 * 60
+		_aim(Vector3(-44, 0.1, 5.8), Vector3(-10, 2.4, -7))
+		world.skies.snap()
+		for id in ["w_bat", "w_knife", "g_pelican", "g_marsh"]:
+			s.player_inv.slots[0] = null
+			s.player_inv.add(id, 1, 50)
+			world.player.hotbar_index = 0
+			await _wait(1.0)
+			await _shot("k_" + id)
 	if part.call("m_menu"):
 		# the picture behind the main menu (assets/menu/street.webp)
 		get_window().size = Vector2i(1920, 1080)

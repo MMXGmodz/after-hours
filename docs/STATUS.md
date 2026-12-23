@@ -1,6 +1,6 @@
 # Status
 
-Stand: 2026-12-22 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
+Stand: 2026-12-23 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
 
 ## M0 – Projektstart: 6/6 geprüft
 | # | Abnahmekriterium | Nachweis | Ergebnis |
@@ -183,3 +183,11 @@ Leons „Mach weiter“: die letzten drei M3-Punkte.
 ## Nächster Schritt
 M4: Rivalen-Crew, Endgame, Barrierefreiheit, Musik (siehe ROADMAP).
 Offen aus M1: Windows-Build auf echter Hardware starten.
+
+## Grafik-Ausbau (2026-12-23)
+- 20 eigene Oberflächen (`tools/make_textures.py` → `assets/surf`), Zuordnung in `Surf`; Stadt-Shader in `CityMats`.
+- Figuren neu (`CharMesh`, `Character`), Profilbilder als 3D-Köpfe (`PortraitFactory`, `HeadView`), eigene Hand (`Character.fist`).
+- Autos, Möbel, Gegenstände mit runden Kanten (`GeoMesh`), Autos mit vereinfachten Fernversionen.
+- `Graphics`: Niedrig/Mittel/Hoch/Ultra plus Automatik, die unter 42 Bildern pro Sekunde eine Stufe zurückgeht.
+- Bilder: `-- --look-shots=DIR` (`AH_PART` wählt Ansichten, `AH_QUALITY` 0–3, `AH_STAT=1` zählt Dreiecke), `res://tools/model_shots.tscn -- --out=DIR`. Hauptmenü-Bild = Ansicht `m_menu` als `assets/menu/street.webp`.
+- 167 Tests, E2E und Weltlauf ✅. ⚠️ Bildrate auf einem echten Windows-PC mit Grafikkarte nicht gemessen.
