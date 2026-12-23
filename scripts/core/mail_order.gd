@@ -45,7 +45,7 @@ func entry(id: String) -> Dictionary:
 	return {}
 
 func addresses() -> Array:
-	return ["room", "garage", "barn"].filter(func(a: String) -> bool: return s.area_owned(a))
+	return Layout.AREAS.keys().filter(func(a: String) -> bool: return s.area_owned(a))
 
 ## cart: {id: qty}
 func total(cart: Dictionary, express: bool) -> int:

@@ -170,6 +170,7 @@ func _build_home() -> void:
 			continue
 		var idx := i
 		_icons[i] = AppIcon.make(g, String(a[0]), String(a[1]), a[2], func() -> void: open_app(idx), 92.0 if laptop else 80.0)
+	AppIcon.make(g, "estate", "phone.estate", Color("b8862c"), func() -> void: root_ui.open_estate(), 92.0 if laptop else 80.0)
 
 func go_home() -> void:
 	app = HOME

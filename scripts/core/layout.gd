@@ -1,7 +1,7 @@
 class_name Layout
 extends RefCounted
 ## Pure geometry for free placement of stations and furniture inside the
-## player's own spaces (room, workshop, barn). No scene needed, so it is
+## player's own spaces (room, workshop, barn and the rented places in town). No scene needed, so it is
 ## covered by unit tests. Positions are on the floor plane (x, z).
 
 ## Inner floor of each area (walls excluded) and the strip in front of the
@@ -10,6 +10,10 @@ const AREAS := {
 	"room": {"rect": Rect2(-22.3, -15.3, 8.6, 6.6), "door": Rect2(-19.0, -10.4, 2.0, 1.8), "property": ""},
 	"garage": {"rect": Rect2(45.2, -17.3, 8.6, 8.6), "door": Rect2(47.8, -10.6, 3.4, 2.2), "property": "garage"},
 	"barn": {"rect": Rect2(-50.7, 29.2, 21.4, 13.6), "door": Rect2(-42.4, 29.0, 4.8, 2.8), "property": "barn"},
+	"lockup": {"rect": Rect2(124.8, 33.8, 8.4, 9.6), "door": Rect2(127.2, 41.2, 3.6, 2.2), "property": "lockup"},
+	"garage_west": {"rect": Rect2(-81.7, -19.1, 11.4, 10.4), "door": Rect2(-78.0, -10.9, 4.0, 2.2), "property": "garage_west"},
+	"loft": {"rect": Rect2(21.1, -80.3, 8.0, 10.4), "door": Rect2(24.1, -72.1, 2.0, 2.2), "property": "loft"},
+	"house": {"rect": Rect2(-13.7, 66.3, 12.4, 9.9), "door": Rect2(-8.6, 74.0, 2.2, 2.2), "property": "house"},
 }
 const GRID := 0.25
 

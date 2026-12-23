@@ -276,10 +276,11 @@ func _drive(delta: float) -> void:
 		if look.length() > 0.05:
 			head.rotate_x(-look.y * 2.0 * delta)
 			head.rotation.x = clampf(head.rotation.x, -0.6, 0.5)
-	var top := ride_speed * (1.0 if throttle >= 0.0 else 0.4)
+	var vit := Game.session.vitals
+	var top := ride_speed * (1.0 if throttle >= 0.0 else 0.4) * (1.18 if vit.tuned("petrol") else 1.0)
 	var wx := Game.session.weather
 	var grip := wx.fx(Game.session.clock.total_minutes, "grip")
-	var rate := (_accel if throttle * _car_v >= 0.0 else 15.0) if absf(throttle) > 0.0 else 6.0
+	var rate := (_accel * (1.35 if vit.tuned("oil") else 1.0) if throttle * _car_v >= 0.0 else 15.0) if absf(throttle) > 0.0 else 6.0
 	_car_v = move_toward(_car_v, throttle * top, rate * grip * delta)
 	if _lights != null:
 		var h := Game.session.clock.hour()
@@ -317,13 +318,15 @@ func _physics_process(delta: float) -> void:
 		if dir.length() > 1.0:
 			dir = dir.normalized()
 		if ride != "":
-			speed = ride_speed * _ground
+			speed = ride_speed * _ground * (1.4 if ride == "escooter" and Game.session.vitals.tuned("battery") else 1.0)
 		elif Input.is_action_pressed("sprint"):
 			speed = SPRINT
 		elif Input.is_action_pressed("crouch"):
 			speed = CROUCH
 		if Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = JUMP if ride == "" else float(Game.db.vehicles[ride].get("jump", JUMP))
+	if ride == "":
+		speed *= Game.session.vitals.speed()
 	_ground_t -= delta
 	if ride != "" and _ground_t <= 0.0:
 		_ground_t = 0.3

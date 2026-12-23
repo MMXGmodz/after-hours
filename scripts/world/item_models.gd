@@ -417,7 +417,7 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				PillModels.build(n, id)
 			elif WeaponModels.has(id):
 				var w := WeaponModels.build(n, id)
-				var big: float = {"w_golf": 0.42, "w_bat": 0.5, "w_baton": 0.62, "w_machete": 0.68, "w_tennis": 0.72, "w_knife": 1.35, "w_knuckles": 2.4, "w_bottle": 1.6}.get(id, 1.0)
+				var big: float = {"w_golf": 0.42, "w_bat": 0.5, "w_baton": 0.62, "w_machete": 0.68, "w_tennis": 0.72, "w_knife": 1.35, "w_knuckles": 2.4, "w_bottle": 1.6, "pickaxe": 0.5, "scissors": 1.9}.get(id, 1.0)
 				w.scale = Vector3.ONE * big
 				w.rotation = Vector3(0, PI * 0.75, 0.0) if id == "w_knuckles" else Vector3(0.0, PI * 0.75, 0.0)
 				w.position = Vector3(0, 0.12 if id == "w_knuckles" else 0.06, 0)
@@ -440,6 +440,8 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				fm.rotation.y = PI
 			elif ValuableModels.has(id):
 				ValuableModels.build(n, id)
+			elif GroceryModels.has(id):
+				GroceryModels.build(n, id)
 			elif SmokeModels.has(id):
 				SmokeModels.build(n, id)
 			elif BarnModels.has(id):

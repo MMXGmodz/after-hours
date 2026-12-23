@@ -116,7 +116,7 @@ func _pose_hand(k: float) -> void:
 		var bob := sin(Time.get_ticks_msec() * 0.002) * 0.006
 		hand.transform = hand.transform.interpolate_with(rest.translated(Vector3(0, bob, 0)), 0.25)
 		return
-	var stab := weapon_id in ["w_knife", "w_bottle", "w_knuckles"]
+	var stab := weapon_id in ["w_knife", "w_bottle", "w_knuckles", "scissors"]
 	var a := smoothstep(0.12, 0.6, k)
 	if stab:
 		var reach := sin(k * PI) * 0.42
@@ -132,6 +132,8 @@ func _strike() -> void:
 	var w := s.combat.weapon(weapon_id)
 	var reach := float(w["reach"]) + 0.45
 	var fwd := -p.global_transform.basis.z
+	if weapon_id == "pickaxe" and world.boulders.strike(p.global_position, fwd, reach):
+		return
 	var hits: Array = []
 	for e in people():
 		var n: Node3D = e[0]

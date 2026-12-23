@@ -29,22 +29,15 @@ func build(p_world: Node) -> void:
 		Geo.box(gate, Vector3(2.6, 0.03, 0.02), Vector3(0, -1.0 + i * 0.32, 0.07), Color(0.35, 0.36, 0.4), false)
 	sign_it = Interactable.new()
 	sign_it.position = CENTER + Vector3(2.1, 0, D / 2 + 0.6)
-	sign_it.prompt_key = "prompt.rent"
-	var pd: Dictionary = Game.db.properties["garage"]
-	sign_it.prompt_args = {"name": Loc.t("property.garage"), "deposit": int(pd["deposit"])}
+	sign_it.prompt_key = "prompt.estate"
+	sign_it.prompt_args = {"name": Loc.t("property.garage")}
 	add_child(sign_it)
 	sign_it.setup_shape(Vector3(0.9, 1.6, 0.3))
 	(sign_it.get_child(0) as CollisionShape3D).position.y = 0.8
 	Geo.box(sign_it, Vector3(0.08, 1.2, 0.08), Vector3(0, 0.6, 0), Decor.METAL_DARK, false)
 	Geo.box(sign_it, Vector3(0.9, 0.55, 0.05), Vector3(0, 1.35, 0), Color(0.95, 0.85, 0.2), false, 0.5)
 	Geo.label(sign_it, Loc.t("world.for_rent"), Vector3(0, 1.35, 0.04), 40, Color(0.1, 0.1, 0.1))
-	sign_it.action_cb = func(_p: Node) -> void:
-		var r := Game.session.rent_property("garage")
-		if r["ok"]:
-			Sfx.play(self, "done")
-		else:
-			Sfx.play(self, "error")
-			Game.session.toast.emit(Loc.t(String(r["err"])))
+	sign_it.action_cb = func(_p: Node) -> void: (world as World).ui.open_estate("garage")
 	_place("sieve", CENTER + Vector3(-3.0, 0, -3.0), Vector3(1.8, 1.1, 1.0))
 	_place("freezer", CENTER + Vector3(0, 0, -3.3), Vector3(1.4, 1.0, 0.9))
 	_place("press", CENTER + Vector3(3.0, 0, -3.0), Vector3(1.2, 1.8, 0.9))

@@ -93,7 +93,8 @@
       "mdma",
       "@xtc",
       "@pill",
-      "ketamine"
+      "ketamine",
+      "lean"
     ],
     "price_mult": 0.85,
     "accept": 0.7,
@@ -216,7 +217,8 @@
       "c2b",
       "mdma",
       "@xtc",
-      "@pill"
+      "@pill",
+      "lean"
     ],
     "price_mult": 1.0,
     "accept": 0.65,

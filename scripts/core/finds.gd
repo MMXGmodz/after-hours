@@ -37,6 +37,45 @@ func take(i: int) -> Dictionary:
 	s.toast.emit(Loc.t("toast.found", {"item": s.db.item_name(id)}))
 	return {"ok": true, "id": id}
 
+# ------------------------------------------------------------------- rocks
+## Boulders on the shore that a pickaxe can break, a few new ones every day.
+const ROCKS_PER_DAY := 7
+const ROCK_LOOT := [["copper_wire", 5, 4], ["saltglass", 4, 4], ["static_dust", 3, 2], ["v_crystal", 1, 5], ["v_nugget", 1, 1]]
+var rock_day := -1
+var broken: Dictionary = {}
+
+## Which of the n boulder places are there today.
+func rocks_today(n: int) -> Array:
+	if rock_day != s.clock.day():
+		rock_day = s.clock.day()
+		broken = {}
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([s.seed_value, rock_day, 41])
+	var all := range(n)
+	var out: Array = []
+	while out.size() < ROCKS_PER_DAY and not all.is_empty():
+		out.append(all.pop_at(r.randi_range(0, all.size() - 1)))
+	return out.filter(func(i: int) -> bool: return not broken.has(i))
+
+func break_rock(i: int, n: int) -> Dictionary:
+	if not i in rocks_today(n):
+		return s._err("err.sold_out")
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([s.seed_value, rock_day, i, 43])
+	var pick := r.randi_range(1, 16)
+	var got: Array = ROCK_LOOT[0]
+	for l in ROCK_LOOT:
+		got = l
+		pick -= int(l[2])
+		if pick <= 0:
+			break
+	if s.player_inv.space_for(got[0]) < int(got[1]):
+		return s._err("err.inv_full")
+	s.player_inv.add(got[0], int(got[1]))
+	broken[i] = true
+	s.toast.emit(Loc.t("toast.found", {"item": "%d × %s" % [int(got[1]), s.db.item_name(got[0])]}))
+	return {"ok": true, "id": got[0], "qty": int(got[1])}
+
 # ------------------------------------------------------------------ camper
 ## The old camper in the woods: things lie around in it, someone brings new
 ## stuff every few days. Clearing it out in daylight can be noticed.
@@ -99,7 +138,7 @@ func take_board() -> Dictionary:
 	return {"ok": true}
 
 func to_dict() -> Dictionary:
-	return {"rv_day": rv_day, "rv": rv_taken.keys(), "day": day, "taken": taken.keys()}
+	return {"rv_day": rv_day, "rv": rv_taken.keys(), "day": day, "taken": taken.keys(), "rock_day": rock_day, "broken": broken.keys()}
 
 func load_dict(d: Dictionary) -> void:
 	day = int(d.get("day", -1))
@@ -107,6 +146,10 @@ func load_dict(d: Dictionary) -> void:
 	rv_taken = {}
 	for i in d.get("rv", []):
 		rv_taken[int(i)] = true
+	rock_day = int(d.get("rock_day", -1))
+	broken = {}
+	for i in d.get("broken", []):
+		broken[int(i)] = true
 	taken = {}
 	for i in d.get("taken", []):
 		taken[int(i)] = true

@@ -245,6 +245,185 @@
         "zombie",
         "flame"
       ]
+    },
+    "sugar_high": {
+      "name_key": "fx.sugar_high",
+      "mult": 1.12,
+      "color": "#ff9ecb",
+      "visuals": [
+        "sparks"
+      ]
+    },
+    "fresh": {
+      "name_key": "fx.fresh",
+      "mult": 1.1,
+      "color": "#6fe0ff"
+    },
+    "fire_breath": {
+      "name_key": "fx.fire_breath",
+      "mult": 1.2,
+      "color": "#ff4a12",
+      "visuals": [
+        "flame"
+      ]
+    },
+    "wired": {
+      "name_key": "fx.wired",
+      "mult": 1.15,
+      "color": "#ffe23a",
+      "visuals": [
+        "sparks"
+      ]
+    },
+    "orange": {
+      "name_key": "fx.orange",
+      "mult": 1.08,
+      "color": "#ff8c1a",
+      "flavor": true
+    },
+    "gassy": {
+      "name_key": "fx.gassy",
+      "mult": 1.12,
+      "color": "#a8c850",
+      "visuals": [
+        "gas"
+      ]
+    },
+    "big_fro": {
+      "name_key": "fx.big_fro",
+      "mult": 1.22,
+      "color": "#c08a5a",
+      "visuals": [
+        "fro"
+      ]
+    },
+    "awake": {
+      "name_key": "fx.awake",
+      "mult": 1.12,
+      "color": "#8a5a34"
+    },
+    "ghostly": {
+      "name_key": "fx.ghostly",
+      "mult": 1.15,
+      "color": "#f2f2f4",
+      "visuals": [
+        "pale"
+      ]
+    },
+    "silky": {
+      "name_key": "fx.silky",
+      "mult": 1.08,
+      "color": "#fdf6e8"
+    },
+    "slippery": {
+      "name_key": "fx.slippery",
+      "mult": 1.12,
+      "color": "#ffe04a"
+    },
+    "tomato_red": {
+      "name_key": "fx.tomato_red",
+      "mult": 1.12,
+      "color": "#e8322a",
+      "visuals": [
+        "red"
+      ]
+    },
+    "popcorn": {
+      "name_key": "fx.popcorn",
+      "mult": 1.2,
+      "color": "#ffe9a0",
+      "visuals": [
+        "popcorn"
+      ]
+    },
+    "cloud_nine": {
+      "name_key": "fx.cloud_nine",
+      "mult": 1.15,
+      "color": "#a9b8ff",
+      "visuals": [
+        "smoke"
+      ]
+    },
+    "explosive": {
+      "name_key": "fx.explosive",
+      "mult": 1.28,
+      "color": "#ff7a1a",
+      "visuals": [
+        "flame",
+        "smoke"
+      ]
+    },
+    "oily": {
+      "name_key": "fx.oily",
+      "mult": 1.15,
+      "color": "#3a3530",
+      "visuals": [
+        "black"
+      ]
+    },
+    "electric": {
+      "name_key": "fx.electric",
+      "mult": 1.3,
+      "color": "#7ad8ff",
+      "visuals": [
+        "sparks",
+        "glow"
+      ]
+    },
+    "overload": {
+      "name_key": "fx.overload",
+      "mult": 1.65,
+      "color": "#4af0ff",
+      "visuals": [
+        "sparks",
+        "rainbow"
+      ]
+    },
+    "dragon": {
+      "name_key": "fx.dragon",
+      "mult": 1.55,
+      "color": "#ff5a1a",
+      "visuals": [
+        "flame",
+        "gas"
+      ]
+    },
+    "hyper": {
+      "name_key": "fx.hyper",
+      "mult": 1.45,
+      "color": "#ffb0e8",
+      "visuals": [
+        "sparks"
+      ]
+    },
+    "popcorn_storm": {
+      "name_key": "fx.popcorn_storm",
+      "mult": 1.6,
+      "color": "#ffd24a",
+      "visuals": [
+        "popcorn",
+        "flame"
+      ]
+    },
+    "banana_shake": {
+      "name_key": "fx.banana_shake",
+      "mult": 1.4,
+      "color": "#fff0a0"
+    },
+    "disco_ghost": {
+      "name_key": "fx.disco_ghost",
+      "mult": 1.55,
+      "color": "#e0b0ff",
+      "visuals": [
+        "pale",
+        "fro"
+      ]
+    },
+    "sunset_soda": {
+      "name_key": "fx.sunset_soda",
+      "mult": 1.32,
+      "color": "#ff7a5a",
+      "flavor": true
     }
   },
   "reactions": [
@@ -342,6 +521,41 @@
       "a": "zombie",
       "b": "ember",
       "result": "undead_fire"
+    },
+    {
+      "a": "wired",
+      "b": "electric",
+      "result": "overload"
+    },
+    {
+      "a": "fire_breath",
+      "b": "gassy",
+      "result": "dragon"
+    },
+    {
+      "a": "sugar_high",
+      "b": "awake",
+      "result": "hyper"
+    },
+    {
+      "a": "popcorn",
+      "b": "explosive",
+      "result": "popcorn_storm"
+    },
+    {
+      "a": "silky",
+      "b": "slippery",
+      "result": "banana_shake"
+    },
+    {
+      "a": "ghostly",
+      "b": "big_fro",
+      "result": "disco_ghost"
+    },
+    {
+      "a": "orange",
+      "b": "cola",
+      "result": "sunset_soda"
     }
   ],
   "max_tags": 3

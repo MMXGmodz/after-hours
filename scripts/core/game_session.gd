@@ -64,6 +64,8 @@ var market: Market
 var guns: Guns
 var night_market: BlackMarket
 var mail: MailOrder
+var vitals: Vitals
+var shisha: Shisha
 var last_favor_day: int = -10
 ## Cash in the barn safe: Wardens never take it.
 var safe_cash: int = 0
@@ -100,6 +102,8 @@ func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	guns = Guns.new(self)
 	night_market = BlackMarket.new(self)
 	mail = MailOrder.new(self)
+	vitals = Vitals.new(self)
+	shisha = Shisha.new(self)
 	police.busted.connect(func(_r: Dictionary) -> void: rep_add(player_district, -8.0))
 	clock.minute_passed.connect(_on_minute)
 
@@ -152,6 +156,7 @@ func _on_minute(_t: int) -> void:
 	police.minute()
 	combat.minute()
 	mail.minute()
+	vitals.minute()
 	if clock.minute_of_day() == 7 * 60:
 		_morning_tick()
 	_check_quests()
@@ -159,7 +164,7 @@ func _on_minute(_t: int) -> void:
 func _morning_tick() -> void:
 	var rent := RENT_PER_DAY
 	for pid in properties:
-		rent += int(db.properties.get(pid, {}).get("rent_per_day", 0))
+		rent += rent_of(pid)
 	_pay_wages()
 	street.morning()
 	fleet.morning()
@@ -708,8 +713,11 @@ func give_sample(cid: String, inv: Inventory) -> Dictionary:
 # ---------------------------------------------------------------- safe
 ## The barn safe keeps cash out of the Wardens' reach (fines only take cash
 ## on you and the account).
+func has_safe() -> bool:
+	return properties.keys().any(func(pid: String) -> bool: return bool(db.properties.get(pid, {}).get("safe", false)))
+
 func safe_put(amount: int) -> Dictionary:
-	if not properties.has("barn"):
+	if not has_safe():
 		return _err("err.needs_barn")
 	if amount <= 0 or amount > wallet.cash:
 		return _err("err.no_money")
@@ -718,7 +726,7 @@ func safe_put(amount: int) -> Dictionary:
 	return {"ok": true}
 
 func safe_take(amount: int) -> Dictionary:
-	if not properties.has("barn"):
+	if not has_safe():
 		return _err("err.needs_barn")
 	if amount <= 0 or amount > safe_cash:
 		return _err("err.no_money")
@@ -977,6 +985,42 @@ func rent_property(pid: String) -> Dictionary:
 	var cost := int(pd.get("deposit", 0))
 	if not wallet.spend_any(cost, "property", pid, clock.day(), clock.minute_of_day()):
 		return _err("err.no_money")
+	_move_in(pid)
+	toast.emit(Loc.t("toast.rented", {"name": Loc.t(String(pd["name_key"]))}))
+	return {"ok": true, "cost": cost}
+
+func is_owned(pid: String) -> bool:
+	return bool(properties.get(pid, {}).get("owned", false))
+
+func rent_of(pid: String) -> int:
+	return 0 if is_owned(pid) else int(db.properties.get(pid, {}).get("rent_per_day", 0))
+
+## What buying costs now: the deposit of a rented place counts.
+func price_of(pid: String) -> int:
+	var pd: Dictionary = db.properties.get(pid, {})
+	return int(pd.get("price", 0)) - (int(pd.get("deposit", 0)) if properties.has(pid) else 0)
+
+## Buy a place for good: no more daily rent. Works for rented ones too.
+func buy_property(pid: String) -> Dictionary:
+	var pd: Dictionary = db.properties.get(pid, {})
+	if not pd.has("price"):
+		return _err("err.not_sold")
+	if is_owned(pid):
+		return _err("err.already_owned")
+	if rank < int(pd.get("min_rank", 0)):
+		return _err("err.rank_locked")
+	var cost := price_of(pid)
+	if not wallet.spend_any(cost, "property", pid, clock.day(), clock.minute_of_day()):
+		return _err("err.no_money")
+	if not properties.has(pid):
+		_move_in(pid)
+	properties[pid]["owned"] = true
+	toast.emit(Loc.t("toast.property_bought", {"name": Loc.t(String(pd["name_key"]))}))
+	equipment_changed.emit("property")
+	return {"ok": true, "cost": cost}
+
+func _move_in(pid: String) -> void:
+	var pd: Dictionary = db.properties[pid]
 	properties[pid] = {"since": clock.day()}
 	var sto := String(pd.get("storage", ""))
 	if sto != "":
@@ -990,10 +1034,8 @@ func rent_property(pid: String) -> Dictionary:
 	for uid in stos:
 		storages[uid] = {"type": String(stos[uid]), "inv": Inventory.new(int(db.stations[String(stos[uid])].get("slots", 16)), db)}
 	_apply_unlocks()
-	toast.emit(Loc.t("toast.rented", {"name": Loc.t(String(pd["name_key"]))}))
 	equipment_changed.emit("property")
 	_check_quests()
-	return {"ok": true, "cost": cost}
 
 func _shop_entry(shop_id: String, list: String, key: String, value: String) -> Dictionary:
 	for e in shop_def(shop_id).get(list, []):
@@ -1069,7 +1111,7 @@ func station_start(uid: String, recipe_id: String, quality_bonus: int = 0) -> Di
 	var s: Station = stations.get(uid)
 	if s == null:
 		return _err("err.recipe_invalid")
-	if s.start(recipe_id, -1, quality_bonus + grow_light_bonus(uid)):
+	if s.start(recipe_id, -1, quality_bonus + grow_light_bonus(uid) + scissors_bonus(uid)):
 		return {"ok": true}
 	return _err(s.last_error)
 
@@ -1957,6 +1999,11 @@ func store_furniture(key: String) -> Dictionary:
 	mail.put_stored(fid)
 	return {"ok": true, "id": fid}
 
+## Scissors in your bag: clean cuts at every rolling table.
+func scissors_bonus(uid: String) -> int:
+	var st: Station = stations.get(uid)
+	return 6 if st != null and st.kind() == "roller" and player_inv.count("scissors") > 0 else 0
+
 ## Grow lights standing in the same place help the beds along.
 func grow_light_bonus(uid: String) -> int:
 	var st: Station = stations.get(uid)
@@ -2043,6 +2090,7 @@ func to_dict() -> Dictionary:
 		"police": police.to_dict(), "street": street.to_dict(),
 		"wardrobe": wardrobe.to_dict(), "fleet": fleet.to_dict(), "pawn": pawn.to_dict(), "combat": combat.to_dict(), "finds": finds.to_dict(),
 		"market": market.to_dict(), "guns": guns.to_dict(), "night_market": night_market.to_dict(), "mail": mail.to_dict(),
+		"vitals": vitals.to_dict(), "shisha": shisha.to_dict(),
 	}
 
 func load_dict(d: Dictionary) -> void:
@@ -2138,3 +2186,5 @@ func load_dict(d: Dictionary) -> void:
 	guns.load_dict(Dictionary(d.get("guns", {})))
 	night_market.load_dict(Dictionary(d.get("night_market", {})))
 	mail.load_dict(Dictionary(d.get("mail", {})))
+	vitals.load_dict(Dictionary(d.get("vitals", {})))
+	shisha.load_dict(Dictionary(d.get("shisha", {})))

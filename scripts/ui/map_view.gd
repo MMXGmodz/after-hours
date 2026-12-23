@@ -251,6 +251,9 @@ func pois() -> Array:
 		if bool(plan.venues[v].get("secret", false)) and not s.finds.known(v):
 			continue
 		var vr: Rect2 = plan.venues[v]["rect"]
+		if Game.db.properties.has(v):
+			out.append(["home", vr.get_center(), String(plan.venues[v]["name_key"]), not s.properties.has(v)])
+			continue
 		out.append([v, vr.get_center(), String(plan.venues[v]["name_key"]), false])
 	for did in Game.db.dealers:
 		var sp: Array = Game.db.dealers[did].get("spot", [0, 0])
@@ -276,7 +279,7 @@ func _draw_icons() -> void:
 		draw_icon(String(poi[0]), p, 8.0 if poi[0] == "atm" else 11.0, bool(poi[3]))
 		# shops and properties get a name above the icon; the rest is in the legend
 		var key := String(poi[2])
-		if key != "" and String(poi[0]) in ["shop", "home", "casino", "station", "clothes", "pawn", "autos"] and zoom > 1.8:
+		if key != "" and String(poi[0]) in ["shop", "home", "casino", "station", "clothes", "pawn", "autos", "weed", "shisha"] and zoom > 1.8:
 			_center_text(font, Loc.t(key), p + Vector2(0, -16), 11, LABEL if not poi[3] else LABEL.darkened(0.35))
 
 ## One round map icon; also used by the legend.
@@ -352,6 +355,21 @@ func draw_icon(kind: String, p: Vector2, r: float, dim: bool = false) -> void:
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-0.4, -0.06) * r, p + Vector2(-0.24, -0.42) * r, p + Vector2(0.2, -0.42) * r, p + Vector2(0.42, -0.06) * r]), Color(1, 1, 1, a))
 			for q in [-0.36, 0.36]:
 				draw_circle(p + Vector2(q, 0.32) * r, r * 0.17, Color(0.2, 0.1, 0.05, a))
+		"weed":
+			draw_circle(p, r, Color(0.2, 0.5, 0.22, a))
+			for k in 5:
+				var d := Vector2.UP.rotated((k - 2) * 0.62)
+				var q := Vector2(-d.y, d.x)
+				var l := r * (0.82 - 0.1 * absf(k - 2))
+				var o := p + Vector2(0, 0.3) * r
+				draw_colored_polygon(PackedVector2Array([o, o + d * l * 0.55 + q * r * 0.13, o + d * l, o + d * l * 0.55 - q * r * 0.13]), Color(0.75, 1.0, 0.6, a))
+			draw_line(p + Vector2(0, 0.3) * r, p + Vector2(0, 0.66) * r, Color(0.75, 1.0, 0.6, a), 1.5)
+		"shisha":
+			draw_circle(p, r, Color(0.42, 0.2, 0.55, a))
+			draw_circle(p + Vector2(0, 0.38) * r, r * 0.3, Color(0.5, 0.85, 1.0, a))
+			draw_rect(Rect2(p + Vector2(-0.07, -0.42) * r, Vector2(0.14, 0.6) * r), Color(1.0, 0.85, 0.5, a))
+			draw_rect(Rect2(p + Vector2(-0.24, -0.54) * r, Vector2(0.48, 0.16) * r), Color(1.0, 0.5, 0.2, a))
+			draw_arc(p + Vector2(0.3, 0.05) * r, r * 0.3, -PI / 2, PI / 2, 10, Color(1, 1, 1, a), 1.5)
 		"player":
 			draw_circle(p, r, Color(0.2, 0.5, 1.0))
 		_:
@@ -382,7 +400,7 @@ func _draw_live() -> void:
 
 func _draw_legend() -> void:
 	var font := get_theme_default_font()
-	var items := [["shop", "map.legend_shop"], ["clothes", "map.clothes"], ["pawn", "map.pawn"], ["autos", "map.autos"], ["atm", "map.atm"], ["station", "map.police_station"], ["police", "map.checkpoint"],
+	var items := [["shop", "map.legend_shop"], ["clothes", "map.clothes"], ["pawn", "map.pawn"], ["autos", "map.autos"], ["weed", "map.weed"], ["shisha", "map.shisha"], ["atm", "map.atm"], ["station", "map.police_station"], ["police", "map.checkpoint"],
 		["home", "map.legend_property"], ["dealer", "map.legend_dealer"], ["casino", "map.legend_casino"], ["player", "map.legend_you"]]
 	var x := 14.0
 	var y := size.y - 15.0

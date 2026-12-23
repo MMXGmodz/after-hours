@@ -34,7 +34,7 @@ func _init(p_session: GameSession) -> void:
 
 func weapon(id: String) -> Dictionary:
 	var it := s.db.item(id)
-	return it if String(it.get("category", "")) == "weapon" else {}
+	return it if it.has("damage") and String(it.get("category", "")) in ["weapon", "tool"] else {}
 
 static func foe(kind: String) -> Dictionary:
 	return FOES.get(kind, FOES["passer"])

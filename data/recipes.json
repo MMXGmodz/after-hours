@@ -697,5 +697,62 @@
     "quality_from": "c2b",
     "quality_add": 8,
     "per_batch_time": false
+  },
+  "roll_joint_carbon": {
+    "name_key": "recipe.roll_joint_carbon",
+    "station_kind": "roller",
+    "inputs": {
+      "haze_herb": 2,
+      "rolling_papers": 2,
+      "carbon_filter": 2
+    },
+    "outputs": {
+      "joint": 2
+    },
+    "minutes": 10,
+    "base_quality": 60,
+    "minigame": "roll"
+  },
+  "mix_lean": {
+    "name_key": "recipe.mix_lean",
+    "station_kind": "mixer",
+    "inputs": {
+      "nightberry": 2,
+      "spryte_can": 2
+    },
+    "outputs": {
+      "lean": 3
+    },
+    "minutes": 25,
+    "base_quality": 45,
+    "minigame": "stir"
+  },
+  "boost_joint": {
+    "name_key": "recipe.boost_joint",
+    "station_kind": "mixstation",
+    "inputs": {
+      "joint": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "joint": 2
+    },
+    "minutes": 20,
+    "quality_from": "joint",
+    "per_batch_time": false
+  },
+  "boost_lean": {
+    "name_key": "recipe.boost_lean",
+    "station_kind": "mixstation",
+    "inputs": {
+      "lean": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "lean": 2
+    },
+    "minutes": 20,
+    "quality_from": "lean",
+    "per_batch_time": false
   }
 }

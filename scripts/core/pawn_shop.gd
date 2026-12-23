@@ -9,7 +9,7 @@ const LOAN := 0.7            # part of the sale price you get as a loan
 const FEE := 1.2             # what it costs to get the piece back
 const DAYS := 3
 const MAX_TICKETS := 5
-const BUYS := {"valuable": 0.8, "weapon": 0.5, "additive": 0.4, "packaging": 0.4, "ingredient": 0.35}
+const BUYS := {"valuable": 0.8, "weapon": 0.5, "tool": 0.4, "additive": 0.4, "packaging": 0.4, "ingredient": 0.35}
 
 var s: GameSession
 var sold: Dictionary = {}    # stock index -> true (today)

@@ -84,6 +84,31 @@ func _lamp(p: Vector3) -> void:
 	world.street_lights.append(l)
 
 # ------------------------------------------------------------------ gas station
+## Shelf with the real goods of the shop, three boards of seven.
+func _goods_shelf(pos: Vector3, yaw: float, rows: Array) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	body.rotation.y = yaw
+	add_child(body)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(3.2, 1.9, 0.5)
+	cs.shape = sh
+	cs.position.y = 0.95
+	body.add_child(cs)
+	Geo.box(body, Vector3(3.2, 1.9, 0.04), Vector3(0, 0.95, -0.24), Color(0.9, 0.9, 0.92), false)
+	for sx in [-1.6, 1.6]:
+		Geo.box(body, Vector3(0.05, 1.9, 0.5), Vector3(sx, 0.95, 0), Color(0.85, 0.2, 0.25), false)
+	for i in rows.size():
+		var y := 1.3 - i * 0.56
+		Geo.box(body, Vector3(3.2, 0.03, 0.46), Vector3(0, y, 0), Color(0.8, 0.8, 0.83), false)
+		Geo.box(body, Vector3(3.2, 0.06, 0.02), Vector3(0, y, 0.235), Color(1.0, 0.85, 0.2), false)
+		for k in (rows[i] as Array).size():
+			for d in 2:
+				var m := ItemModels.build(body, String(rows[i][k]))
+				m.scale = Vector3.ONE * 0.95
+				m.position = Vector3(-1.35 + k * 0.45, y + 0.015, 0.06 - d * 0.17) if d == 0 or String(rows[i][k]) in ["red_bolt", "cola_can", "fanto_can", "spryte_can"] else Vector3(0, -5, 0)
+
 func _gas_station() -> void:
 	var c := FUEL
 	Geo.box(self, Vector3(16, 0.05, 12), c + Vector3(0, 0.025, -1), Color(0.22, 0.22, 0.24), false)
@@ -121,8 +146,8 @@ func _gas_station() -> void:
 	Geo.label(self, "24/7 SHOP", shop + Vector3(0, 2.95, -2.7), 60, Color(1, 1, 1)).rotation.y = PI
 	Geo.box(self, Vector3(8, 0.04, 5), shop + Vector3(0, 0.03, 0), Color(0.7, 0.7, 0.72), false)
 	Geo.box(self, Vector3(3.0, 1.0, 0.7), shop + Vector3(0, 0.5, 1.2), Color(0.3, 0.3, 0.34))
-	Decor.filled_shelf(self, shop + Vector3(-3.5, 0, 0.6), 2.4, 1.8, 0.5, PI / 2, 41)
-	Decor.filled_shelf(self, shop + Vector3(3.5, 0, 0.6), 2.4, 1.8, 0.5, -PI / 2, 47)
+	_goods_shelf(shop + Vector3(-3.55, 0, 0.2), PI / 2, [["red_bolt", "cola_can", "fanto_can", "spryte_can", "red_bolt", "cola_can", "milk"], ["donut", "beans", "corn", "banana", "tomato", "beans", "milk"], ["flour", "coffee_beans", "chili", "tabasco", "donut", "coffee_beans", "beans"]])
+	_goods_shelf(shop + Vector3(3.55, 0, 0.2), -PI / 2, [["mouthwash", "paracetamol", "hairspray", "lighter", "mouthwash", "paracetamol", "hairspray"], ["lighter", "rolling_papers", "filter_tip", "tabasco", "lighter", "donut", "chili"], ["petrol", "motor_oil", "car_battery", "motor_oil", "petrol", "car_battery", "motor_oil"]])
 	var clerk := _it(shop + Vector3(0, 0, 1.9), Vector3(1.2, 1.8, 0.6), "prompt.fuel", {})
 	Character.build(clerk, {"skin": "#e0b48c", "shirt": "#c8323c", "pants": "#22232a", "hair": "#6b3a1a", "hair_style": "bun", "height": 1.68})
 	var counter := _it(shop + Vector3(0, 0, 0.95), Vector3(3.0, 1.1, 0.3), "prompt.fuel", {})

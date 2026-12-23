@@ -766,6 +766,30 @@ static func show_effects(parent: Node3D, variant: String, seconds: float = 40.0)
 				l.position = Vector3(0, 1.2, 0)
 				fx.add_child(l)
 				tw.parallel().tween_property(l, "light_energy", 0.2, 0.15).set_trans(Tween.TRANS_BOUNCE)
+			"gas":
+				_particles(fx, Vector3(0, 0.85, 0.25), Color(0.62, 0.78, 0.25, 0.4), 0.16, Vector3(0, 0.35, 0.5), 0.12, 24, false, 1.8)
+			"popcorn":
+				_particles(fx, Vector3(0, 1.75, 0), Color(1.0, 0.95, 0.75), 0.045, Vector3(0, 1.5, 0), 0.22, 26, false, 1.0)
+			"pale", "red", "black":
+				var tint: Color = {"pale": Color(0.95, 0.96, 1.0), "red": Color(0.9, 0.16, 0.12), "black": Color(0.07, 0.065, 0.07)}[v]
+				for n in skins:
+					var m := ((n as MeshInstance3D).material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+					(n as MeshInstance3D).material_override = m
+					m.albedo_color = tint
+					if v == "black":
+						m.roughness = 0.12
+						m.clearcoat_enabled = true
+			"fro":
+				var hd := body.get_node_or_null("Head") as Node3D
+				if hd != null:
+					for k in 26:
+						var up := 1.0 - 0.95 * (k + 0.5) / 26.0
+						var ring := sqrt(1.0 - up * up)
+						var a2 := k * 2.4
+						var dir := Vector3(cos(a2) * ring, up, sin(a2) * ring)
+						if dir.z < -0.45 and dir.y < 0.45:
+							continue
+						_mesh(hd, _sphere(0.115), Vector3(0, 0.13, 0.03) + dir * 0.17, Color(0.2, 0.11, 0.06)).set_meta("fx_added", true)
 			"cyclops":
 				var head := body.get_node_or_null("Head") as Node3D
 				if head != null:

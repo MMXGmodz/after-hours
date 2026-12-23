@@ -4,7 +4,7 @@ extends ModalPanel
 ## on the right. Supplies go through the cart (one checkout, all or nothing),
 ## equipment is bought straight from its card.
 
-const CATS := ["all", "ingredient", "additive", "packaging", "equipment"]
+const CATS := ["all", "ingredient", "additive", "packaging", "smokable", "tool", "equipment"]
 const CARD := Vector2(148, 172)
 
 var shop_id := "kessler"
@@ -67,7 +67,12 @@ func refresh() -> void:
 
 func _build_tabs() -> void:
 	UIKit.clear(tabs)
-	for c in CATS:
+	var there := {"all": true}
+	for e in Game.db.shops[shop_id]["items"]:
+		there[ItemIcon.category_of(String(e["item"]))] = true
+	if not Game.db.shops[shop_id].get("equipment", []).is_empty():
+		there["equipment"] = true
+	for c in CATS.filter(func(x: String) -> bool: return there.has(x)):
 		var cat: String = c
 		var b := UIKit.button(tabs, Loc.t("cat." + cat), func() -> void:
 			category = cat
