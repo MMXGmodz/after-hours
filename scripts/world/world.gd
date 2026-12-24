@@ -17,12 +17,18 @@ var homes: Dictionary = {}
 var markers: Dictionary = {}
 var vat_mesh: Node3D
 var shelf_mesh: Node3D
+var desk_node: Interactable
+var nav: NavGraph
+var passersby: Array = []
+## Building footprints for the phone map: [Rect2 (x,z), Color, label].
+var map_rects: Array = []
 
 const ROOM := Vector3(-18, 0, -12)
 const SHOP := Vector3(16, 0, -12)
 
 func _ready() -> void:
 	add_to_group("world")
+	nav = NavGraph.from_file()
 	_build_environment()
 	_build_city()
 	_build_room()
@@ -36,6 +42,7 @@ func _ready() -> void:
 	if not ps.is_empty():
 		player.load_state(ps)
 	_build_npcs()
+	_build_passersby()
 	ui = UIRoot.new()
 	add_child(ui)
 	ui.build(player, self)
@@ -113,15 +120,23 @@ func _build_city() -> void:
 	# north row (behind room and shop)
 	var north := [[-42, 14, 10, Color(0.22, 0.2, 0.26)], [-1, 12, 9, Color(0.2, 0.24, 0.26)], [36, 16, 12, Color(0.24, 0.2, 0.2)]]
 	for b in north:
-		Geo.box(self, Vector3(b[1], b[2], 12), Vector3(b[0], b[2] / 2.0, -14), b[3])
+		_bld(Vector3(b[1], b[2], 12), Vector3(b[0], b[2] / 2.0, -14), b[3])
 	Geo.box(self, Vector3(12, 9, 2), Vector3(-18, 4.5, -16.6), Color(0.25, 0.22, 0.3))
 	Geo.box(self, Vector3(14, 8, 2), Vector3(16, 4, -17.1), Color(0.26, 0.24, 0.22))
-	# Juno's place door (north building)
-	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(8, 1.15, -7.9), Color(0.5, 0.2, 0.6), false, 0.6)
+	# narrow house between the middle block and Kessler: Juno's studio
+	_bld(Vector3(5.4, 7, 10), Vector3(8, 3.5, -13), Color(0.24, 0.18, 0.28))
+	# filler between Lantern Room and the middle block
+	_bld(Vector3(5.5, 6, 10), Vector3(-10.25, 3, -13), Color(0.2, 0.2, 0.24))
+	_bld(Vector3(5.5, 8, 10), Vector3(-25.75, 4, -13), Color(0.22, 0.2, 0.22))
 	# south row
-	Geo.box(self, Vector3(20, 10, 10), Vector3(-31, 5, 16), Color(0.14, 0.12, 0.2))
-	Geo.box(self, Vector3(22, 7, 6), Vector3(4, 3.5, 15), Color(0.2, 0.2, 0.22))
-	Geo.box(self, Vector3(6, 12, 6), Vector3(18, 6, 15), Color(0.18, 0.2, 0.25))
+	_bld(Vector3(20, 10, 10), Vector3(-31, 5, 16), Color(0.14, 0.12, 0.2))
+	_bld(Vector3(22, 7, 6), Vector3(4, 3.5, 15), Color(0.2, 0.2, 0.22))
+	_bld(Vector3(6, 12, 6), Vector3(18, 6, 15), Color(0.18, 0.2, 0.25))
+	# crosswalks
+	for cx in [-44, -20, 8, 28]:
+		for i in 6:
+			Geo.box(self, Vector3(2.4, 0.025, 0.6), Vector3(cx, 0.03, -3.75 + i * 1.5), Color(0.85, 0.85, 0.85), false)
+	_build_park()
 	# pier + water
 	Geo.box(self, Vector3(20, 0.06, 6), Vector3(34, 0.03, 11), Color(0.35, 0.28, 0.2))
 	Geo.box(self, Vector3(30, 0.05, 20), Vector3(34, -0.02, 24), Color(0.05, 0.12, 0.2), false, 0.15)
@@ -142,6 +157,21 @@ func _build_city() -> void:
 	# neon identity
 	Geo.label(self, "PORT VESPER", Vector3(-1, 10.5, -7.9), 220, UIKit.ACCENT)
 	Geo.label(self, "LANTERN ROW", Vector3(-1, 9.2, -7.9), 110, UIKit.ACCENT2)
+
+func _bld(size: Vector3, pos: Vector3, color: Color) -> void:
+	Geo.box(self, size, pos, color)
+	map_rects.append([Rect2(pos.x - size.x / 2, pos.z - size.z / 2, size.x, size.z), color.lightened(0.15)])
+
+func _build_park() -> void:
+	var c := Vector3(-48.5, 0, 14)
+	Geo.box(self, Vector3(13, 0.05, 12), c + Vector3(0, 0.03, 0), Color(0.12, 0.25, 0.12), false)
+	map_rects.append([Rect2(c.x - 6.5, c.z - 6, 13, 12), Color(0.15, 0.35, 0.15)])
+	for p in [Vector3(-52, 0, 17), Vector3(-45, 0, 18.5), Vector3(-50.5, 0, 10.5), Vector3(-43.5, 0, 13)]:
+		Geo.cylinder(self, 0.18, 2.4, p + Vector3(0, 1.2, 0), Color(0.3, 0.22, 0.15))
+		var crown := Geo.cylinder(self, 1.3, 1.8, p + Vector3(0, 3.1, 0), Color(0.15, 0.4, 0.2))
+		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	Geo.box(self, Vector3(2.0, 0.45, 0.6), Vector3(-47, 0.23, 13.2), Color(0.4, 0.3, 0.2))
+	Geo.label(self, Loc.t("spot.park"), Vector3(-48.5, 2.2, 8.3), 80, Color(0.7, 1, 0.7)).rotation.y = PI
 
 # ------------------------------------------------------------------ player room
 func _build_room() -> void:
@@ -178,6 +208,26 @@ func _build_room() -> void:
 	bed.action_cb = func(_p: Node) -> void: _sleep()
 	# Wall note for orientation
 	Geo.label(self, Loc.t("world.room_note"), ROOM + Vector3(0, 2.0, -3.38), 40, Color(1, 0.95, 0.8))
+	map_rects.append([Rect2(ROOM.x - 4.5, ROOM.z - 3.5, 9, 7), Color(0.55, 0.45, 0.65)])
+	# Soldering desk (only present once bought)
+	desk_node = _interactable(ROOM + Vector3(3.3, 0, 1.9), Vector3(1.6, 1.0, 0.9), "prompt.use_station", {"name": Loc.t("station.desk_basic")})
+	Geo.box(desk_node, Vector3(1.6, 0.08, 0.9), Vector3(0, 0.82, 0), Color(0.35, 0.3, 0.28), false)
+	for dx in [-0.7, 0.7]:
+		Geo.box(desk_node, Vector3(0.08, 0.8, 0.8), Vector3(dx, 0.4, 0), Color(0.25, 0.25, 0.25), false)
+	Geo.box(desk_node, Vector3(0.6, 0.04, 0.4), Vector3(-0.2, 0.88, 0), Color(0.1, 0.5, 0.25), false, 0.4)
+	Geo.cylinder(desk_node, 0.05, 0.3, Vector3(0.5, 1.0, -0.2), Color(1.0, 0.5, 0.2), 1.5)
+	desk_node.action_cb = func(_p: Node) -> void:
+		if Game.session.stations.has("room_desk"):
+			ui.open_station(Game.session.stations["room_desk"])
+	# Drop locker outside, next to the laundromat entrance (supplier deliveries)
+	var locker := _interactable(Vector3(-14.4, 0, -8.15), Vector3(1.0, 1.9, 0.5), "prompt.open", {"name": Loc.t("station.drop_locker")})
+	Geo.box(locker, Vector3(1.0, 1.9, 0.5), Vector3(0, 0.95, 0), Color(0.35, 0.4, 0.45), false)
+	for i in 3:
+		Geo.box(locker, Vector3(0.9, 0.55, 0.04), Vector3(0, 0.35 + i * 0.6, 0.26), Color(0.45, 0.5, 0.55), false)
+	Geo.box(locker, Vector3(0.12, 0.12, 0.05), Vector3(0.35, 1.75, 0.27), UIKit.ACCENT, false, 2.0)
+	locker.action_cb = func(_p: Node) -> void:
+		var st: Dictionary = Game.session.storages["laundry_drop"]
+		ui.open_container(st["inv"], Loc.t("station.drop_locker"))
 
 func _refresh_equipment() -> void:
 	UIKit.clear(vat_mesh)
@@ -194,6 +244,9 @@ func _refresh_equipment() -> void:
 	for i in (4 if large else 3):
 		Geo.box(shelf_mesh, Vector3(0.62, 0.05, 1.82), Vector3(0, 0.3 + i * 0.5, 0), Color(0.5, 0.42, 0.3), false)
 	(shelf_mesh.get_parent() as Interactable).prompt_args = {"name": Loc.t("station." + String(Game.session.equipment.get("shelf", "shelf_small")))}
+	var has_desk: bool = Game.session.stations.has("room_desk")
+	desk_node.visible = has_desk
+	desk_node.collision_layer = (1 | 2) if has_desk else 0
 
 func _sleep() -> void:
 	var s := Game.session
@@ -202,6 +255,8 @@ func _sleep() -> void:
 		s.toast.emit(Loc.t("err.too_early_sleep"))
 		return
 	s.sleep_until_morning()
+	for n in npcs.values():
+		(n as CustomerNPC).snap_to_schedule()
 	Game.save_game()
 	s.toast.emit(Loc.t("toast.slept"))
 
@@ -238,8 +293,14 @@ func _build_shop() -> void:
 
 # ------------------------------------------------------------------ meeting spots
 func _build_spots() -> void:
-	spots = {"club_door": Vector3(-28, 0, 9.6), "mural_wall": Vector3(2, 0, 10.6), "pier": Vector3(32, 0, 10.0)}
-	homes = {"club_home": Vector3(-38, 0, 10.6), "juno_home": Vector3(8, 0, -7.4), "sable_home": Vector3(43, 0, 9.0)}
+	for pname in ["club_door", "mural_wall", "pier"]:
+		spots[pname] = nav.place_pos(pname)
+	for pname in nav.places:
+		homes[pname] = nav.place_pos(pname)
+	# doors of the new homes
+	for door in [[Vector3(-44, 1.15, -7.95), Color(0.3, 0.5, 0.8)], [Vector3(-4, 1.15, -7.95), Color(0.8, 0.5, 0.3)], [Vector3(8, 1.15, -7.95), Color(0.5, 0.2, 0.6)]]:
+		Geo.box(self, Vector3(1.4, 2.3, 0.1), door[0], door[1], false, 0.6)
+	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(18, 1.15, 11.95), Color(0.9, 0.7, 0.2), false, 0.6)
 	# club "The Hum"
 	Geo.box(self, Vector3(1.8, 2.5, 0.1), Vector3(-28, 1.25, 10.95), Color(1.0, 0.3, 0.8), false, 1.2)
 	Geo.label(self, "THE HUM", Vector3(-31, 6.5, 10.9), 160, UIKit.ACCENT2).rotation.y = PI
@@ -275,17 +336,28 @@ func _update_markers() -> void:
 			(m.get_node("Label") as Label3D).text = "%s\n%d× · %s–%s" % [Game.session.contact_name(x.customer), x.qty, Game.session._fmt_time(x.window_start), Game.session._fmt_time(x.window_end)]
 
 func _build_npcs() -> void:
-	var colors := {"otto": Color(0.8, 0.4, 0.2), "juno": Color(0.3, 0.8, 0.7), "sable": Color(0.7, 0.3, 0.9)}
+	var colors := {"otto": Color(0.8, 0.4, 0.2), "juno": Color(0.3, 0.8, 0.7), "sable": Color(0.7, 0.3, 0.9),
+		"pike": Color(0.6, 0.6, 0.2), "ines": Color(0.9, 0.5, 0.6), "wren": Color(0.3, 0.5, 0.95)}
 	for cid in Game.db.customers:
 		var d: Dictionary = Game.db.customers[cid]
 		var n := CustomerNPC.new()
 		n.customer_id = cid
-		n.spot_pos = spots[String(d["spot"])]
-		n.home_pos = homes[String(d["home"])]
+		n.nav = nav
+		n.spot_pos = nav.place_pos(String(d["spot"]))
+		n.home_pos = nav.place_pos(String(d["home"]))
 		n.color = colors.get(cid, Color.GRAY)
 		add_child(n)
 		n.build()
 		npcs[cid] = n
+
+func _build_passersby() -> void:
+	var cols := [Color(0.35, 0.35, 0.4), Color(0.45, 0.3, 0.3), Color(0.3, 0.4, 0.35), Color(0.5, 0.45, 0.35), Color(0.25, 0.3, 0.45)]
+	for i in 8:
+		var p := Passerby.new()
+		p.nav = nav
+		add_child(p)
+		p.build(1000 + i * 17, cols[i % cols.size()])
+		passersby.append(p)
 
 func _interactable(pos: Vector3, size: Vector3, key: String, args: Dictionary) -> Interactable:
 	var it := Interactable.new()

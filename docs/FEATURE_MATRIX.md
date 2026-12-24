@@ -25,8 +25,8 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Begehbare Innenräume | S1 (Properties) | live | Zimmer über dem Waschsalon, Laden „Kessler Supply“ | M1 | Spieler betritt Zimmer und Laden | M1-fertig |
 | Tag/Nacht, Uhrzeit, Kalender | AUF | unverifiziert | `GameClock`: 1 s = 1 Spielminute, Wochentage, Lichtzyklus | M1 | Uhr läuft, Licht wechselt, Tag springt nach 24 h | M1-fertig |
 | Geschäftszeiten | AUF | unverifiziert | Shop 07–22 Uhr, Kunden mit Aktivzeiten | M1 | Kauf außerhalb Öffnungszeit abgelehnt | M1-fertig |
-| NPC-Tagesabläufe | S3 (NPC-Pathfinding-Fixes) | live | Kunden wechseln Zuhause ↔ Treffpunkt nach Plan | M2 | NPC an Ort X zu Zeit Y | teilweise |
-| Navigation, Karte, Marker | S3 (Fahrzeuge auf Karte) | live | Weltmarker für aktive Deals; Handy-Karte | M2 | Marker zeigt Treffpunkt | teilweise (Marker) |
+| NPC-Tagesabläufe | S3 (NPC-Pathfinding-Fixes) | live | Kunden wechseln Zuhause ↔ Treffpunkt nach Plan | M2 | NPC an Ort X zu Zeit Y | erledigt (M2: Stundenplan + Wegpunkte, `test_nav`, E2E) |
+| Navigation, Karte, Marker | S3 (Fahrzeuge auf Karte) | live | Weltmarker für aktive Deals; Handy-Karte | M2 | Marker zeigt Treffpunkt | erledigt (Weltmarker + Handy-Karte) |
 | Zu Fuß / Skateboard / Fahrzeuge | S1 („walk, skate or drive“) | live | Laufen + Sprint; Board/Fahrzeug später | M3 | Fahrzeug fährt, parkt, wird gespeichert | offen |
 
 ## B. Spieler & Bedienung
@@ -46,11 +46,11 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
-| Mehrere Produktfamilien mit eigenen Stationen | S1 („each one with its own production process“), S4 (neue Familie abgestimmt) | live / geplant | Familie 1 „Lumen“ (fiktive Leuchttinte); weitere in M2 | M1/M2 | Jede Familie hat eigene Stationskette | teilweise (1 Familie) |
+| Mehrere Produktfamilien mit eigenen Stationen | S1 („each one with its own production process“), S4 (neue Familie abgestimmt) | live / geplant | Familie 1 „Lumen“ (fiktive Leuchttinte); weitere in M2 | M1/M2 | Jede Familie hat eigene Stationskette | teilweise (2 Familien: Lumen, Pulse) |
 | Chargen, Mengen, Wartezeiten | S1 | live (Details unverifiziert) | Rezepte mit Batchgröße, Kapazität, Dauer | M1 | Unit-Test Produktion | M1-fertig |
 | Qualität | unverifiziert | unverifiziert | 0–100, Stufen Trüb/Klar/Hell/Strahlend | M1 | Qualität beeinflusst Preis/Vertrauen | M1-fertig |
 | Interaktive Stationsarbeit | unverifiziert | unverifiziert | Rühr-Minispiel am Mischkessel (Timing) | M1 | Minispiel-Score ändert Qualität | M1-fertig |
-| Mischen mit entdeckbaren Varianten, Rezeptbuch | S1 („special recipes … variants“) | live | Additive → Varianten mit Effekt-Tags, Rezeptbuch im Handy | M2 | Neue Variante wird entdeckt + gespeichert | offen |
+| Mischen mit entdeckbaren Varianten, Rezeptbuch | S1 („special recipes … variants“) | live | Additive → Varianten mit Effekt-Tags, Rezeptbuch im Handy | M2 | Neue Variante wird entdeckt + gespeichert | erledigt (`test_m2_variants`, `test_save`) |
 | Verpackung & Labels | unverifiziert | unverifiziert | Abfüllbank: Phiole; mit Label = „Marken-Phiole“ | M1 | Rezept verbraucht Label | M1-fertig |
 | Lagerung, Weitertransport | S1 (Lieferketten) | live | Regale als Container; Transfer ohne Verlust | M1/M3 | Erhaltungstest Transfer | M1-fertig |
 
@@ -59,9 +59,9 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
 | Shops | S5 (neue Shops) | live | Kessler Supply (Zutaten + Geräte) | M1 | Kauf zieht Geld ab, legt Ware ins Inventar | M1-fertig |
-| Lieferanten, Bestellungen, Abholpunkte | S1 („work with suppliers“) | live (Details unverifiziert) | Lieferant mit Vorbestellung + Dead-Drop | M2 | Bestellung kommt nach Frist an | offen |
+| Lieferanten, Bestellungen, Abholpunkte | S1 („work with suppliers“) | live (Details unverifiziert) | Lieferant mit Vorbestellung + Dead-Drop | M2 | Bestellung kommt nach Frist an | erledigt (Vex + Abholfach, `test_m2_trade`, E2E) |
 | Individuelle Kunden (Vorlieben, Vertrauen, Budget, Nachfrage) | S1 („satisfy your customers“) | live (Details unverifiziert) | 3 Kunden mit Qualitätsschwelle, Budget, Preisanker, Vertrauen | M1 | Unit-Test Kunden/Deals | M1-fertig |
-| Akquise, Stammkunden, Ruf | unverifiziert | unverifiziert | Empfehlungen ab Vertrauen ≥ X, Ruf pro Viertel | M2 | Neuer Kunde nach Empfehlung | offen |
+| Akquise, Stammkunden, Ruf | unverifiziert | unverifiziert | Empfehlungen ab Vertrauen ≥ X, Ruf pro Viertel | M2 | Neuer Kunde nach Empfehlung | teilweise (Empfehlungen ja, Ruf pro Viertel → M3) |
 | Angebote / Gegenangebote | unverifiziert | unverifiziert | Kunde bietet, Spieler kann +10/+20 % kontern | M1 | Konter-Wahrscheinlichkeit deterministisch testbar | M1-fertig |
 | Lieferzeitfenster, verpasste Deals, Reklamationen | unverifiziert | unverifiziert | Fenster mit Ablauf; verpasst = Vertrauensverlust; schlechte Qualität = Beschwerde | M1 | Unit-Test verpasster Deal | M1-fertig |
 | Provisionshändler mit Bestand + Kunden | S1 („hire dealers“) | live | Vertriebler mit eigenem Lager, Provision, Kundenzuordnung | M3 | Händler verkauft offline | offen |
@@ -88,7 +88,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
 | Einführungsquests | unverifiziert | unverifiziert | Tutorial-Kette mit Kontakt „Mara“ | M1 | Kette ist durchspielbar | M1-fertig |
-| Story/Nebenaufträge | S2 (neue Quests) | live | Datengetriebene Quests | M2 | Quest aus JSON läuft | offen |
+| Story/Nebenaufträge | S2 (neue Quests) | live | Datengetriebene Quests | M2 | Quest aus JSON läuft | erledigt (Haupt- + Nebenaufträge) |
 | XP/Ränge, Freischaltungen | unverifiziert | unverifiziert | XP pro Deal, Ränge schalten Shop-Artikel frei | M1/M2 | Rang-Up schaltet Artikel frei | teilweise |
 | Keine Sackgasse | AUF | – | Notfall-Gefallen von Mara bei Pleite | M1 | Test: pleite → Gefallen | M1-fertig |
 
@@ -104,7 +104,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
-| In-Game-Handy | S2 (Handy-Nachrichten) | live | Apps: Nachrichten/Deals, Kontakte, Aufträge, Finanzen; später Karte, Shop, Personal | M1/M2 | Deal per Handy annehmen | teilweise |
+| In-Game-Handy | S2 (Handy-Nachrichten) | live | Apps: Nachrichten/Deals, Kontakte, Aufträge, Finanzen; später Karte, Shop, Personal | M1/M2 | Deal per Handy annehmen | teilweise (M2: Karte, Rezeptbuch, Lieferant, Reklamationen; Personal folgt M3) |
 | Freizeitaktivitäten (z. B. Casino-Spiele) | S3 (Blackjack) | live | Eigene Aktivitäten (z. B. Arcade) | M4 | Aktivität spielbar | offen |
 | Sound, Musik, visuelle Identität | AUF | – | Prozedurale SFX; Neon-Nacht-Stil | M1/M4 | Sound bei Kauf/Verkauf | teilweise (SFX) |
 

@@ -43,8 +43,21 @@ func possible_batches(recipe_id: String) -> int:
 	var n: int = int(definition().get("max_batches", 1))
 	var ins: Dictionary = r["inputs"]
 	for item_id in ins:
-		n = mini(n, input.count(item_id) / int(ins[item_id]))
+		var have := _additive_count() if item_id == "@additive" else input.count(item_id)
+		n = mini(n, have / int(ins[item_id]))
 	return maxi(n, 0)
+
+## The additive used by "@additive" recipes: the first additive in the input.
+func _chosen_additive() -> String:
+	for i in input.size():
+		var st := input.get_slot(i)
+		if st != null and db.is_additive(st.id):
+			return st.id
+	return ""
+
+func _additive_count() -> int:
+	var a := _chosen_additive()
+	return 0 if a == "" else input.count(a)
 
 ## Explains what is missing, for clear UI feedback.
 func missing_for(recipe_id: String) -> Dictionary:
@@ -52,7 +65,7 @@ func missing_for(recipe_id: String) -> Dictionary:
 	var miss: Dictionary = {}
 	for item_id in r.get("inputs", {}):
 		var need := int(r["inputs"][item_id])
-		var have := input.count(item_id)
+		var have := _additive_count() if item_id == "@additive" else input.count(item_id)
 		if have < need:
 			miss[item_id] = need - have
 	return miss
@@ -77,28 +90,39 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 	var def := definition()
 	var outputs: Array = []
 	var src: String = String(r.get("quality_from", ""))
-	var consumed_quality: Array = []
+	var consumed: Array = []  # [quality, variant] per consumed source unit
+	var effect := ""
+	var additive := _chosen_additive()
 	for item_id in r["inputs"]:
-		var removed: Array = input.remove(item_id, int(r["inputs"][item_id]) * batches)
+		var real_id: String = additive if item_id == "@additive" else item_id
+		if item_id == "@additive":
+			effect = db.additive_effect(additive)
+		# variants: take lowest quality first so better units are kept
+		var removed: Array = input.remove(real_id, int(r["inputs"][item_id]) * batches)
 		assert(not removed.is_empty())
 		if item_id == src:
 			for st in removed:
 				for k in st.qty:
-					consumed_quality.append(st.quality)
+					consumed.append([st.quality, st.variant])
 	for out_id in r["outputs"]:
 		var per := int(r["outputs"][out_id])
 		if src != "":
-			# Each output unit inherits the quality of the unit it came from.
-			var qcount: Dictionary = {}
-			for q in consumed_quality:
-				qcount[q] = int(qcount.get(q, 0)) + per
-			for q in qcount:
-				outputs.append({"id": out_id, "qty": qcount[q], "q": q})
+			# Each output unit inherits quality + variant of the unit it came
+			# from; "@additive" recipes add the additive's effect on top.
+			var groups: Dictionary = {}
+			var units_per_src := float(per) / float(int(r["inputs"][src]))
+			for cv in consumed:
+				var v := Effects.combine(db, String(cv[1]), effect)
+				var key := "%d|%s" % [int(cv[0]), v]
+				groups[key] = float(groups.get(key, 0.0)) + units_per_src
+			for key in groups:
+				var parts: PackedStringArray = String(key).split("|")
+				outputs.append({"id": out_id, "qty": int(round(float(groups[key]))), "q": int(parts[0]), "v": parts[1]})
 		else:
 			var q: int = clampi(int(r.get("base_quality", 50)) + int(def.get("quality_bonus", 0)) + quality_bonus, 0, 100)
 			outputs.append({"id": out_id, "qty": per * batches, "q": q})
 	var minutes: float = float(r.get("minutes", 10))
-	if src != "":
+	if src != "" and bool(r.get("per_batch_time", true)):
 		minutes *= batches  # per-unit work (bottling)
 	minutes = ceil(minutes / float(def.get("speed", 1.0)))
 	job = {"recipe": recipe_id, "batches": batches, "remaining": int(minutes), "total": int(minutes), "outputs": outputs}
@@ -124,9 +148,9 @@ func tick(minutes: int = 1) -> void:
 func _try_complete() -> void:
 	var rest: Array = []
 	for o in job["outputs"]:
-		var left := output.add(String(o["id"]), int(o["qty"]), int(o["q"]))
+		var left := output.add(String(o["id"]), int(o["qty"]), int(o["q"]), String(o.get("v", "")))
 		if left > 0:
-			rest.append({"id": o["id"], "qty": left, "q": o["q"]})
+			rest.append({"id": o["id"], "qty": left, "q": o["q"], "v": o.get("v", "")})
 	if rest.is_empty():
 		job = {}
 		last_error = ""

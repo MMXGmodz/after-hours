@@ -1,0 +1,19 @@
+{
+  "sidewalks": {"rows_z": [-6.5, 6.5], "x_from": -52, "x_to": 52, "step": 4},
+  "crossings_x": [-44, -20, 8, 28],
+  "places": {
+    "club_door":  {"pos": [-28, 9.6], "kind": "spot"},
+    "mural_wall": {"pos": [2, 10.6], "kind": "spot"},
+    "pier":       {"pos": [32, 10.0], "kind": "spot"},
+    "club_home":  {"pos": [-38, 10.4], "kind": "home"},
+    "juno_home":  {"pos": [8, -7.4], "kind": "home"},
+    "sable_home": {"pos": [43, 9.0], "kind": "home"},
+    "pike_home":  {"pos": [-44, -7.4], "kind": "home"},
+    "ines_home":  {"pos": [-4, -7.4], "kind": "home"},
+    "wren_home":  {"pos": [18, 11.4], "kind": "home"},
+    "kessler":    {"pos": [12.6, -10.2], "kind": "shop", "via": [[16, -7.2], [16, -9.4]]},
+    "laundry":    {"pos": [-15.4, -7.3], "kind": "public"},
+    "park":       {"pos": [-47, 11.5], "kind": "public"},
+    "player_room": {"pos": [-18, -7.2], "kind": "player"}
+  }
+}

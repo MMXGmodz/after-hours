@@ -3,7 +3,7 @@ extends RefCounted
 ## Profile-based JSON saves with atomic write, one rolling backup and
 ## version migration. Layout: <root>/<profile>/<slot>.json (+ .bak)
 
-const VERSION := 2
+const VERSION := 3
 static var root: String = "user://profiles"
 
 static func profile_dir(profile: String) -> String:
@@ -98,6 +98,8 @@ static func migrate(payload: Dictionary) -> Dictionary:
 		match v:
 			1:
 				g = _migrate_1_to_2(g)
+			2:
+				g = _migrate_2_to_3(g)
 		v += 1
 	return g
 
@@ -119,3 +121,14 @@ static func delete_profile(profile: String) -> void:
 	for f in d.get_files():
 		DirAccess.remove_absolute(dir.path_join(f))
 	DirAccess.remove_absolute(dir)
+
+## v3 (M2): quests became tracks, item variants, supplier orders, drop locker.
+static func _migrate_2_to_3(g: Dictionary) -> Dictionary:
+	if g.has("quest_index") and not g.has("quests"):
+		g["quests"] = {"main": int(g["quest_index"]), "side_done": []}
+		g.erase("quest_index")
+	if not g.has("discovered"):
+		g["discovered"] = {}
+	if not g.has("orders"):
+		g["orders"] = []
+	return g

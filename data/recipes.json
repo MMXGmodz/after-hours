@@ -2,8 +2,13 @@
   "mix_lumen": {
     "station_kind": "vat",
     "name_key": "recipe.mix_lumen",
-    "inputs": {"glowspore": 2, "resin": 1},
-    "outputs": {"raw_lumen": 4},
+    "inputs": {
+      "glowspore": 2,
+      "resin": 1
+    },
+    "outputs": {
+      "raw_lumen": 4
+    },
     "minutes": 60,
     "base_quality": 45,
     "minigame": "stir"
@@ -11,17 +16,83 @@
   "bottle_lumen": {
     "station_kind": "bench",
     "name_key": "recipe.bottle_lumen",
-    "inputs": {"raw_lumen": 1, "vial": 1},
-    "outputs": {"lumen_vial": 1},
+    "inputs": {
+      "raw_lumen": 1,
+      "vial": 1
+    },
+    "outputs": {
+      "lumen_vial": 1
+    },
     "minutes": 4,
     "quality_from": "raw_lumen"
   },
   "bottle_lumen_branded": {
     "station_kind": "bench",
     "name_key": "recipe.bottle_lumen_branded",
-    "inputs": {"raw_lumen": 1, "vial": 1, "label": 1},
-    "outputs": {"lumen_vial_branded": 1},
+    "inputs": {
+      "raw_lumen": 1,
+      "vial": 1,
+      "label": 1
+    },
+    "outputs": {
+      "lumen_vial_branded": 1
+    },
     "minutes": 5,
     "quality_from": "raw_lumen"
+  },
+  "infuse_lumen": {
+    "station_kind": "vat",
+    "name_key": "recipe.infuse_lumen",
+    "inputs": {
+      "raw_lumen": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "raw_lumen": 2
+    },
+    "minutes": 30,
+    "quality_from": "raw_lumen",
+    "per_batch_time": false
+  },
+  "solder_pulse": {
+    "station_kind": "desk",
+    "name_key": "recipe.solder_pulse",
+    "inputs": {
+      "blank_board": 1,
+      "copper_wire": 2
+    },
+    "outputs": {
+      "raw_pulse": 2
+    },
+    "minutes": 45,
+    "base_quality": 50,
+    "minigame": "stir"
+  },
+  "tune_pulse": {
+    "station_kind": "desk",
+    "name_key": "recipe.tune_pulse",
+    "inputs": {
+      "raw_pulse": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "raw_pulse": 2
+    },
+    "minutes": 25,
+    "quality_from": "raw_pulse",
+    "per_batch_time": false
+  },
+  "case_pulse": {
+    "station_kind": "bench",
+    "name_key": "recipe.case_pulse",
+    "inputs": {
+      "raw_pulse": 1,
+      "chip_case": 1
+    },
+    "outputs": {
+      "pulse_chip": 1
+    },
+    "minutes": 4,
+    "quality_from": "raw_pulse"
   }
 }

@@ -55,7 +55,7 @@ func test_full_m1_loop() -> void:
 				s.deliver(d.id)
 		s.advance_minutes(90)
 		if OS.get_environment("AH_VERBOSE") != "":
-			print("  iter %d day %d %s cash %d rank %d xp %d deals %d vials %d" % [guard, s.clock.day(), s.clock.time_string(), s.wallet.cash, s.rank, s.xp, s.stats["deals_done"], s.player_inv.count_family(GameSession.PRODUCT_IDS)])
+			print("  iter %d day %d %s cash %d rank %d xp %d deals %d vials %d" % [guard, s.clock.day(), s.clock.time_string(), s.wallet.cash, s.rank, s.xp, s.stats["deals_done"], s.player_inv.count_family(s.db.family_products("lumen"))])
 	t.check(s.wallet.cash > start_cash, "profit made (cash %d > %d)" % [s.wallet.cash, start_cash])
 	t.check(s.rank >= 1, "reached rank 1 for the Pro vat")
 	# --- upgrade (shop must be open)
@@ -70,13 +70,13 @@ func test_full_m1_loop() -> void:
 	t.check(SaveSystem.load_into(s2, "t_smoke"), "reload")
 	t.eq(s2.stations["room_vat"].type_id, "vat_pro", "upgrade persisted")
 	t.eq(s2.wallet.cash, s.wallet.cash, "cash persisted")
-	t.eq(s2.quest_index, s.quest_index, "quest progress persisted")
+	t.eq(s2.quests["main"], s.quests["main"], "quest progress persisted")
 	t.eq(s2.world_count("lumen_vial"), s.world_count("lumen_vial"), "products persisted")
 
 func _produce_batch(s: GameSession) -> void:
 	if not s.shop_open():
 		return
-	if s.wallet.cash < 40 or s.player_inv.count_family(GameSession.PRODUCT_IDS) >= 12:
+	if s.wallet.cash < 40 or s.player_inv.count_family(s.db.family_products("lumen")) >= 12:
 		return
 	s.buy("glowspore", 4)
 	s.buy("resin", 2)

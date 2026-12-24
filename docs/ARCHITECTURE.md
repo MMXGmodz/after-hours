@@ -10,8 +10,11 @@ lesen den Zustand und rufen **Kommandos** auf. Dadurch:
 scripts/
   core/            Simulation (kein Node, testbar)
     game_session   Zustand + Kommandos: buy, buy_equipment, station_start, collect_output,
-                   transfer, accept/counter/decline/deliver, sleep, Quests, Ränge, Miete
-    inventory      Slot-Container; Stapel nach id+Qualität; erhaltende Transfers
+                   transfer, accept/counter/decline/deliver, sleep, Quests, Ränge, Miete,
+                   place_order (Lieferant → Abholfach), refund/ignore_complaint,
+                   customer_place (Stundenplan → Ort), Entdeckungen
+    inventory      Slot-Container; Stapel nach id+Qualität+Variante; erhaltende Transfers
+    effects        Varianten = sortierte Effekt-Tags („aurora+crisp“), Reaktionen, Wertfaktor
     station        Produktionsstation mit getrenntem Eingang/Ausgang und Job; blockiert statt zu verlieren
     wallet         Bargeld/Bank + Ledger mit Kategorien
     game_clock     Spielzeit (1 s = 1 Spielminute), Stunden/Tage, Zeitbereiche über Mitternacht
@@ -20,7 +23,8 @@ scripts/
     data_db        lädt data/*.json
     loc            Texte aus i18n/<lang>.json, Platzhalter {name}
     log            Logger + Ringpuffer für das Debug-Overlay
-  world/           3D: World (baut den Block prozedural), Player, Interactable, CustomerNPC, Geo-Helfer
+  world/           3D: World (baut den Block prozedural), Player, Interactable, CustomerNPC, Passerby,
+                   NavGraph (Wegpunkte aus data/places.json, AStar3D, ohne Szene testbar), Walker, Geo-Helfer
   ui/              HUD, Handy, Shop, Station + Rühr-Minispiel, Container, Pause, Optionen, Debug
   game.gd          Autoload „Game“: DB, laufende Session, Einstellungen, Profil
   main.gd          Hauptmenü, Weltstart, CI-Modi (--e2e, --smoke-run, --shots)
@@ -41,14 +45,16 @@ UI-Panels hören auf Signale (`changed`, `deals_changed`, `message_received`, `t
 - Speichern → Laden → Weiterspielen ergibt denselben Zustand wie ohne Speichern.
 
 ## Speicherformat
-`user://profiles/<profil>/main.json` mit `{"version": 2, "saved_at", "game": {...}}`. Vor jedem Schreiben wird die
+`user://profiles/<profil>/main.json` mit `{"version": 3, "saved_at", "game": {...}}`. Vor jedem Schreiben wird die
 alte Datei zu `main.json.bak`. Beim Laden: Hauptdatei, sonst Backup. `SaveSystem.migrate` hebt alte Versionen
-schrittweise an (Beispiel v1→v2 ist implementiert und getestet). Autosave: täglich 07:00, beim Schlafen, beim Verlassen.
+schrittweise an (v1→v2 und v2→v3 sind implementiert und getestet). Autosave: täglich 07:00, beim Schlafen, beim Verlassen.
 
 ## Inhalte erweitern
 - Neues Item: Eintrag in `data/items.json` + Textschlüssel in `tools/i18n_source.py`.
 - Neues Rezept: `data/recipes.json` mit `station_kind`, `inputs`, `outputs`, `minutes`, optional `quality_from`/`minigame`.
 - Neuer Kunde: `data/customers.json` (Schwelle, Preisanker, Budget, Mengen, Vertrauen, Aktivzeiten, Treffpunkt, Freischaltung).
+- Neuer Ort: `data/places.json` (Position, optional `via`-Wegpunkte durch Türen); `test_nav` prüft Erreichbarkeit.
+- Neuer Effekt/Reaktion: `data/effects.json`; Zusatz-Item mit `"category": "additive", "effect": "<id>"`.
 - Der Test `test_i18n` schlägt fehl, wenn ein Text in DE oder EN fehlt.
 
 ## Geplante Erweiterungspunkte

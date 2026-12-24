@@ -9,6 +9,9 @@ var shops: Dictionary = {}
 var customers: Dictionary = {}
 var quests: Dictionary = {}
 var ranks: Array = []
+var effects: Dictionary = {}
+var effect_reactions: Array = []
+var effect_max_tags: int = 3
 
 func load_all(base: String = "res://data") -> bool:
 	items = _load(base + "/items.json")
@@ -18,6 +21,10 @@ func load_all(base: String = "res://data") -> bool:
 	customers = _load(base + "/customers.json")
 	quests = _load(base + "/quests.json")
 	ranks = _load(base + "/ranks.json").get("ranks", [])
+	var fx := _load(base + "/effects.json")
+	effects = fx.get("effects", {})
+	effect_reactions = fx.get("reactions", [])
+	effect_max_tags = int(fx.get("max_tags", 3))
 	return not items.is_empty() and not recipes.is_empty()
 
 func _load(path: String) -> Dictionary:
@@ -38,6 +45,8 @@ func max_stack(id: String) -> int:
 	return int(item(id).get("max_stack", 20))
 
 func item_name(id: String) -> String:
+	if id == "@additive":
+		return Loc.t("item.any_additive")
 	var key := String(item(id).get("name_key", id))
 	return Loc.t(key)
 
@@ -47,6 +56,21 @@ func products() -> Array:
 		if String(items[id].get("category", "")) == "product":
 			out.append(id)
 	return out
+
+## Product item ids of a family, in a stable order.
+func family_products(family: String) -> Array:
+	var out: Array = []
+	for id in items:
+		if String(items[id].get("category", "")) == "product" and String(items[id].get("family", "")) == family:
+			out.append(id)
+	out.sort()
+	return out
+
+func is_additive(id: String) -> bool:
+	return String(item(id).get("category", "")) == "additive"
+
+func additive_effect(id: String) -> String:
+	return String(item(id).get("effect", ""))
 
 func recipes_for_kind(kind: String) -> Array:
 	var out: Array = []

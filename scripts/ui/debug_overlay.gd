@@ -21,7 +21,7 @@ func _process(_d: float) -> void:
 	lines.append("FPS %d  draw %d  nodes %d" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), get_tree().get_node_count()])
 	lines.append("pos %s" % str(player.global_position.snapped(Vector3(0.1, 0.1, 0.1))))
 	lines.append("t=%d day=%d %s seed=%d" % [s.clock.total_minutes, s.clock.day(), s.clock.time_string(), s.seed_value])
-	lines.append("cash=%d earned=%d xp=%d rank=%d debt=%d quest=%d" % [s.wallet.cash, s.wallet.total_earned, s.xp, s.rank, s.debt, s.quest_index])
+	lines.append("cash=%d earned=%d xp=%d rank=%d debt=%d quest=%d" % [s.wallet.cash, s.wallet.total_earned, s.xp, s.rank, s.debt, int(s.quests["main"])])
 	for cid in s.customers:
 		var c: CustomerState = s.customers[cid]
 		lines.append("%s unlocked=%s trust=%.2f next=%d" % [cid, c.unlocked, c.trust, c.next_request_at - s.clock.total_minutes])

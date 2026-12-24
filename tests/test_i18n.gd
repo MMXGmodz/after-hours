@@ -35,8 +35,15 @@ func test_all_keys_translated() -> void:
 		keys[db.customers[id]["bio_key"]] = "customers"
 		keys["spot." + String(db.customers[id]["spot"])] = "customers"
 		keys["npc.%s.idle" % id] = "npc"
-	for q in db.quests["tutorial"]:
-		keys[q["text_key"]] = "quests"
+	for track in ["main", "side"]:
+		for q in db.quests[track]:
+			keys[q["text_key"]] = "quests"
+	for e in db.effects:
+		keys[db.effects[e]["name_key"]] = "effects"
+	for f in ["lumen", "pulse"]:
+		keys["family." + f] = "families"
+	for sid in db.shops:
+		keys[db.shops[sid]["name_key"]] = "shops"
 	for r in db.ranks:
 		keys[r["name_key"]] = "ranks"
 	for i in 7:

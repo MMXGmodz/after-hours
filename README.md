@@ -34,8 +34,8 @@ GODOT=/pfad/zu/godot tools/run_tests.sh
 ```
 
 Das führt aus:
-1. Unit-Tests (Inventar, Geld, Produktion, Deals/Kunden, Speichern/Laden/Migration, Übersetzungen) und den festen **Smoke-Test des ganzen Loops** (`tests/test_smoke_loop.gd`).
-2. Einen **End-to-End-Lauf in der echten Welt** (`-- --e2e`): aus dem Zimmer laufen, Shop-UI, Stationen, NPC läuft zum Treffpunkt, Übergabe, Upgrade, Speichern, Neuladen.
+1. Unit-Tests (Inventar, Geld, Produktion, Deals/Kunden, Varianten, Lieferant, Navigation, Speichern/Laden/Migration, Übersetzungen), den festen **Smoke-Test des ganzen Loops** (`tests/test_smoke_loop.gd`) und den **Balancing-Bot**, der 10 Spieltage spielt (`tests/test_economy_bot.gd`, Tabelle mit `AH_VERBOSE=1`).
+2. Einen **End-to-End-Lauf in der echten Welt** (`-- --e2e`): aus dem Zimmer laufen, Shop-UI, Stationen, NPC läuft zum Treffpunkt, Übergabe, Upgrade, Lötplatz kaufen, alle Handy-Tabs, Bestellung bei Vex bis ins Abholfach, NPC folgt seinem Stundenplan, Speichern, Neuladen.
 3. Einen 10-Sekunden-Weltlauf (`-- --smoke-run=10`).
 
 Einzelne Tests: `AH_TEST=test_deals godot --headless --path . --script res://tests/run_tests.gd`
@@ -70,7 +70,14 @@ Hinweis: Die Controller-Belegung ist implementiert, aber noch nicht an echter Ha
 7. Bei Ruf „Laterne“ und 280 $ den **Profi-Mischkessel** kaufen – er steht danach im Zimmer.
 8. Esc → Speichern → Hauptmenü → Profil fortsetzen: alles ist wie vorher.
 
+### Weiter mit M2 (ca. 20 Minuten)
+9. Handy → **Karte**: zeigt dich (Pfeil), vereinbarte Treffpunkte (Ring) und Kontakte unterwegs. Kunden haben jetzt Tagesabläufe (Juno geht z. B. morgens zu Kessler, abends in den Kanalpark).
+10. Bei Kessler einen Zusatz kaufen (z. B. Nachtbeere). Im Kessel 2 Rohes Lumen + 1 Zusatz → „Lumen mit Zusatz veredeln“. Das Ergebnis trägt einen Effekt; **Rezeptbuch** im Handy zeigt ihn. Flackern + Violett reagieren zu Aurora.
+11. **Lötplatz** bei Kessler kaufen (erscheint im Zimmer rechts vorne). Platine + Kupferdraht löten, an der Abfüllbank mit Chip-Gehäuse zu Pulse-Chips machen. Wren kauft nur Pulse.
+12. Ab Ruf „Laterne“: Handy → **Lieferant** (Vex), Warenkorb füllen, bestellen. Nach ca. 2 Spielstunden liegt alles im **Abholfach** neben dem Waschsalon.
+13. Unzufriedene Kunden reklamieren: im Deals-Tab erstatten oder ignorieren (kostet Vertrauen). Zufriedene Stammkunden empfehlen dich weiter (Pike, Ines).
+
 ## Projektstruktur
 
-Siehe `docs/ARCHITECTURE.md`. Inhalte (Items, Rezepte, Stationen, Kunden, Shop, Quests, Ränge) liegen in `data/*.json`,
+Siehe `docs/ARCHITECTURE.md`. Inhalte (Items, Rezepte, Stationen, Kunden, Shop, Quests, Ränge, Effekte, Orte) liegen in `data/*.json`,
 Texte in `i18n/de.json` / `i18n/en.json` (Quelle: `tools/i18n_source.py`).

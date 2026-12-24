@@ -10,9 +10,11 @@ signal deals_changed
 signal quest_changed
 signal equipment_changed(slot: String)
 signal rank_up(rank: int)
+signal variant_discovered(family: String, variant: String)
+signal orders_changed
 
 const RENT_PER_DAY := 25
-const PRODUCT_IDS := ["lumen_vial", "lumen_vial_branded"]
+const COMPLAINT_HOURS := 12
 
 var db: DataDB
 var clock := GameClock.new()
@@ -22,16 +24,19 @@ var seed_value: int = 0
 var player_inv: Inventory
 var storages: Dictionary = {}    # uid -> {"type": String, "inv": Inventory}
 var stations: Dictionary = {}    # uid -> Station
-var equipment: Dictionary = {}   # slot -> type id (vat, shelf, bench)
+var equipment: Dictionary = {}   # slot -> type id (vat, shelf, bench, desk)
 var customers: Dictionary = {}   # id -> CustomerState
 var deals: Array = []            # Array[Deal]
 var next_deal_id: int = 1
 var messages: Array = []         # {from, key, args, t, deal}
-var quest_index: int = 0
+var quests: Dictionary = {"main": 0, "side_done": []}
+var discovered: Dictionary = {}  # family -> Array of variant strings ("" = plain)
+var orders: Array = []           # supplier orders
+var next_order_id: int = 1
 var xp: int = 0
 var rank: int = 0
 var debt: int = 0
-var stats: Dictionary = {"produced": {}, "deals_done": 0, "sold_units": 0}
+var stats: Dictionary = {"produced": {}, "deals_done": 0, "sold_units": 0, "orders_received": 0, "refunds": 0}
 var flags: Dictionary = {}
 var last_favor_day: int = -10
 
@@ -41,7 +46,6 @@ func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	rng.seed = p_seed
 	player_inv = Inventory.new(9, db)
 	clock.minute_passed.connect(_on_minute)
-	clock.day_started.connect(_on_day_started)
 
 ## Fresh game: small room, little cash, one contact.
 func new_game() -> void:
@@ -52,7 +56,10 @@ func new_game() -> void:
 		"room_bench": Station.new("room_bench", "bench_basic", db),
 	}
 	_connect_stations()
-	storages = {"room_shelf": {"type": "shelf_small", "inv": Inventory.new(8, db)}}
+	storages = {
+		"room_shelf": {"type": "shelf_small", "inv": Inventory.new(8, db)},
+		"laundry_drop": {"type": "drop_locker", "inv": Inventory.new(10, db)},
+	}
 	customers = {}
 	for cid in db.customers:
 		var c := CustomerState.new()
@@ -82,10 +89,10 @@ func _on_minute(_t: int) -> void:
 		stations[uid].tick(1)
 	_update_customers()
 	_update_deals()
-	_check_quest()
-
-func _on_day_started(d: int) -> void:
-	pass  # rent etc. handled at 07:00 in _on_minute via hour check below
+	_update_orders()
+	if clock.minute_of_day() == 7 * 60:
+		_morning_tick()
+	_check_quests()
 
 func _morning_tick() -> void:
 	var unpaid := wallet.charge(RENT_PER_DAY, "rent", "room", clock.day(), clock.minute_of_day())
@@ -125,7 +132,7 @@ func buy(item_id: String, qty: int, shop_id: String = "kessler") -> Dictionary:
 	wallet.spend(cost, "supplies", item_id, clock.day(), clock.minute_of_day())
 	var left := player_inv.add(item_id, qty)
 	assert(left == 0)
-	_check_quest()
+	_check_quests()
 	return {"ok": true, "cost": cost}
 
 func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
@@ -149,9 +156,16 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 		"shelf":
 			storages["room_shelf"]["type"] = equip_id
 			(storages["room_shelf"]["inv"] as Inventory).resize(int(db.stations[equip_id].get("slots", 8)))
+		"desk":
+			if stations.has("room_desk"):
+				stations["room_desk"].upgrade_to(equip_id)
+			else:
+				stations["room_desk"] = Station.new("room_desk", equip_id, db)
+				_connect_stations()
 	equipment_changed.emit(slot)
 	toast.emit(Loc.t("toast.upgrade", {"name": Loc.t(String(db.stations[equip_id]["name_key"]))}))
-	_check_quest()
+	_apply_unlocks()
+	_check_quests()
 	return {"ok": true, "cost": cost}
 
 func _shop_entry(shop_id: String, list: String, key: String, value: String) -> Dictionary:
@@ -159,6 +173,69 @@ func _shop_entry(shop_id: String, list: String, key: String, value: String) -> D
 		if String(e.get(key, "")) == value:
 			return e
 	return {}
+
+# ---------------------------------------------------------------- supplier orders
+## Pre-paid bulk order from a supplier. Goods arrive at the supplier's drop
+## after delivery_minutes. items: {item_id: qty}
+func place_order(supplier: String, items: Dictionary) -> Dictionary:
+	var sd := shop_def(supplier)
+	if sd.is_empty() or not bool(sd.get("supplier", false)):
+		return _err("err.not_sold")
+	if rank < int(sd.get("min_rank", 0)):
+		return _err("err.rank_locked")
+	var cost := 0
+	var clean: Dictionary = {}
+	for id in items:
+		var q := int(items[id])
+		if q <= 0:
+			continue
+		var e := _shop_entry(supplier, "items", "item", String(id))
+		if e.is_empty():
+			return _err("err.not_sold")
+		if rank < int(e.get("min_rank", 0)):
+			return _err("err.rank_locked")
+		cost += int(e["price"]) * q
+		clean[String(id)] = q
+	if clean.is_empty():
+		return _err("err.order_empty")
+	if cost < int(sd.get("min_order", 0)):
+		return _err("err.order_too_small")
+	if not wallet.spend(cost, "supplies", "order:" + supplier, clock.day(), clock.minute_of_day()):
+		return _err("err.no_money")
+	var o := {"id": next_order_id, "supplier": supplier, "items": clean, "cost": cost,
+		"ready_at": clock.total_minutes + int(sd.get("delivery_minutes", 120)), "status": "pending",
+		"drop": String(sd.get("drop", "laundry_drop"))}
+	next_order_id += 1
+	orders.append(o)
+	send_message(supplier, "msg.vex.order", {"cost": cost, "t": _fmt_time(int(o["ready_at"]))})
+	orders_changed.emit()
+	return {"ok": true, "cost": cost, "order": o["id"]}
+
+func _update_orders() -> void:
+	var changed := false
+	for o in orders:
+		if String(o["status"]) == "delivered" or clock.total_minutes < int(o["ready_at"]):
+			continue
+		var inv: Inventory = storages[String(o["drop"])]["inv"]
+		var items: Dictionary = o["items"]
+		for id in items.keys():
+			var left := inv.add(String(id), int(items[id]))
+			if left > 0:
+				items[id] = left
+			else:
+				items.erase(id)
+		if items.is_empty():
+			o["status"] = "delivered"
+			stats["orders_received"] = int(stats.get("orders_received", 0)) + 1
+			send_message(String(o["supplier"]), "msg.vex.delivered")
+		elif String(o["status"]) != "waiting":
+			o["status"] = "waiting"
+			send_message(String(o["supplier"]), "msg.vex.drop_full")
+		changed = true
+	while orders.size() > 30 and String(orders[0]["status"]) == "delivered":
+		orders.pop_front()
+	if changed:
+		orders_changed.emit()
 
 # ---------------------------------------------------------------- production
 func station_start(uid: String, recipe_id: String, quality_bonus: int = 0) -> Dictionary:
@@ -184,24 +261,69 @@ func collect_output(uid: String) -> int:
 		if st == null:
 			continue
 		var id := st.id
+		var v := st.variant
 		var n := s.output.transfer_slot_to(i, player_inv)
 		if n > 0:
 			stats["produced"][id] = int(stats["produced"].get(id, 0)) + n
+			_discover(id, v)
 		moved += n
 	if moved > 0:
-		_check_quest()
+		_check_quests()
 	return moved
+
+func _discover(item_id: String, variant: String) -> void:
+	var fam := String(db.item(item_id).get("family", ""))
+	if fam == "" or variant == "":
+		return
+	var list: Array = discovered.get(fam, [])
+	if variant in list:
+		return
+	list.append(variant)
+	discovered[fam] = list
+	variant_discovered.emit(fam, variant)
+	send_message("mara", "msg.mara.variant", {"name": Effects.display(db, variant)})
+	add_xp(12)
+
+func variants_discovered_count() -> int:
+	var n := 0
+	for fam in discovered:
+		n += (discovered[fam] as Array).size()
+	return n
 
 ## Generic, conserving transfer between any two containers.
 func transfer(from_inv: Inventory, slot: int, to_inv: Inventory, qty: int = -1) -> int:
 	var n := from_inv.transfer_slot_to(slot, to_inv, qty)
 	if n > 0:
-		_check_quest()
+		_check_quests()
 	return n
 
 # ---------------------------------------------------------------- customers & deals
 func customer_def(cid: String) -> Dictionary:
 	return db.customers.get(cid, {})
+
+## Where a customer wants to be right now (place id). Accepted deals win.
+func customer_place(cid: String) -> String:
+	var d := customer_def(cid)
+	for x in deals:
+		if x.customer == cid and x.status == Deal.Status.ACCEPTED and clock.total_minutes >= x.window_start - 30:
+			return x.spot
+	var place := String(d.get("home", ""))
+	var h := clock.hour()
+	var sched: Array = d.get("schedule", [])
+	if sched.is_empty():
+		return x_spot_if_active(cid, place)
+	# entries [hour, place] sorted by hour; last entry before now wins (wraps)
+	place = String(sched[sched.size() - 1][1])
+	for e in sched:
+		if int(e[0]) <= h:
+			place = String(e[1])
+	return place
+
+func x_spot_if_active(cid: String, home: String) -> String:
+	var d := customer_def(cid)
+	if GameClock.hour_in_range(clock.hour(), int(d.get("active_from", 0)), int(d.get("active_to", 0))):
+		return String(d.get("spot", home))
+	return home
 
 func _update_customers() -> void:
 	var now := clock.total_minutes
@@ -222,14 +344,31 @@ func _open_deal_for(cid: String) -> Deal:
 			return x
 	return null
 
-func create_offer(cid: String, forced_qty: int = -1) -> Deal:
+func family_products(family: String) -> Array:
+	var ids := db.family_products(family)
+	# branded first for label fans is handled at delivery; default plain first
+	ids.sort_custom(func(a, b): return not bool(db.item(a).get("branded", false)) and bool(db.item(b).get("branded", false)))
+	return ids
+
+func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "") -> Deal:
 	var d := customer_def(cid)
 	var c: CustomerState = customers[cid]
 	var x := Deal.new()
 	x.id = next_deal_id
 	next_deal_id += 1
 	x.customer = cid
-	x.price = int(round(float(d["price_anchor"]) * (0.9 + 0.25 * c.trust)))
+	var fams: Array = d.get("families", ["lumen"])
+	x.family = String(fams[rng.randi_range(0, fams.size() - 1)])
+	var price := float(d["price_anchor"]) * (0.9 + 0.25 * c.trust)
+	# Sometimes customers ask for a specific (discovered) effect and pay more.
+	x.req_effect = forced_effect
+	if x.req_effect == "" and forced_qty < 0 and rng.randf() < float(d.get("effect_request_chance", 0.0)):
+		var liked: Array = d.get("likes_effects", [])
+		if not liked.is_empty():
+			x.req_effect = String(liked[rng.randi_range(0, liked.size() - 1)])
+	if x.req_effect != "":
+		price *= 1.3
+	x.price = int(round(price))
 	var max_by_budget: int = maxi(1, int(d["budget"]) / maxi(1, x.price))
 	var q := rng.randi_range(int(d["qty_min"]), int(d["qty_max"]))
 	x.qty = forced_qty if forced_qty > 0 else mini(q, max_by_budget)
@@ -241,9 +380,16 @@ func create_offer(cid: String, forced_qty: int = -1) -> Deal:
 	x.window_end = clock.total_minutes + 240
 	x.status = Deal.Status.OFFERED
 	deals.append(x)
-	send_message(cid, "msg.cust.request", {"qty": x.qty, "price": x.price, "grade": Loc.t(DataDB.quality_grade(x.min_quality))}, x.id)
+	var key := "msg.cust.request_fx" if x.req_effect != "" else "msg.cust.request"
+	send_message(cid, key, {"qty": x.qty, "price": x.price, "grade": Loc.t(DataDB.quality_grade(x.min_quality)),
+		"product": Loc.t("family." + x.family), "fx": _fx_name(x.req_effect)}, x.id)
 	deals_changed.emit()
 	return x
+
+func _fx_name(e: String) -> String:
+	if e == "":
+		return ""
+	return Loc.t(String(db.effects.get(e, {}).get("name_key", e)))
 
 func get_deal(deal_id: int) -> Deal:
 	for x in deals:
@@ -299,7 +445,7 @@ func decline_deal(deal_id: int) -> Dictionary:
 	return {"ok": true}
 
 func deliverable_units(x: Deal) -> int:
-	return player_inv.count_family(PRODUCT_IDS, x.min_quality)
+	return player_inv.count_family(db.family_products(x.family), x.min_quality, x.req_effect)
 
 ## Hand over goods at the meeting point. Caller checks the player is there.
 func deliver(deal_id: int) -> Dictionary:
@@ -312,53 +458,104 @@ func deliver(deal_id: int) -> Dictionary:
 		return _err("err.not_enough_product")
 	var d := customer_def(x.customer)
 	var c: CustomerState = customers[x.customer]
-	# Take lowest qualifying quality first, branded preferred for fans of labels.
-	var order: Array = ["lumen_vial_branded", "lumen_vial"] if bool(d.get("likes_branded", false)) else ["lumen_vial", "lumen_vial_branded"]
-	var given: Array = []
-	var need := x.qty
-	for pid in order:
-		var take: int = mini(need, player_inv.count(pid, x.min_quality))
-		if take > 0:
-			given.append_array(player_inv.remove(pid, take, x.min_quality))
-			need -= take
-	assert(need == 0)
+	var order := family_products(x.family)
+	if bool(d.get("likes_branded", false)):
+		order.reverse()
+	var given := player_inv.remove_any(order, x.qty, x.min_quality, x.req_effect)
+	assert(not given.is_empty())
 	var q_sum := 0
-	var branded := 0
+	var bonus := 0.0
+	var liked: Array = d.get("likes_effects", [])
+	var liked_hits := 0
 	for st in given:
 		q_sum += st.quality * st.qty
-		if st.id == "lumen_vial_branded":
-			branded += st.qty
+		var unit_bonus := 0.0
+		if bool(d.get("likes_branded", false)) and bool(db.item(st.id).get("branded", false)):
+			unit_bonus += 0.10
+		# special variants are worth more; liked effects even more
+		unit_bonus += (Effects.value_mult(db, st.variant) - 1.0) * 0.5
+		for e in Effects.tags(st.variant):
+			if e in liked:
+				unit_bonus += 0.15
+				liked_hits += st.qty
+		bonus += unit_bonus * x.price * st.qty
 	var avg_q := float(q_sum) / float(x.qty)
-	var pay := x.total()
-	var tip := 0
-	if bool(d.get("likes_branded", false)) and branded > 0:
-		tip = int(round(float(x.price) * 0.1 * branded))
-	pay += tip
-	# pay rent debt first
-	var gross := pay
+	var tip := int(round(bonus))
+	var gross := x.total() + tip
+	var pay := gross
 	if debt > 0:
 		var repay: int = mini(debt, pay)
 		debt -= repay
 		pay -= repay
+		wallet.total_earned += repay  # rent paid out of revenue still counts as revenue
 	wallet.earn(pay, "sales", x.customer, clock.day(), clock.minute_of_day())
-	if gross != pay:
-		wallet.total_earned += gross - pay  # still counts as revenue
 	var satisfaction := clampf((avg_q - float(x.min_quality)) / 40.0, 0.0, 1.0)
-	c.trust = clampf(c.trust + 0.04 + 0.08 * satisfaction, 0.0, 1.0)
+	c.trust = clampf(c.trust + 0.04 + 0.08 * satisfaction + (0.03 if liked_hits > 0 else 0.0), 0.0, 1.0)
 	c.deals_done += 1
+	x.status = Deal.Status.DONE
 	if avg_q < float(x.min_quality) + 5.0:
+		# Barely acceptable: the customer asks for part of the money back.
 		c.complaints += 1
-		send_message(x.customer, "msg.cust.complaint", {}, x.id)
+		x.complaint = Deal.Complaint.OPEN
+		x.refund = maxi(1, int(round(x.total() * 0.2)))
+		x.complaint_until = clock.total_minutes + COMPLAINT_HOURS * 60
+		send_message(x.customer, "msg.cust.complaint", {"refund": x.refund}, x.id)
 	else:
 		send_message(x.customer, "msg.cust.thanks", {"tip": tip}, x.id)
-	x.status = Deal.Status.DONE
 	stats["deals_done"] = int(stats["deals_done"]) + 1
 	stats["sold_units"] = int(stats["sold_units"]) + x.qty
 	add_xp(10 + x.qty * 4 + int(satisfaction * 10))
 	_schedule_next(c)
+	_maybe_referral(x.customer)
 	deals_changed.emit()
-	_check_quest()
+	_check_quests()
 	return {"ok": true, "paid": gross, "tip": tip, "avg_quality": avg_q}
+
+func open_complaints() -> Array:
+	return deals.filter(func(x): return x.complaint == Deal.Complaint.OPEN)
+
+## Pay back the requested part to keep the relationship.
+func refund_complaint(deal_id: int) -> Dictionary:
+	var x := get_deal(deal_id)
+	if x == null or x.complaint != Deal.Complaint.OPEN:
+		return _err("err.deal_invalid")
+	if not wallet.spend(x.refund, "refunds", x.customer, clock.day(), clock.minute_of_day()):
+		return _err("err.no_money")
+	x.complaint = Deal.Complaint.REFUNDED
+	var c: CustomerState = customers[x.customer]
+	c.trust = clampf(c.trust + 0.05, 0.0, 1.0)
+	stats["refunds"] = int(stats.get("refunds", 0)) + 1
+	send_message(x.customer, "msg.cust.refund_thanks", {}, x.id)
+	deals_changed.emit()
+	return {"ok": true}
+
+func ignore_complaint(deal_id: int) -> Dictionary:
+	var x := get_deal(deal_id)
+	if x == null or x.complaint != Deal.Complaint.OPEN:
+		return _err("err.deal_invalid")
+	_ignore(x)
+	deals_changed.emit()
+	return {"ok": true}
+
+func _ignore(x: Deal) -> void:
+	x.complaint = Deal.Complaint.IGNORED
+	var c: CustomerState = customers[x.customer]
+	c.trust = clampf(c.trust - 0.08, 0.0, 1.0)
+	send_message(x.customer, "msg.cust.complaint_ignored", {}, x.id)
+
+## Happy regulars introduce friends (customers with unlock "referral:<id>").
+func _maybe_referral(cid: String) -> void:
+	var c: CustomerState = customers[cid]
+	if c.trust < 0.55 or c.deals_done < 3:
+		return
+	for other in customers:
+		var oc: CustomerState = customers[other]
+		if oc.unlocked:
+			continue
+		if String(customer_def(other).get("unlock", "")) == "referral:" + cid:
+			oc.unlocked = true
+			oc.next_request_at = clock.total_minutes + 45
+			send_message(cid, "msg.cust.referral", {"name": String(customer_def(other)["name"])})
 
 func _schedule_next(c: CustomerState) -> void:
 	var d := customer_def(c.id)
@@ -383,13 +580,14 @@ func _update_deals() -> void:
 			_schedule_next(c)
 			send_message(x.customer, "msg.cust.missed", {}, x.id)
 			changed = true
+		elif x.complaint == Deal.Complaint.OPEN and now > x.complaint_until:
+			_ignore(x)
+			changed = true
 	# keep history bounded
-	while deals.size() > 60 and not deals[0].is_open():
+	while deals.size() > 60 and not deals[0].is_open() and deals[0].complaint != Deal.Complaint.OPEN:
 		deals.pop_front()
 	if changed:
 		deals_changed.emit()
-	if clock.minute_of_day() == 7 * 60:
-		_morning_tick()
 
 func open_deals() -> Array:
 	return deals.filter(func(x): return x.is_open())
@@ -416,6 +614,10 @@ func _apply_unlocks() -> void:
 		var ok := false
 		if u.begins_with("rank_"):
 			ok = rank >= int(u.substr(5))
+		elif u.begins_with("equip_"):
+			ok = equipment.has(u.substr(6))
+		elif u.begins_with("referral:"):
+			ok = false  # handled by _maybe_referral
 		elif u != "":
 			ok = flags.get("done_" + u, false)
 		if ok:
@@ -423,11 +625,24 @@ func _apply_unlocks() -> void:
 			c.next_request_at = clock.total_minutes + 30
 			send_message("mara", "msg.mara.new_contact", {"name": String(customer_def(cid)["name"])})
 
+func main_quests() -> Array:
+	return db.quests.get("main", [])
+
 func current_quest() -> Dictionary:
-	var list: Array = db.quests.get("tutorial", [])
-	if quest_index < list.size():
-		return list[quest_index]
+	var list := main_quests()
+	var i := int(quests.get("main", 0))
+	if i < list.size():
+		return list[i]
 	return {}
+
+func active_side_quests() -> Array:
+	var out: Array = []
+	var done: Array = quests.get("side_done", [])
+	for q in db.quests.get("side", []):
+		if String(q["id"]) in done or rank < int(q.get("min_rank", 0)):
+			continue
+		out.append(q)
+	return out
 
 func _owned_count(item_id: String) -> int:
 	var n := player_inv.count(item_id)
@@ -437,32 +652,56 @@ func _owned_count(item_id: String) -> int:
 		n += (stations[uid] as Station).input.count(item_id)
 	return n
 
-func _check_quest() -> void:
-	var q := current_quest()
-	if q.is_empty():
-		return
-	var g: Dictionary = q["goal"]
-	var done := false
+func _goal_met(g: Dictionary) -> bool:
 	match String(g["type"]):
 		"own_item":
-			done = _owned_count(String(g["item"])) >= int(g["qty"])
+			var ok := _owned_count(String(g["item"])) >= int(g["qty"])
 			for k in g.get("also", {}):
-				done = done and _owned_count(String(k)) >= int(g["also"][k])
+				ok = ok and _owned_count(String(k)) >= int(g["also"][k])
+			return ok
 		"produced":
-			done = int(stats["produced"].get(String(g["item"]), 0)) >= int(g["qty"])
+			return int(stats["produced"].get(String(g["item"]), 0)) >= int(g["qty"])
 		"deals_done":
-			done = int(stats["deals_done"]) >= int(g["qty"])
+			return int(stats["deals_done"]) >= int(g["qty"])
 		"equipment":
-			done = equipment.values().has(String(g["id"]))
+			return equipment.values().has(String(g["id"]))
 		"cash_total_earned":
-			done = wallet.total_earned >= int(g["qty"])
-	if done:
-		_complete_quest(q)
+			return wallet.total_earned >= int(g["qty"])
+		"variants_discovered":
+			return variants_discovered_count() >= int(g["qty"])
+		"variant_found":
+			for fam in discovered:
+				for v in discovered[fam]:
+					if String(g["effect"]) in Effects.tags(String(v)):
+						return true
+			return false
+		"orders_received":
+			return int(stats.get("orders_received", 0)) >= int(g["qty"])
+		"customers_unlocked":
+			var n := 0
+			for cid in customers:
+				if customers[cid].unlocked:
+					n += 1
+			return n >= int(g["qty"])
+		"trust":
+			for cid in customers:
+				if customers[cid].trust * 100.0 >= float(g["qty"]):
+					return true
+			return false
+	return false
 
-func _complete_quest(q: Dictionary) -> void:
+func _check_quests() -> void:
+	var q := current_quest()
+	if not q.is_empty() and _goal_met(q["goal"]):
+		_complete_main(q)
+	for sq in active_side_quests():
+		if _goal_met(sq["goal"]):
+			_complete_side(sq)
+
+func _complete_main(q: Dictionary) -> void:
 	var qid := String(q["id"])
 	flags["done_" + qid] = true
-	quest_index += 1
+	quests["main"] = int(quests.get("main", 0)) + 1
 	add_xp(15)
 	match qid:
 		"tut_buy":
@@ -480,10 +719,31 @@ func _complete_quest(q: Dictionary) -> void:
 		"tut_upgrade":
 			send_message("mara", "msg.mara.tut_free")
 		"tut_free":
-			send_message("mara", "msg.mara.tut_done")
+			send_message("mara", "msg.mara.m2_desk")
+		"m2_desk":
+			send_message("mara", "msg.mara.m2_pulse")
+		"m2_pulse":
+			send_message("mara", "msg.mara.m2_variants")
+		"m2_variants":
+			send_message("vex", "msg.vex.intro")
+		"m2_supplier":
+			send_message("mara", "msg.mara.m2_network")
+		"m2_network":
+			send_message("mara", "msg.mara.m2_done")
 	_apply_unlocks()
 	quest_changed.emit()
 	toast.emit(Loc.t("toast.quest_done"))
+
+func _complete_side(q: Dictionary) -> void:
+	var done: Array = quests.get("side_done", [])
+	done.append(String(q["id"]))
+	quests["side_done"] = done
+	var rw: Dictionary = q.get("reward", {})
+	if int(rw.get("cash", 0)) > 0:
+		wallet.earn(int(rw["cash"]), "rewards", String(q["id"]), clock.day(), clock.minute_of_day())
+	add_xp(int(rw.get("xp", 0)))
+	send_message("mara", "msg.mara.side_done", {"task": Loc.t(String(q["text_key"])), "cash": int(rw.get("cash", 0))})
+	quest_changed.emit()
 
 ## Anti-softlock: if broke with nothing to produce or sell, Mara fronts a kit.
 func _maybe_favor() -> void:
@@ -492,7 +752,7 @@ func _maybe_favor() -> void:
 	var kit_cost := 2 * 10 + 6 + 2
 	if wallet.cash >= kit_cost:
 		return
-	for id in ["glowspore", "raw_lumen", "lumen_vial", "lumen_vial_branded"]:
+	for id in ["glowspore", "raw_lumen", "lumen_vial", "lumen_vial_branded", "raw_pulse", "pulse_chip"]:
 		if _owned_count(id) > 0:
 			return
 	for uid in stations:
@@ -563,7 +823,8 @@ func to_dict() -> Dictionary:
 		"player_inv": player_inv.to_array(),
 		"stations": st, "storages": sto, "equipment": equipment,
 		"customers": cu, "deals": de, "next_deal_id": next_deal_id,
-		"messages": messages, "quest_index": quest_index,
+		"messages": messages, "quests": quests, "discovered": discovered,
+		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
 		"last_favor_day": last_favor_day,
 	}
@@ -592,12 +853,16 @@ func load_dict(d: Dictionary) -> void:
 		var inv := Inventory.new(int(db.stations.get(t, {}).get("slots", 8)), db)
 		inv.load_array(Array(so[uid].get("inv", [])))
 		storages[uid] = {"type": t, "inv": inv}
+	if not storages.has("laundry_drop"):
+		storages["laundry_drop"] = {"type": "drop_locker", "inv": Inventory.new(10, db)}
 	customers = {}
 	var cd: Dictionary = d.get("customers", {})
 	for cid in db.customers:
 		var c := CustomerState.new()
 		c.id = cid
 		c.trust = float(db.customers[cid].get("trust", 0.2))
+		c.unlocked = not db.customers[cid].has("unlock")
+		c.next_request_at = clock.total_minutes + 60
 		if cd.has(cid):
 			c.load_dict(cd[cid])
 		customers[cid] = c
@@ -606,10 +871,18 @@ func load_dict(d: Dictionary) -> void:
 		deals.append(Deal.from_dict(x))
 	next_deal_id = int(d.get("next_deal_id", 1))
 	messages = Array(d.get("messages", []))
-	quest_index = int(d.get("quest_index", 0))
+	quests = Dictionary(d.get("quests", {"main": 0, "side_done": []}))
+	quests["main"] = int(quests.get("main", 0))
+	quests["side_done"] = Array(quests.get("side_done", []))
+	discovered = Dictionary(d.get("discovered", {}))
+	orders = Array(d.get("orders", []))
+	next_order_id = int(d.get("next_order_id", 1))
 	xp = int(d.get("xp", 0))
 	rank = int(d.get("rank", 0))
 	debt = int(d.get("debt", 0))
 	stats = Dictionary(d.get("stats", stats))
+	for k in ["orders_received", "refunds"]:
+		if not stats.has(k):
+			stats[k] = 0
 	flags = Dictionary(d.get("flags", {}))
 	last_favor_day = int(d.get("last_favor_day", -10))

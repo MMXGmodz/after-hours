@@ -13,7 +13,35 @@
     "interval_hours": 3,
     "spot": "club_door",
     "home": "club_home",
-    "likes_branded": false
+    "likes_branded": false,
+    "families": [
+      "lumen"
+    ],
+    "schedule": [
+      [
+        0,
+        "club_door"
+      ],
+      [
+        4,
+        "club_home"
+      ],
+      [
+        13,
+        "laundry"
+      ],
+      [
+        14,
+        "club_home"
+      ],
+      [
+        17,
+        "club_door"
+      ]
+    ],
+    "likes_effects": [
+      "smoky"
+    ]
   },
   "juno": {
     "name": "Juno Reyes",
@@ -30,7 +58,37 @@
     "spot": "mural_wall",
     "home": "juno_home",
     "likes_branded": true,
-    "unlock": "tut_first_sale"
+    "unlock": "tut_first_sale",
+    "families": [
+      "lumen"
+    ],
+    "schedule": [
+      [
+        0,
+        "juno_home"
+      ],
+      [
+        9,
+        "kessler"
+      ],
+      [
+        10,
+        "mural_wall"
+      ],
+      [
+        19,
+        "park"
+      ],
+      [
+        22,
+        "juno_home"
+      ]
+    ],
+    "likes_effects": [
+      "violet",
+      "crisp"
+    ],
+    "effect_request_chance": 0.25
   },
   "sable": {
     "name": "Sable",
@@ -47,6 +105,168 @@
     "spot": "pier",
     "home": "sable_home",
     "likes_branded": true,
-    "unlock": "rank_1"
+    "unlock": "rank_1",
+    "families": [
+      "lumen"
+    ],
+    "schedule": [
+      [
+        0,
+        "pier"
+      ],
+      [
+        5,
+        "sable_home"
+      ],
+      [
+        18,
+        "park"
+      ],
+      [
+        20,
+        "pier"
+      ]
+    ],
+    "likes_effects": [
+      "aurora",
+      "prism",
+      "flicker"
+    ],
+    "effect_request_chance": 0.4
+  },
+  "pike": {
+    "name": "Pike Malloy",
+    "bio_key": "cust.pike.bio",
+    "families": [
+      "lumen"
+    ],
+    "min_quality": 15,
+    "price_anchor": 22,
+    "budget": 150,
+    "qty_min": 3,
+    "qty_max": 7,
+    "trust": 0.3,
+    "active_from": 5,
+    "active_to": 14,
+    "interval_hours": 5,
+    "spot": "pier",
+    "home": "pike_home",
+    "likes_branded": false,
+    "likes_effects": [
+      "crisp"
+    ],
+    "unlock": "referral:otto",
+    "schedule": [
+      [
+        0,
+        "pike_home"
+      ],
+      [
+        5,
+        "pier"
+      ],
+      [
+        12,
+        "kessler"
+      ],
+      [
+        13,
+        "pier"
+      ],
+      [
+        15,
+        "pike_home"
+      ]
+    ]
+  },
+  "ines": {
+    "name": "Ines Okafor",
+    "bio_key": "cust.ines.bio",
+    "families": [
+      "lumen"
+    ],
+    "min_quality": 55,
+    "price_anchor": 44,
+    "budget": 280,
+    "qty_min": 2,
+    "qty_max": 5,
+    "trust": 0.2,
+    "active_from": 11,
+    "active_to": 20,
+    "interval_hours": 7,
+    "spot": "mural_wall",
+    "home": "ines_home",
+    "likes_branded": true,
+    "likes_effects": [
+      "violet",
+      "mirage"
+    ],
+    "effect_request_chance": 0.5,
+    "unlock": "referral:juno",
+    "schedule": [
+      [
+        0,
+        "ines_home"
+      ],
+      [
+        11,
+        "mural_wall"
+      ],
+      [
+        16,
+        "park"
+      ],
+      [
+        20,
+        "ines_home"
+      ]
+    ]
+  },
+  "wren": {
+    "name": "Wren",
+    "bio_key": "cust.wren.bio",
+    "families": [
+      "pulse"
+    ],
+    "min_quality": 35,
+    "price_anchor": 52,
+    "budget": 320,
+    "qty_min": 2,
+    "qty_max": 5,
+    "trust": 0.25,
+    "active_from": 16,
+    "active_to": 2,
+    "interval_hours": 6,
+    "spot": "club_door",
+    "home": "wren_home",
+    "likes_branded": false,
+    "likes_effects": [
+      "flicker",
+      "aurora"
+    ],
+    "effect_request_chance": 0.3,
+    "unlock": "equip_desk",
+    "schedule": [
+      [
+        0,
+        "club_door"
+      ],
+      [
+        2,
+        "wren_home"
+      ],
+      [
+        15,
+        "kessler"
+      ],
+      [
+        16,
+        "park"
+      ],
+      [
+        21,
+        "club_door"
+      ]
+    ]
   }
 }

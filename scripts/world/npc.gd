@@ -1,64 +1,44 @@
 class_name CustomerNPC
 extends Interactable
-## Customer body. Walks between its home door and its meeting spot depending
-## on its active hours. Delivering happens by interacting at the spot.
+## Customer body. Follows its daily schedule (GameSession.customer_place)
+## along the sidewalk graph. Delivering happens by interacting at the spot.
 
 var customer_id: String = ""
+var nav: NavGraph
 var home_pos: Vector3
 var spot_pos: Vector3
-var target: Vector3
-var speed: float = 1.6
+var place: String = ""
+var path: PackedVector3Array = PackedVector3Array()
+var speed: float = 2.4
 var name_label: Label3D
 var color: Color = Color(0.8, 0.6, 0.3)
 
 func build() -> void:
 	setup_shape(Vector3(0.7, 1.8, 0.7))
 	(get_child(0) as CollisionShape3D).position.y = 0.9
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.3
-	cap.height = 1.7
-	body.mesh = cap
-	body.position.y = 0.85
-	body.material_override = Geo.mat(color, 0.15)
-	add_child(body)
-	var headm := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.2
-	sm.height = 0.4
-	headm.mesh = sm
-	headm.position.y = 1.82
-	headm.material_override = Geo.mat(Color(0.85, 0.7, 0.6))
-	add_child(headm)
+	Walker.body_mesh(self, color)
 	name_label = Geo.label(self, String(Game.db.customers[customer_id]["name"]), Vector3(0, 2.25, 0), 48, Color(0.9, 1, 1), true)
-	global_position = home_pos
-	target = home_pos
+	place = Game.session.customer_place(customer_id)
+	global_position = nav.place_pos(place) if nav.has_place(place) else home_pos
 
-func should_be_out() -> bool:
-	var s := Game.session
-	var d: Dictionary = Game.db.customers[customer_id]
-	var c: CustomerState = s.customers[customer_id]
-	if not c.unlocked:
-		return false
-	# Show up for an accepted deal even outside normal hours.
-	for x in s.deals:
-		if x.customer == customer_id and x.status == Deal.Status.ACCEPTED:
-			return true
-	return GameClock.hour_in_range(s.clock.hour(), int(d["active_from"]), int(d["active_to"]))
+## Teleport to where the schedule says (after loading or sleeping).
+func snap_to_schedule() -> void:
+	place = Game.session.customer_place(customer_id)
+	if nav.has_place(place):
+		global_position = nav.place_pos(place)
+	path = PackedVector3Array()
 
 func _physics_process(delta: float) -> void:
 	if Game.session == null:
 		return
-	target = spot_pos if should_be_out() else home_pos
-	var to := target - global_position
-	to.y = 0
-	if to.length() > 0.15:
-		var step := to.normalized() * speed * delta
-		if step.length() > to.length():
-			step = to
-		global_position += step
-		look_at(global_position + to.normalized(), Vector3.UP)
-	visible = global_position.distance_to(home_pos) > 0.5 or target != home_pos
+	var c: CustomerState = Game.session.customers[customer_id]
+	var want := Game.session.customer_place(customer_id)
+	if want != place:
+		place = want
+		path = nav.path_to_place(global_position, place)
+	path = Walker.follow(self, path, speed * maxf(1.0, Game.session.clock.minutes_per_second), delta)
+	var at_home := path.is_empty() and global_position.distance_to(home_pos) < 0.6
+	visible = c.unlocked and not at_home
 	collision_layer = (1 | 2) if visible else 0
 
 func at_spot() -> bool:

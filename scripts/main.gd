@@ -165,6 +165,41 @@ func _run_shots() -> void:
 	await _shot("07_street_night")
 	world.ui.open_pause()
 	await _shot("08_pause")
+	world.ui.current.close()
+	# --- M2 views
+	s.add_xp(400)
+	s.wallet.earn(800, "debug", "shots")
+	s.advance_minutes(10 * 60)
+	s.buy_equipment("desk_basic")
+	var vat: Station = s.stations["room_vat"]
+	vat.input.add("raw_lumen", 2, 60)
+	vat.input.add("nightberry", 1)
+	s.station_start("room_vat", "infuse_lumen", 0)
+	s.advance_minutes(40)
+	vat.input.add("static_dust", 1)
+	vat.output.transfer_slot_to(0, vat.input)
+	s.station_start("room_vat", "infuse_lumen", 0)
+	s.advance_minutes(40)
+	s.collect_output("room_vat")
+	s.player_inv.add("nightberry", 2)
+	s.player_inv.add("saltglass", 1)
+	p.global_position = World.ROOM + Vector3(0.5, 0.1, -0.5)
+	p.rotation.y = -PI * 0.75
+	await _wait(0.5)
+	await _shot("09_room_desk")
+	world.ui.open_container(s.player_inv, "Inventar")
+	await _shot("10_inventory_variants")
+	world.ui.current.close()
+	world.ui.open_phone()
+	var ph := world.ui.current as PhonePanel
+	for tab in [[4, "11_phone_map"], [5, "12_phone_recipes"], [6, "13_phone_supplier"], [3, "14_phone_tasks"]]:
+		ph.tabs.current_tab = tab[0]
+		await _shot(tab[1])
+	world.ui.current.close()
+	p.global_position = Vector3(-38, 0.1, 4)
+	p.rotation.y = PI * 0.8
+	await _wait(1.5)
+	await _shot("15_park_people")
 	get_tree().paused = false
 	get_tree().quit()
 
@@ -176,6 +211,52 @@ func _shot(name: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(shots_dir.path_join(name + ".png"))
 	print("shot ", name)
+
+## M2 part of the end-to-end check: desk purchase shows the desk, phone tabs
+## build, supplier order lands in the drop locker, NPC follows its schedule.
+func _e2e_m2(s: GameSession) -> Array:
+	var fails: Array = []
+	s.wallet.earn(600, "debug", "e2e")
+	while not s.shop_open():
+		s.advance_minutes(30)
+	world.ui.open_shop("kessler")
+	(world.ui.current as ShopPanel)._buy_equipment("desk_basic")
+	world.ui.current.close()
+	if not s.stations.has("room_desk") or not world.desk_node.visible:
+		fails.append("desk purchase / desk visible")
+	world.ui.open_phone()
+	var ph := world.ui.current as PhonePanel
+	if ph.tabs.get_tab_count() != 8:
+		fails.append("phone tabs: %d" % ph.tabs.get_tab_count())
+	for i in ph.tabs.get_tab_count():
+		ph.tabs.current_tab = i
+		await _wait(0.1)
+	ph._cart("glowspore", 5)
+	ph._cart("blank_board", 5)
+	var orders_before := s.orders.size()
+	ph._refresh_supplier()
+	for b in ph.supplier_box.find_children("*", "Button", true, false):
+		if (b as Button).text == Loc.t("phone.order_send"):
+			(b as Button).pressed.emit()
+	ph.close()
+	if s.orders.size() != orders_before + 1:
+		fails.append("supplier order not placed")
+	s.advance_minutes(125)
+	var drop: Inventory = s.storages["laundry_drop"]["inv"]
+	if drop.count("glowspore") != 5 or drop.count("blank_board") != 5:
+		fails.append("drop locker contents")
+	# Juno walks to Kessler's at 09:xx per her schedule
+	var juno: CustomerNPC = world.npcs["juno"]
+	s.customers["juno"].unlocked = true
+	while s.clock.hour() != 9:
+		s.advance_minutes(15)
+	var waited := 0.0
+	while juno.global_position.distance_to(world.nav.place_pos("kessler")) > 0.5 and waited < 25.0:
+		await _wait(0.25)
+		waited += 0.25
+	if juno.global_position.distance_to(world.nav.place_pos("kessler")) > 0.5:
+		fails.append("juno did not reach kessler: %s" % str(juno.global_position))
+	return fails
 
 ## In-engine end-to-end check of the M1 loop through real world nodes
 ## (shop counter, stations, NPC walking to the spot, delivery by interaction,
@@ -260,6 +341,7 @@ func _run_e2e() -> void:
 	world.ui.current.close()
 	if s.stations["room_vat"].type_id != "vat_pro":
 		fails.append("upgrade")
+	fails.append_array(await _e2e_m2(s))
 	var cash_before := s.wallet.cash
 	Game.save_game()
 	load_profile("ci_e2e")
