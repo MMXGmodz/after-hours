@@ -306,6 +306,33 @@ static func build(parent: Node3D, id: String) -> Node3D:
 			_m(n, _cyl(0.008, 0.34), Vector3(0, 0.2, -0.15), Color(0.6, 0.62, 0.66), 0.0, Vector3(-0.15, 0, 0))
 			_m(n, _box(Vector3(0.16, 0.012, 0.012)), Vector3(0, 0.37, -0.175), Color(0.15, 0.15, 0.15))
 			_m(n, _box(Vector3(0.03, 0.02, 0.01)), Vector3(0, 0.33, -0.18), Color(0.3, 0.8, 1.0), 2.0)
+		"van":
+			# boxy cargo van, rear doors open onto two cargo shelves
+			var vb := Color(0.45, 0.2, 0.55)
+			_m(n, _box(Vector3(0.19, 0.03, 0.46)), Vector3(0, 0.035, 0), Color(0.1, 0.1, 0.12))
+			# hollow cargo box (floor, roof, side walls, bulkhead) so the shelves show
+			_m(n, _box(Vector3(0.19, 0.012, 0.31)), Vector3(0, 0.056, 0.075), vb.darkened(0.2))
+			_m(n, _box(Vector3(0.19, 0.012, 0.31)), Vector3(0, 0.194, 0.075), vb)
+			for wx in [-0.091, 0.091]:
+				_m(n, _box(Vector3(0.008, 0.15, 0.31)), Vector3(wx, 0.125, 0.075), vb)
+			_m(n, _box(Vector3(0.19, 0.15, 0.008)), Vector3(0, 0.125, -0.076), Color(0.22, 0.2, 0.24))
+			_m(n, _box(Vector3(0.19, 0.1, 0.15)), Vector3(0, 0.1, -0.155), vb)
+			_m(n, _box(Vector3(0.18, 0.06, 0.01)), Vector3(0, 0.15, -0.205), Color(0.1, 0.13, 0.16), 0.0, Vector3(-0.6, 0, 0))
+			_m(n, _box(Vector3(0.19, 0.05, 0.1)), Vector3(0, 0.17, -0.16), vb.lightened(0.05))
+			for sx in [-1.0, 1.0]:
+				var door := _m(n, _box(Vector3(0.095, 0.14, 0.006)), Vector3(sx * 0.109, 0.125, 0.277), vb.darkened(0.1), 0.0, Vector3(0, -sx * 1.27, 0))
+				door.name = "Door"
+				_m(n, _box(Vector3(0.012, 0.03, 0.004)), Vector3(sx * 0.098, 0.12, 0.231), Color(1.0, 0.15, 0.1), 2.0)
+			for sh in [0.085, 0.135]:
+				_m(n, _box(Vector3(0.17, 0.004, 0.05)), Vector3(0, sh, 0.12), Color(0.35, 0.26, 0.18))
+			for x in [-0.09, 0.09]:
+				for z in [-0.15, 0.15]:
+					_m(n, _cyl(0.033, 0.03), Vector3(x, 0.033, z), Color(0.08, 0.08, 0.08), 0.0, Vector3(0, 0, PI / 2))
+			for x in [-0.06, 0.06]:
+				_m(n, _box(Vector3(0.035, 0.014, 0.004)), Vector3(x, 0.08, -0.231), Color(1.0, 0.95, 0.8), 2.5)
+		"baggie":
+			_m(n, _box(Vector3(0.12, 0.16, 0.012)), Vector3(0, 0.08, 0), Color(0.85, 0.9, 0.95, 1.0), 0.1)
+			_m(n, _box(Vector3(0.12, 0.012, 0.016)), Vector3(0, 0.15, 0), Color(0.3, 0.5, 0.9))
 		"car", "police_car":
 			var body := Color(0.18, 0.32, 0.42) if id == "car" else Color(0.92, 0.93, 0.95)
 			if id == "police_car":
@@ -325,5 +352,8 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				_m(n, _box(Vector3(0.035, 0.014, 0.004)), Vector3(x, 0.06, -0.201), Color(1.0, 0.95, 0.8), 2.5)
 				_m(n, _box(Vector3(0.035, 0.014, 0.004)), Vector3(x, 0.065, 0.201), Color(1.0, 0.15, 0.1), 2.0)
 		_:
-			_m(n, _box(Vector3(0.26, 0.2, 0.2)), Vector3(0, 0.1, 0), Color(0.7, 0.52, 0.28))
+			if BarnModels.has(id):
+				BarnModels.build(n, id)
+			else:
+				_m(n, _box(Vector3(0.26, 0.2, 0.2)), Vector3(0, 0.1, 0), Color(0.7, 0.52, 0.28))
 	return n

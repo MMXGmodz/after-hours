@@ -253,7 +253,82 @@
         "item": "fresh_herb",
         "price": 7,
         "min_rank": 3
+      },
+      {
+        "item": "spore_syringe",
+        "price": 10,
+        "min_rank": 3
+      },
+      {
+        "item": "substrate",
+        "price": 4,
+        "min_rank": 3
+      },
+      {
+        "item": "coca_leaf",
+        "price": 5,
+        "min_rank": 3
+      },
+      {
+        "item": "lab_reagent",
+        "price": 7,
+        "min_rank": 3
+      },
+      {
+        "item": "crystal_base",
+        "price": 8,
+        "min_rank": 4
+      },
+      {
+        "item": "catalyst",
+        "price": 6,
+        "min_rank": 4
+      },
+      {
+        "item": "baggie",
+        "price": 1,
+        "min_rank": 3
       }
     ]
+  },
+  "fuel": {
+    "name_key": "shop.fuel",
+    "open_hour": 0,
+    "close_hour": 24,
+    "items": [
+      {
+        "item": "glow_gel",
+        "price": 6
+      },
+      {
+        "item": "grave_moss",
+        "price": 7
+      },
+      {
+        "item": "eye_drops",
+        "price": 8
+      },
+      {
+        "item": "shrink_salt",
+        "price": 7
+      },
+      {
+        "item": "ember_pepper",
+        "price": 8
+      },
+      {
+        "item": "frost_mint",
+        "price": 6
+      },
+      {
+        "item": "liquid_base",
+        "price": 6
+      },
+      {
+        "item": "vape_pen_empty",
+        "price": 4
+      }
+    ],
+    "equipment": []
   }
 }

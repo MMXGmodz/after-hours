@@ -78,6 +78,8 @@ func _physics_process(delta: float) -> void:
 	if not out:
 		return
 	_t += delta
+	if _bench_step(delta):
+		return
 	if party != "":
 		Character.dance(body, _t, _offset)
 		return
@@ -94,6 +96,59 @@ func _physics_process(delta: float) -> void:
 		return
 	path = Walker.follow(self, path, speed, delta)
 	Character.animate(body, not path.is_empty(), _t)
+
+# ------------------------------------------------------------------ bench
+## After a strong mix: walk to the nearest free bench and sit a while.
+var sit_left := 0.0
+var _bench := -1
+var _seated := false
+var _bench_path := PackedVector3Array()
+
+func go_sit(seconds: float = 35.0) -> void:
+	var w := get_tree().get_first_node_in_group("world") as World
+	if w == null:
+		return
+	var b := w.claim_bench(self, global_position)
+	if b < 0:
+		return
+	_bench = b
+	_seated = false
+	sit_left = seconds
+	var target: Vector3 = World.BENCHES[b] + Vector3(0, 0, 0.05)
+	_bench_path = PackedVector3Array()
+	if nav != null and Vector2(target.x - global_position.x, target.z - global_position.z).length() > 4.0:
+		_bench_path = nav.path_between(global_position, target)
+	_bench_path.append(target)
+
+## Returns true while the bench takes over movement.
+func _bench_step(delta: float) -> bool:
+	if sit_left <= 0.0:
+		return false
+	var w := get_tree().get_first_node_in_group("world") as World
+	var target: Vector3 = World.BENCHES[_bench] + Vector3(0, 0, 0.05)
+	if not _seated:
+		_bench_path = Walker.follow(self, _bench_path, 1.6, delta)
+		Character.animate(body, true, sit_left)
+		sit_left -= delta * 0.2
+		if _bench_path.is_empty():
+			global_position = target
+			_seated = true
+			rotation = Vector3.ZERO
+			Character.sit(body, true)
+	else:
+		sit_left -= delta
+	if sit_left <= 0.0:
+		Character.sit(body, false)
+		_seated = false
+		if w != null:
+			w.release_bench(self)
+		_bench = -1
+		_after_bench()
+	return true
+
+func _after_bench() -> void:
+	path = PackedVector3Array()
+	pause = 1.0
 
 func prompt() -> String:
 	if Game.session.clock.total_minutes < cooldown_until:

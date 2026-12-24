@@ -516,5 +516,170 @@
       "lids": 0.15,
       "glasses": false
     }
+  },
+  "milo": {
+    "name": "Milo Fennick",
+    "bio_key": "cust.milo.bio",
+    "min_quality": 30,
+    "price_anchor": 30,
+    "budget": 260,
+    "qty_min": 2,
+    "qty_max": 5,
+    "trust": 0.25,
+    "active_from": 14,
+    "active_to": 2,
+    "interval_hours": 5,
+    "spot": "park",
+    "home": "milo_home",
+    "likes_branded": false,
+    "unlock": "property_barn",
+    "families": [
+      "shroom"
+    ],
+    "wants": [
+      "shrooms"
+    ],
+    "likes_effects": [
+      "glowing",
+      "tiny",
+      "gnome"
+    ],
+    "effect_request_chance": 0.4,
+    "look": {
+      "skin": "#e8c4a0",
+      "shirt": "#d98a2a",
+      "pants": "#4a5a3a",
+      "hair": "#8a5a2a",
+      "hair_style": "long",
+      "headband": "#3aa060",
+      "height": 1.78,
+      "lids": 0.5,
+      "beard": true
+    },
+    "sample": true
+  },
+  "vera": {
+    "name": "Vera Kade",
+    "bio_key": "cust.vera.bio",
+    "min_quality": 45,
+    "price_anchor": 80,
+    "budget": 900,
+    "qty_min": 2,
+    "qty_max": 6,
+    "trust": 0.2,
+    "active_from": 20,
+    "active_to": 4,
+    "interval_hours": 7,
+    "spot": "club_door",
+    "home": "vera_home",
+    "likes_branded": false,
+    "unlock": "property_barn",
+    "families": [
+      "coke"
+    ],
+    "wants": [
+      "cocaine",
+      "coke_brick"
+    ],
+    "likes_effects": [
+      "neon",
+      "cyclops",
+      "toxic"
+    ],
+    "effect_request_chance": 0.35,
+    "look": {
+      "skin": "#f3d2b8",
+      "shirt": "#1a1a22",
+      "pants": "#22222a",
+      "hair": "#e8e0d0",
+      "hair_style": "bun",
+      "jacket": "#3a2a4a",
+      "height": 1.72,
+      "lids": 0.2,
+      "glasses": true
+    },
+    "sample": true
+  },
+  "rudi": {
+    "name": "Rudi Plaschke",
+    "bio_key": "cust.rudi.bio",
+    "min_quality": 35,
+    "price_anchor": 55,
+    "budget": 500,
+    "qty_min": 2,
+    "qty_max": 6,
+    "trust": 0.2,
+    "active_from": 16,
+    "active_to": 5,
+    "interval_hours": 6,
+    "spot": "pier",
+    "home": "rudi_home",
+    "likes_branded": false,
+    "unlock": "rank_4",
+    "families": [
+      "meth"
+    ],
+    "wants": [
+      "meth",
+      "meth_brick"
+    ],
+    "likes_effects": [
+      "zombie",
+      "inferno",
+      "undead_fire"
+    ],
+    "effect_request_chance": 0.35,
+    "look": {
+      "skin": "#c89a78",
+      "shirt": "#5a3a2a",
+      "pants": "#1f2a44",
+      "hair": "#5a5a5a",
+      "hair_style": "bald",
+      "jacket": "#1a1612",
+      "height": 1.86,
+      "lids": 0.6,
+      "beard": true
+    },
+    "sample": true
+  },
+  "bea": {
+    "name": "Bea Lindqvist",
+    "bio_key": "cust.bea.bio",
+    "min_quality": 25,
+    "price_anchor": 16,
+    "budget": 120,
+    "qty_min": 1,
+    "qty_max": 4,
+    "trust": 0.25,
+    "active_from": 10,
+    "active_to": 22,
+    "interval_hours": 5,
+    "spot": "park",
+    "home": "bea_home",
+    "likes_branded": true,
+    "sample": true,
+    "families": [
+      "lumen"
+    ],
+    "wants": [
+      "lumen_vial",
+      "lumen_vial_branded"
+    ],
+    "likes_effects": [
+      "violet",
+      "aurora",
+      "glowing"
+    ],
+    "effect_request_chance": 0.3,
+    "look": {
+      "skin": "#f5d7c0",
+      "shirt": "#7a5ad0",
+      "pants": "#3a3a46",
+      "hair": "#f0e0a0",
+      "hair_style": "bun",
+      "height": 1.64,
+      "lids": 0.1,
+      "glasses": true
+    }
   }
 }

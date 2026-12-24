@@ -27,14 +27,22 @@ var _fx_t := 0.0
 var nav: NavGraph
 var garage: Garage
 var car_node: Interactable
+var van_shelves: Node3D
+var _van_key := ""
+var _van_t := 0.0
 var staff_views: Dictionary = {}  # worker id -> [Node3D, station uid]
 var _staff_t := 0.0
 var passersby: Array = []
 var street_life: StreetLife
+var south: SouthSide
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
 var map_rects: Array = []
 
 const ROOM := Vector3(-18, 0, -12)
+## Bench seats (everyone sits facing -Z). Park, club, mural, pier, south road.
+const BENCHES := [Vector3(-47, 0, 13.2), Vector3(-24, 0, 10.3), Vector3(5, 0, 10.5),
+	Vector3(29.5, 0, 12.9), Vector3(-20, 0, 29.4), Vector3(-44, 0, 29.4)]
+var bench_taken: Dictionary = {}   # bench index -> Node
 const SHOP := Vector3(16, 0, -12)
 
 func _ready() -> void:
@@ -49,6 +57,13 @@ func _ready() -> void:
 	garage.build(self)
 	_build_spots()
 	_build_dealer()
+	for i in [1, 2, 3]:
+		var b: Vector3 = BENCHES[i]
+		Geo.box(self, Vector3(2.0, 0.45, 0.6), b + Vector3(0, 0.23, 0), Color(0.4, 0.3, 0.2))
+		Geo.box(self, Vector3(2.0, 0.5, 0.1), b + Vector3(0, 0.7, 0.3), Color(0.4, 0.3, 0.2), false)
+	south = SouthSide.new()
+	add_child(south)
+	south.build(self)
 	player = Player.new()
 	add_child(player)
 	player.global_position = ROOM + Vector3(0, 0.1, 1.5)
@@ -68,6 +83,9 @@ func _ready() -> void:
 	Game.session.equipment_changed.connect(func(slot: String) -> void:
 		_refresh_equipment()
 		if slot == "vehicle":
+			if car_node != null:
+				car_node.queue_free()
+				car_node = null
 			_refresh_car())
 	player.car_exit_requested.connect(_exit_car)
 	_refresh_car()
@@ -97,6 +115,7 @@ func _process(delta: float) -> void:
 	_update_station_fx(delta)
 	_update_markers()
 	_update_staff_views(delta)
+	_update_van_shelves(delta)
 
 # ------------------------------------------------------------------ environment
 func _build_environment() -> void:
@@ -477,12 +496,17 @@ func _refresh_car() -> void:
 		car_node = Interactable.new()
 		car_node.prompt_key = "prompt.car"
 		add_child(car_node)
-		car_node.setup_shape(Vector3(1.8, 1.4, 3.9))
-		(car_node.get_child(0) as CollisionShape3D).position.y = 0.7
-		ItemModels.build(car_node, "car").scale = Vector3.ONE * 10.0
+		var van := s.vehicles.has("van")
+		car_node.setup_shape(Vector3(1.9, 1.9, 4.5) if van else Vector3(1.8, 1.4, 3.9))
+		(car_node.get_child(0) as CollisionShape3D).position.y = 0.95 if van else 0.7
+		ItemModels.build(car_node, "van" if van else "car").scale = Vector3.ONE * 10.0
+		if van:
+			van_shelves = Node3D.new()
+			car_node.add_child(van_shelves)
+			_van_key = ""
 		var trunk := Interactable.new()
 		trunk.prompt_key = "prompt.trunk"
-		trunk.position = Vector3(0, 0, 2.05)
+		trunk.position = Vector3(0, 0, 2.55 if van else 2.05)
 		car_node.add_child(trunk)
 		trunk.setup_shape(Vector3(1.5, 0.9, 0.3))
 		(trunk.get_child(0) as CollisionShape3D).position.y = 0.6
@@ -492,6 +516,33 @@ func _refresh_car() -> void:
 		car_node.action_cb = func(_p: Node) -> void: _enter_car()
 	car_node.global_position = Vector3(float(pos[0]), 0.0, float(pos[1]))
 	car_node.rotation.y = float(st.get("yaw", 0.0))
+
+## The van's cargo shelves show what is in the hold (up to 14 stacks).
+func _update_van_shelves(delta: float) -> void:
+	_van_t += delta
+	if _van_t < 0.5 or van_shelves == null or not is_instance_valid(van_shelves):
+		return
+	_van_t = 0.0
+	var st: Dictionary = Game.session.storages.get("car_trunk", {})
+	if st.is_empty():
+		return
+	var inv: Inventory = st["inv"]
+	var key := str(inv.to_array())
+	if key == _van_key:
+		return
+	_van_key = key
+	UIKit.clear(van_shelves)
+	var k := 0
+	for i in inv.size():
+		var it := inv.get_slot(i)
+		if it == null:
+			continue
+		var m := ItemModels.build(van_shelves, it.id)
+		m.scale = Vector3.ONE * 1.5
+		m.position = Vector3(-0.7 + (k % 7) * 0.23, 0.87 + (k / 7) * 0.5, 1.2)
+		k += 1
+		if k >= 14:
+			return
 
 func _enter_car() -> void:
 	if car_node == null:
@@ -593,6 +644,27 @@ func _interactable(pos: Vector3, size: Vector3, key: String, args: Dictionary) -
 	(it.get_child(0) as CollisionShape3D).position.y = size.y / 2.0
 	return it
 
+## Claim the closest free bench within max_d; returns its index or -1.
+func claim_bench(who: Node, pos: Vector3, max_d: float = 16.0) -> int:
+	var best := -1
+	var bd := max_d
+	for i in BENCHES.size():
+		var other: Variant = bench_taken.get(i)
+		if other != null and other != who and is_instance_valid(other):
+			continue
+		var d := Vector2(pos.x - BENCHES[i].x, pos.z - BENCHES[i].z).length()
+		if d < bd:
+			bd = d
+			best = i
+	if best >= 0:
+		bench_taken[best] = who
+	return best
+
+func release_bench(who: Node) -> void:
+	for i in bench_taken.keys():
+		if bench_taken[i] == who:
+			bench_taken.erase(i)
+
 # ------------------------------------------------------------------ staff
 ## Where a worker stands for each station (in front of it, facing it).
 func station_stand_pos(uid: String) -> Vector3:
@@ -604,6 +676,8 @@ func station_stand_pos(uid: String) -> Vector3:
 		"garage_sieve": return Garage.CENTER + Vector3(-3.0, 0, -2.0)
 		"garage_freezer": return Garage.CENTER + Vector3(0, 0, -2.4)
 		"garage_press": return Garage.CENTER + Vector3(3.0, 0, -2.0)
+	if uid.begins_with("barn_"):
+		return Barn.stand_pos(uid)
 	return Vector3.INF
 
 func _update_staff_views(delta: float) -> void:
@@ -630,6 +704,10 @@ func _update_staff_views(delta: float) -> void:
 		Character.build(holder, Game.db.workers[wid].get("look", {}))
 		# characters face -Z; stations are further in -Z, except the desk
 		if uid == "room_desk":
+			holder.rotation.y = PI
+		elif uid.begins_with("barn_bed"):
+			holder.rotation.y = PI / 2
+		elif uid.begins_with("barn_"):
 			holder.rotation.y = PI
 		staff_views[wid] = [holder, uid]
 

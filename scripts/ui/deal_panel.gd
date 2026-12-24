@@ -9,7 +9,7 @@ extends ModalPanel
 ## Your inventory sits at the bottom; click moves a whole stack, right
 ## click one unit. Hovering a slot shows name, grade and coloured effects.
 
-signal finished(sold: bool, item_id: String)
+signal finished(sold: bool, item_id: String, variant: String)
 
 const SLOT := Vector2(118, 118)
 
@@ -31,6 +31,9 @@ var tip: PanelContainer
 var tip_box: VBoxContainer
 var _result_sold := false
 var _result_item := ""
+var _result_variant := ""
+var cid := ""
+var likes_label: Label
 
 func setup_offer(p_npc: GroupNPC, p_party: String) -> void:
 	mode = "offer"
@@ -44,6 +47,14 @@ func setup_complete(p_npc: Node3D, p_deal: Deal) -> void:
 	npc = p_npc
 	deal = p_deal
 	_build(Loc.t("deal.complete_title"), Loc.t("deal.complete_sub"))
+
+## A stranger (customer marked "sample") tries one unit for free.
+func setup_sample(p_npc: Node3D, p_cid: String) -> void:
+	mode = "sample"
+	npc = p_npc
+	cid = p_cid
+	var nm := Game.session.contact_name(cid)
+	_build(Loc.t("sample.title"), Loc.t("sample.sub", {"name": nm}))
 
 func _build(title_text: String, sub: String) -> void:
 	offer = Inventory.new(4, Game.db)
@@ -87,6 +98,16 @@ func _build(title_text: String, sub: String) -> void:
 			var st: int = step
 			_step_btn(pr, "+%d" % st, func() -> void: _nudge(st))
 		fair_label = _center_label(col, "", 17, UIKit.DIM)
+		chance_label = _center_label(col, "", 24, UIKit.TEXT)
+	elif mode == "sample":
+		var d: Dictionary = Game.session.customer_def(cid)
+		_center_label(col, Loc.t("sample.likes", {"name": Game.session.contact_name(cid)}), 18, UIKit.TEXT)
+		for e in d.get("likes_effects", []):
+			var fx: Dictionary = Game.db.effects.get(String(e), {})
+			_center_label(col, "• " + Loc.t(String(fx.get("name_key", e))), 17, Color.html(String(fx.get("color", "#ffffff"))))
+		var fams: Array = d.get("families", [])
+		var famtxt := ", ".join(fams.map(func(f): return Loc.t("family." + String(f))))
+		likes_label = _center_label(col, Loc.t("sample.expects", {"grade": Game.db.grade_text(String(fams[0]) if fams.size() > 0 else "", int(d.get("min_quality", 0))), "family": famtxt}), 15, UIKit.DIM)
 		chance_label = _center_label(col, "", 24, UIKit.TEXT)
 	else:
 		pays_label = _center_label(col, "", 22, UIKit.TEXT)
@@ -226,6 +247,20 @@ func _changed() -> void:
 			chance_label.text = Loc.t("deal.chance", {"p": int(round(ch * 100.0))})
 			chance_label.add_theme_color_override("font_color", _chance_color(ch))
 			done_btn.disabled = false
+	elif mode == "sample":
+		var ch := s.sample_chance(cid, offer)
+		if offer.is_empty():
+			chance_label.text = Loc.t("deal.place_hint")
+			chance_label.add_theme_color_override("font_color", UIKit.DIM)
+			done_btn.disabled = true
+		elif ch <= 0.0:
+			chance_label.text = Loc.t("deal.not_interested")
+			chance_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+			done_btn.disabled = true
+		else:
+			chance_label.text = Loc.t("deal.chance", {"p": int(round(ch * 100.0))})
+			chance_label.add_theme_color_override("font_color", _chance_color(ch))
+			done_btn.disabled = false
 	else:
 		pays_label.text = Loc.t("deal.pays", {"name": s.contact_name(deal.customer), "money": deal.total()})
 		var grade := Game.db.grade_text(deal.product if deal.product != "" else deal.family, deal.min_quality)
@@ -243,6 +278,13 @@ static func _chance_color(ch: float) -> Color:
 		return Color(1.0, 0.85, 0.3)
 	return Color(1.0, 0.4, 0.35)
 
+func _first_variant() -> String:
+	for i in offer.size():
+		var st := offer.get_slot(i)
+		if st != null:
+			return st.variant
+	return ""
+
 func _first_item() -> String:
 	for i in offer.size():
 		var st := offer.get_slot(i)
@@ -255,6 +297,18 @@ func _confirm() -> void:
 	var sl := root_ui.world.street_life as StreetLife if root_ui != null else null
 	var witness := sl.witness_at(npc.global_position) if sl != null else ""
 	var item := _first_item()
+	_result_variant = _first_variant()
+	if mode == "sample":
+		var r := s.give_sample(cid, offer)
+		if r["ok"]:
+			_result_sold = bool(r["success"])
+			_result_item = String(r["item"])
+			_result_variant = String(r["variant"])
+		else:
+			Sfx.play(self, "error")
+			s.toast.emit(Loc.t(String(r["err"])))
+		close()
+		return
 	if mode == "offer":
 		var ctx := {"party": party, "witness": witness, "in_turf": sl != null and sl.in_gang_turf(npc.global_position)}
 		var r := s.street.walkup_offer(gid, offer, price, ctx)
@@ -292,5 +346,5 @@ func close() -> void:
 			# pockets full: put it in the room shelf instead of losing it
 			var shelf: Inventory = s.storages["room_shelf"]["inv"]
 			s.transfer(offer, i, shelf)
-	finished.emit(_result_sold, _result_item)
+	finished.emit(_result_sold, _result_item, _result_variant)
 	super()

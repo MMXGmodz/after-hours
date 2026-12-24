@@ -16,6 +16,11 @@ var _t := 0.0
 var _sight_t := 0.0
 var _seen := false
 var _spawned := 0
+var checkpoint: Node3D
+var cp_officer: Node3D
+var _cp_state := ""        # "" | "stopping"
+var _cp_t := 0.0
+var _cp_cool := 0.0
 
 func build(p_world: World) -> void:
 	world = p_world
@@ -32,6 +37,7 @@ func build(p_world: World) -> void:
 			groups.append(n)
 			i += 1
 	_build_props()
+	_build_checkpoint()
 	for pid in Game.db.parties:
 		_build_party(pid)
 	patrol_car = Node3D.new()
@@ -72,6 +78,80 @@ func _build_props() -> void:
 	for k in 2:
 		Geo.box(world, Vector3(1.6, 0.03, 1.2), Vector3(-50.0 + k * 3.0, 0.06, 15.5 - k), [Color(0.85, 0.4, 0.2), Color(0.3, 0.6, 0.7)][k], false)
 	Geo.cylinder(world, 0.18, 0.4, Vector3(-48.0, 0.25, 15.0), Color(0.6, 0.4, 0.25))
+
+## Warden checkpoint on the main road: barriers, cones, tape, an officer.
+func _build_checkpoint() -> void:
+	var cp: Array = Game.db.police.get("checkpoint", [-32, 0])
+	checkpoint = Node3D.new()
+	checkpoint.position = Vector3(float(cp[0]), 0, float(cp[1]))
+	add_child(checkpoint)
+	for sz in [-1.0, 1.0]:
+		var bar := Geo.box(checkpoint, Vector3(2.4, 0.9, 0.35), Vector3(0, 0.45, sz * 4.4), Color(0.92, 0.92, 0.92), false)
+		for k in 3:
+			Geo.box(bar, Vector3(0.4, 0.25, 0.37), Vector3(-0.8 + k * 0.8, 0.12, 0), Color(0.9, 0.15, 0.15), false)
+		for k in 3:
+			var cone := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.03
+			cm.bottom_radius = 0.2
+			cm.height = 0.6
+			cone.mesh = cm
+			cone.material_override = Geo.mat(Color(1.0, 0.45, 0.1), 0.3)
+			cone.position = Vector3(-3.0 + k * 3.0, 0.3, sz * 3.2)
+			checkpoint.add_child(cone)
+	# tape across the median line with a sign
+	for side in [-1.0, 1.0]:
+		Geo.box(checkpoint, Vector3(0.1, 1.0, 0.1), Vector3(side * 3.4, 0.5, 0), Color(0.2, 0.2, 0.22), false)
+	Geo.box(checkpoint, Vector3(6.8, 0.12, 0.03), Vector3(0, 0.95, 0), Color(1.0, 0.85, 0.1), false, 0.4)
+	Geo.label(checkpoint, Loc.t("world.tape"), Vector3(0, 0.95, -0.03), 22, Color(0.1, 0.1, 0.1)).rotation.y = PI
+	Geo.label(checkpoint, Loc.t("world.checkpoint"), Vector3(0, 2.6, 0), 56, Color(0.5, 0.7, 1.0), true)
+	for sz in [-1.0, 1.0]:
+		var l := OmniLight3D.new()
+		l.position = Vector3(0, 1.6, sz * 4.4)
+		l.light_color = Color(0.4, 0.6, 1.0)
+		l.light_energy = 1.4
+		l.omni_range = 6.0
+		checkpoint.add_child(l)
+	cp_officer = Node3D.new()
+	cp_officer.position = Vector3(2.0, 0, -3.6)
+	checkpoint.add_child(cp_officer)
+	Character.build(cp_officer, {"skin": "#b07a54", "shirt": "#1e2a4a", "pants": "#141a2e", "cap": "#1e2a4a", "hair_style": "cap", "badge": true, "height": 1.85})
+	cp_officer.rotation.y = -PI / 2
+	checkpoint.visible = false
+
+func _update_checkpoint(delta: float) -> void:
+	var pol := Game.session.police
+	var on := pol.checkpoint_active()
+	checkpoint.visible = on
+	_cp_cool = maxf(0.0, _cp_cool - delta)
+	var player := world.player
+	if _cp_state == "stopping":
+		_cp_t -= delta
+		player.velocity = Vector3.ZERO
+		player._car_v = 0.0
+		if _cp_t <= 0.0:
+			_cp_state = ""
+			_cp_cool = 40.0
+			player.set_input_enabled(not world.ui.is_open())
+			var r := pol.search_vehicle()
+			if bool(r.get("found", false)):
+				Character.say(cp_officer, Loc.t("say.checkpoint_arrest"), 3.0)
+				var p := player.global_position
+				Game.session.park_car(p.x, p.z, player.rotation.y)
+				player._set_ride("")
+				world._refresh_car()
+				_after_bust(r)
+			else:
+				Game.session.toast.emit(Loc.t("toast.checkpoint_clean"))
+		return
+	if not on or _cp_cool > 0.0 or player.ride != "car":
+		return
+	if Vector2(player.global_position.x - checkpoint.position.x, player.global_position.z - checkpoint.position.z).length() < 6.0:
+		_cp_state = "stopping"
+		_cp_t = 3.0
+		player.input_enabled = false
+		Game.session.toast.emit(Loc.t("toast.checkpoint_stop"))
+		Sfx.play(self, "error")
 
 func _build_party(pid: String) -> void:
 	var p: Dictionary = Game.db.parties[pid]
@@ -150,6 +230,10 @@ func player_hidden() -> bool:
 		var g := Garage.CENTER
 		if absf(p.x - g.x) < Garage.W / 2.0 - 0.1 and absf(p.z - g.z) < Garage.D / 2.0 - 0.1:
 			return true
+	if Game.session.properties.has("barn"):
+		var b := Barn.CENTER
+		if absf(p.x - b.x) < Barn.W / 2.0 - 0.1 and absf(p.z - b.z) < Barn.D / 2.0 - 0.1:
+			return true
 	return false
 
 # ------------------------------------------------------------------ update
@@ -176,7 +260,7 @@ func _process(delta: float) -> void:
 					break
 			if patrol_car.visible and patrol_car.global_position.distance_to(player.global_position) < sight:
 				_seen = true
-	pol.seen = _seen and lv > 0
+	pol.seen = _seen and (lv > 0 or pol.curfew_active())
 	var speed := pol.chase_speed()
 	var catch_r := float(Game.db.police.get("catch_radius", 1.6))
 	for o in officers:
@@ -187,6 +271,7 @@ func _process(delta: float) -> void:
 			break
 	_update_patrol_car(delta, lv)
 	_update_parties()
+	_update_checkpoint(delta)
 
 func _sync_officers(want: int) -> void:
 	var pc: Array = Game.db.police.get("precinct", [-1, -6.2])
@@ -241,7 +326,10 @@ func _bust() -> void:
 	var s := Game.session
 	if world.ui.is_open():
 		world.ui.current.close()
-	var r := s.police.bust()
+	_after_bust(s.police.bust())
+
+func _after_bust(r: Dictionary) -> void:
+	var s := Game.session
 	var pc: Array = Game.db.police.get("precinct", [-1, -6.2])
 	world.player.global_position = Vector3(float(pc[0]), 0.1, float(pc[1]))
 	world.player.rotation.y = PI

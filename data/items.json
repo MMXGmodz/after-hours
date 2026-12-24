@@ -322,5 +322,142 @@
     "has_quality": true,
     "family": "haze",
     "deal_mult": 1.45
+  },
+  "spore_syringe": {
+    "name_key": "item.spore_syringe",
+    "max_stack": 30,
+    "base_value": 12,
+    "category": "ingredient"
+  },
+  "substrate": {
+    "name_key": "item.substrate",
+    "max_stack": 30,
+    "base_value": 5,
+    "category": "ingredient"
+  },
+  "fresh_shrooms": {
+    "name_key": "item.fresh_shrooms",
+    "max_stack": 20,
+    "base_value": 8,
+    "category": "intermediate",
+    "has_quality": true
+  },
+  "shrooms": {
+    "name_key": "item.shrooms",
+    "max_stack": 20,
+    "base_value": 24,
+    "category": "product",
+    "has_quality": true,
+    "family": "shroom",
+    "deal_mult": 1.0
+  },
+  "coca_leaf": {
+    "name_key": "item.coca_leaf",
+    "max_stack": 30,
+    "base_value": 6,
+    "category": "ingredient"
+  },
+  "lab_reagent": {
+    "name_key": "item.lab_reagent",
+    "max_stack": 30,
+    "base_value": 8,
+    "category": "ingredient"
+  },
+  "coca_paste": {
+    "name_key": "item.coca_paste",
+    "max_stack": 20,
+    "base_value": 20,
+    "category": "intermediate",
+    "has_quality": true
+  },
+  "cocaine": {
+    "name_key": "item.cocaine",
+    "max_stack": 20,
+    "base_value": 55,
+    "category": "product",
+    "has_quality": true,
+    "family": "coke",
+    "deal_mult": 1.0
+  },
+  "coke_brick": {
+    "name_key": "item.coke_brick",
+    "max_stack": 5,
+    "base_value": 600,
+    "category": "product",
+    "has_quality": true,
+    "family": "coke",
+    "deal_mult": 10.0,
+    "brick": true
+  },
+  "crystal_base": {
+    "name_key": "item.crystal_base",
+    "max_stack": 30,
+    "base_value": 9,
+    "category": "ingredient"
+  },
+  "catalyst": {
+    "name_key": "item.catalyst",
+    "max_stack": 30,
+    "base_value": 7,
+    "category": "ingredient"
+  },
+  "meth": {
+    "name_key": "item.meth",
+    "max_stack": 20,
+    "base_value": 40,
+    "category": "product",
+    "has_quality": true,
+    "family": "meth",
+    "deal_mult": 1.0
+  },
+  "meth_brick": {
+    "name_key": "item.meth_brick",
+    "max_stack": 5,
+    "base_value": 440,
+    "category": "product",
+    "has_quality": true,
+    "family": "meth",
+    "deal_mult": 10.0,
+    "brick": true
+  },
+  "glow_gel": {
+    "name_key": "item.glow_gel",
+    "max_stack": 30,
+    "base_value": 6,
+    "category": "additive",
+    "effect": "glowing"
+  },
+  "grave_moss": {
+    "name_key": "item.grave_moss",
+    "max_stack": 30,
+    "base_value": 7,
+    "category": "additive",
+    "effect": "zombie"
+  },
+  "eye_drops": {
+    "name_key": "item.eye_drops",
+    "max_stack": 30,
+    "base_value": 8,
+    "category": "additive",
+    "effect": "cyclops"
+  },
+  "shrink_salt": {
+    "name_key": "item.shrink_salt",
+    "max_stack": 30,
+    "base_value": 7,
+    "category": "additive",
+    "effect": "tiny"
+  },
+  "litter": {
+    "name_key": "item.litter",
+    "max_stack": 30,
+    "base_value": 0,
+    "category": "junk"
+  },
+  "baggie": {
+    "name_key": "item.baggie",
+    "max_stack": 60,
+    "base_value": 1,
+    "category": "packaging"
   }
 }

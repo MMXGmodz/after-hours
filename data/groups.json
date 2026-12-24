@@ -22,7 +22,9 @@
       "thc_vape",
       "vape_pen",
       "static_sift",
-      "lumen_vial_branded"
+      "lumen_vial_branded",
+      "cocaine",
+      "coke_brick"
     ],
     "price_mult": 1.35,
     "accept": 0.45,
@@ -74,7 +76,9 @@
       "haze_sift",
       "raw_lumen",
       "lumen_vial",
-      "raw_pulse"
+      "raw_pulse",
+      "meth",
+      "cocaine"
     ],
     "price_mult": 0.85,
     "accept": 0.7,
@@ -126,7 +130,9 @@
       "haze_wax",
       "haze_oil",
       "thc_vape",
-      "frost_sift"
+      "frost_sift",
+      "meth",
+      "meth_brick"
     ],
     "price_mult": 1.1,
     "accept": 0.55,
@@ -184,7 +190,8 @@
       "vape_pen",
       "vape_liquid",
       "lumen_vial",
-      "haze_mousse"
+      "haze_mousse",
+      "shrooms"
     ],
     "price_mult": 1.0,
     "accept": 0.65,

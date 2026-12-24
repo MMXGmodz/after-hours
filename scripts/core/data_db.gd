@@ -14,6 +14,7 @@ var vehicles: Dictionary = {}
 var police: Dictionary = {}
 var groups: Dictionary = {}
 var parties: Dictionary = {}
+var dealers: Dictionary = {}
 var ranks: Array = []
 var effects: Dictionary = {}
 var effect_reactions: Array = []
@@ -32,6 +33,7 @@ func load_all(base: String = "res://data") -> bool:
 	police = _load(base + "/police.json")
 	groups = _load(base + "/groups.json")
 	parties = _load(base + "/parties.json")
+	dealers = _load(base + "/dealers.json")
 	ranks = _load(base + "/ranks.json").get("ranks", [])
 	var fx := _load(base + "/effects.json")
 	effects = fx.get("effects", {})
@@ -123,6 +125,6 @@ func grade_text(item_or_family: String, q: int) -> String:
 	var fam := item_or_family
 	if items.has(item_or_family):
 		fam = String(items[item_or_family].get("family", ""))
-	if fam == "haze" or fam == "vape":
+	if fam in ["haze", "vape", "shroom", "coke", "meth"]:
 		return "★".repeat(star_count(q))
 	return Loc.t(quality_grade(q))

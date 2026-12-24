@@ -62,6 +62,10 @@ func report() -> void:
 
 ## One game minute. Heat only cools while no officer sees you.
 func minute() -> void:
+	if seen and not hidden and curfew_active():
+		# out after curfew in front of a Warden: heat builds up
+		add_heat(float(cfg().get("curfew_heat_per_min", 0.5)))
+		return
 	if heat <= 0.0 or seen:
 		return
 	var d := float(cfg().get("decay_per_min", 0.06))
@@ -71,6 +75,11 @@ func minute() -> void:
 	d *= 1.0 + float(level()) * 0.5
 	heat = maxf(0.0, heat - d)
 	_emit_if_changed()
+
+## Curfew hours from data (default 21:00 to 05:00).
+func curfew_active() -> bool:
+	var cf: Array = cfg().get("curfew", [21, 5])
+	return GameClock.hour_in_range(s.clock.hour(), int(cf[0]), int(cf[1]))
 
 func shop_refuses() -> bool:
 	return level() >= int(cfg().get("shop_refuse_from", 3))
@@ -89,10 +98,10 @@ func chase_speed() -> float:
 ## Caught: products and intermediates on you are taken, plus a fine per
 ## badge (only what you have, no debt). From 4 badges the trunk is
 ## searched too. Heat resets.
-func bust() -> Dictionary:
+func bust(force_trunk: bool = false) -> Dictionary:
 	var stars := level()
 	var taken := _confiscate(s.player_inv)
-	if stars >= int(cfg().get("trunk_search_from", 4)) and s.storages.has("car_trunk"):
+	if (force_trunk or stars >= int(cfg().get("trunk_search_from", 4))) and s.storages.has("car_trunk"):
 		taken += _confiscate(s.storages["car_trunk"]["inv"])
 	var fine := int(cfg().get("fine_per_star", 60)) * maxi(1, stars)
 	var paid := mini(fine, s.wallet.cash + s.wallet.bank)
@@ -105,6 +114,35 @@ func bust() -> Dictionary:
 	_emit_if_changed()
 	busted.emit(r)
 	return r
+
+## Checkpoint: is there anything illegal on you or in the trunk?
+func contraband_count() -> int:
+	var n := _illegal(s.player_inv)
+	if s.storages.has("car_trunk"):
+		n += _illegal(s.storages["car_trunk"]["inv"])
+	return n
+
+## A checkpoint searches the car. Anything found: busted, trunk included.
+func search_vehicle() -> Dictionary:
+	if contraband_count() <= 0:
+		return {"ok": true, "found": false}
+	at_least(1)
+	var r := bust(true)
+	r["found"] = true
+	return r
+
+## Checkpoints run in the evening and whenever you're wanted.
+func checkpoint_active() -> bool:
+	var h: Array = cfg().get("checkpoint_hours", [18, 2])
+	return GameClock.hour_in_range(s.clock.hour(), int(h[0]), int(h[1])) or level() >= 2
+
+func _illegal(inv: Inventory) -> int:
+	var n := 0
+	for i in inv.size():
+		var st := inv.get_slot(i)
+		if st != null and String(s.db.item(st.id).get("category", "")) in ["product", "intermediate"]:
+			n += st.qty
+	return n
 
 func _confiscate(inv: Inventory) -> int:
 	var n := 0

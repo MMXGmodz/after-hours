@@ -168,7 +168,7 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 					groups[key] = int(groups.get(key, 0)) + per
 			for key in groups:
 				var parts: PackedStringArray = String(key).split("|")
-				outputs.append({"id": out_id, "qty": int(groups[key]), "q": int(parts[0]), "v": parts[1]})
+				outputs.append({"id": out_id, "qty": int(groups[key]), "q": clampi(int(parts[0]) + int(r.get("quality_add", 0)), 0, 100), "v": parts[1]})
 		else:
 			var q: int = clampi(int(r.get("base_quality", 50)) + int(def.get("quality_bonus", 0)) + quality_bonus, 0, 100)
 			outputs.append({"id": out_id, "qty": per * batches, "q": q})

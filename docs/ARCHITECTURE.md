@@ -12,7 +12,9 @@ scripts/
     game_session   Zustand + Kommandos: buy, buy_equipment, station_start, collect_output,
                    transfer, accept/counter/decline/deliver, sleep, Quests, Ränge, Miete,
                    place_order (Lieferant → Abholfach), refund/ignore_complaint,
-                   customer_place (Stundenplan → Ort), Entdeckungen
+                   customer_place (Stundenplan → Ort), Entdeckungen, Dealer (hire/assign/collect),
+                   Gratisproben, Safe, Müll/Recycling, Mix-Namen, harvest_part
+    police         Fahndung 0–6, Sperrstunde, Kontrollpunkt (search_vehicle), Festnahme
     inventory      Slot-Container; Stapel nach id+Qualität+Variante; erhaltende Transfers
     effects        Varianten = sortierte Effekt-Tags („aurora+crisp“), Reaktionen, Wertfaktor
     station        Produktionsstation mit getrenntem Eingang/Ausgang und Job; blockiert statt zu verlieren
@@ -24,7 +26,9 @@ scripts/
     loc            Texte aus i18n/<lang>.json, Platzhalter {name}
     log            Logger + Ringpuffer für das Debug-Overlay
   world/           3D: World (baut den Block prozedural), Player, Interactable, CustomerNPC, Passerby,
-                   NavGraph (Wegpunkte aus data/places.json, AStar3D, ohne Szene testbar), Walker, Geo-Helfer
+                   NavGraph (Wegpunkte aus data/places.json, AStar3D, ohne Szene testbar), Walker, Geo-Helfer,
+                   SouthSide (Südstraße, Tankstelle, Müll, Dealer-Treffpunkte), Barn (Scheune, Ernte),
+                   StreetLife (Gruppen, Partys, Wardens, Kontrollpunkt), Character (Figuren + Effekte)
   ui/              HUD, Handy (inkl. Kontaktnetz), Shop mit Warenkorb, Station + Vorschau + Rühr-Minispiel,
                    Container, Pause, Optionen, Debug; IconFactory rendert Item-Symbole aus world/item_models.gd
   game.gd          Autoload „Game“: DB, laufende Session, Einstellungen, Profil

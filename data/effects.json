@@ -13,17 +13,26 @@
     "flicker": {
       "name_key": "fx.flicker",
       "mult": 1.1,
-      "color": "#fff36a"
+      "color": "#fff36a",
+      "visuals": [
+        "sparks"
+      ]
     },
     "smoky": {
       "name_key": "fx.smoky",
       "mult": 1.05,
-      "color": "#9a8f8a"
+      "color": "#9a8f8a",
+      "visuals": [
+        "smoke"
+      ]
     },
     "aurora": {
       "name_key": "fx.aurora",
       "mult": 1.35,
-      "color": "#4dffc8"
+      "color": "#4dffc8",
+      "visuals": [
+        "glow"
+      ]
     },
     "mirage": {
       "name_key": "fx.mirage",
@@ -33,7 +42,10 @@
     "prism": {
       "name_key": "fx.prism",
       "mult": 1.6,
-      "color": "#ff5cd6"
+      "color": "#ff5cd6",
+      "visuals": [
+        "rainbow"
+      ]
     },
     "chill": {
       "name_key": "fx.chill",
@@ -48,12 +60,18 @@
     "ember": {
       "name_key": "fx.ember",
       "mult": 1.12,
-      "color": "#ff5a3a"
+      "color": "#ff5a3a",
+      "visuals": [
+        "flame"
+      ]
     },
     "steam": {
       "name_key": "fx.steam",
       "mult": 1.4,
-      "color": "#d8e8f0"
+      "color": "#d8e8f0",
+      "visuals": [
+        "smoke"
+      ]
     },
     "dusk": {
       "name_key": "fx.dusk",
@@ -68,7 +86,10 @@
     "nebula": {
       "name_key": "fx.nebula",
       "mult": 1.75,
-      "color": "#9a6cff"
+      "color": "#9a6cff",
+      "visuals": [
+        "cosmic"
+      ]
     },
     "mango": {
       "name_key": "fx.mango",
@@ -147,6 +168,83 @@
       "mult": 1.6,
       "color": "#ffd6e0",
       "flavor": true
+    },
+    "glowing": {
+      "name_key": "fx.glowing",
+      "mult": 1.2,
+      "color": "#7dff3a",
+      "visuals": [
+        "glow"
+      ]
+    },
+    "zombie": {
+      "name_key": "fx.zombie",
+      "mult": 1.25,
+      "color": "#7a9a5a",
+      "visuals": [
+        "zombie"
+      ]
+    },
+    "cyclops": {
+      "name_key": "fx.cyclops",
+      "mult": 1.3,
+      "color": "#ffd84d",
+      "visuals": [
+        "cyclops"
+      ]
+    },
+    "tiny": {
+      "name_key": "fx.tiny",
+      "mult": 1.2,
+      "color": "#ff9ad5",
+      "visuals": [
+        "tiny"
+      ]
+    },
+    "toxic": {
+      "name_key": "fx.toxic",
+      "mult": 1.5,
+      "color": "#b6ff00",
+      "visuals": [
+        "glow",
+        "smoke"
+      ]
+    },
+    "inferno": {
+      "name_key": "fx.inferno",
+      "mult": 1.45,
+      "color": "#ff3a1a",
+      "visuals": [
+        "flame",
+        "smoke"
+      ]
+    },
+    "neon": {
+      "name_key": "fx.neon",
+      "mult": 1.5,
+      "color": "#3affd2",
+      "visuals": [
+        "glow",
+        "sparks"
+      ]
+    },
+    "gnome": {
+      "name_key": "fx.gnome",
+      "mult": 1.55,
+      "color": "#ffb0e0",
+      "visuals": [
+        "tiny",
+        "cyclops"
+      ]
+    },
+    "undead_fire": {
+      "name_key": "fx.undead_fire",
+      "mult": 1.6,
+      "color": "#ff8a2a",
+      "visuals": [
+        "zombie",
+        "flame"
+      ]
     }
   },
   "reactions": [
@@ -219,6 +317,31 @@
       "a": "berry_cream",
       "b": "vanilla",
       "result": "cheesecake"
+    },
+    {
+      "a": "glowing",
+      "b": "zombie",
+      "result": "toxic"
+    },
+    {
+      "a": "ember",
+      "b": "smoky",
+      "result": "inferno"
+    },
+    {
+      "a": "flicker",
+      "b": "glowing",
+      "result": "neon"
+    },
+    {
+      "a": "tiny",
+      "b": "cyclops",
+      "result": "gnome"
+    },
+    {
+      "a": "zombie",
+      "b": "ember",
+      "result": "undead_fire"
     }
   ],
   "max_tags": 3

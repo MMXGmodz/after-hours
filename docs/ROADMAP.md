@@ -18,10 +18,10 @@ Start → Einkauf → Herstellung (Minispiel, Qualität) → Verpackung (Phiole,
 - Akquise: Empfehlungen ab Vertrauen, Reklamationen mit Teilrückerstattung. (Ruf pro Viertel → M3, braucht ein zweites Viertel.)
 - Balancing-Tabellen + automatisierter Wirtschafts-Simulator (Bot spielt 10 Tage, Kennzahlen).
 
-## M3 – Expansion & Automatisierung (5/9, siehe STATUS „Inhaltswelle“)
+## M3 – Expansion & Automatisierung (6/9, siehe STATUS „Inhaltswelle“ und „Scheunen-Welle“)
 - Immobilien mieten/kaufen (Garage, Lagerhalle, Ladenlokal), freies Platzieren von Geräten/Möbeln.
 - Mitarbeiter: Produktion, Transport, Reinigung; Löhne, Schichten, Stationszuweisung, Ein-/Ausgabelager, Routen, Prioritäten, Fehleranzeigen.
-- Provisionshändler mit eigenem Bestand und Kundenzuordnung.
+- Provisionshändler mit eigenem Bestand und Kundenzuordnung. ✅ (Dealer Nico/Sasha, Scheunen-Welle)
 - Bankkonto, Tarnbetriebe (abstrakt), Buchhaltung mit Gewinnübersicht.
 - Zweites Viertel mit Ruf pro Viertel, Skateboard, erstes Fahrzeug.
 

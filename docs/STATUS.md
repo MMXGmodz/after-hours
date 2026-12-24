@@ -82,8 +82,28 @@ Leons Wünsche vom 22.12.: Vapes mit eigenen Liquids, Polizei mit 6 Stufen, Gesc
 - **Deal-Fenster:** „Angebot machen“ (4 Plätze, Preis mit −100/−10/−1/+1/+10/+100, fairer Preis, farbige Erfolgschance bis höchstens 100 %) und „Deal abschließen“ für Handy-Deals (erwartete Produkte in die Plätze, „X zahlt Y $ für …“). Hover-Karte mit Name, Sternen und farbigen Effekten. Danach Sprechblase und kurzer Konsum mit Dampfwolke.
 - Geprüft: 16 neue Tests (Vapes 7, Polizei/Gruppen/Partys 9), E2E nutzt jetzt das Übergabe-Fenster, Straßen-Screenshot-Tour (`-- --street-shots=DIR`, 13 Bilder). **Nicht getestet:** wie sich Verfolgungen in echter Spielzeit anfühlen (Polizisten laufen über Wegpunkte und können an Hausecken abkürzen), Windows/echte Grafikkarte.
 
+## Scheunen-Welle (nach Straßenleben, eigener PR)
+Leons Screenshots vom 22.12. (Scheune, Dealer-Verwaltung, Deal-Banner, Kunden-Effekte, Skateboard in 3. Person, Tankstelle, Sperrstunde, Mix-Station, Ernte, Recycling, Kontrollpunkt, Gratisproben) plus „Mushrooms, Kokain und Meth noch als Droge rein“. Eigene Umsetzung, Herstellung bleibt abstrakt.
+- **Neue Produkte:** Pilze (Sporen + Substrat → Beet → frische Pilze → Trockengestell), Kokain (Blätter + Reagenz → Laborplatz → Paste → Trockengestell), Meth (Kristallbasis + Katalysator → Reaktor). Ziegelpresse macht aus 10 Einheiten einen Ziegel (×10 Wert). Lieferant Vex ab Rang 3/4. Neue Kunden Milo, Vera, Rudi, Bea; Geschäftsleute/Biker/Hippies/Choir kaufen passende Ware.
+- **Scheune** am Feldweg südlich des Parks (ab Rang 3, Kaution 1400 $, 140 $/Tag): 4 Pilzbeete mit sichtbar wachsenden Pilzen und weißer Befeuchter-Maschine, 2 Trockengestelle mit Inhalt, Laborplatz, Reaktor, Ziegelpresse, Mix-Station, 3 große Regale, die zeigen, was drin liegt, Safe (Bargeld bleibt bei Festnahme). Personal kann an den Scheunen-Stationen arbeiten. Reife Beete erntet man per Klick auf 8 Pilzgruppen (Ernte x/8).
+- **Mix-Station:** Produkt + Zusatz → „?“ unbekannte Mischung; beim ersten Mal „Neuer Mix entdeckt!“ mit Würfel-Name, eigenem Namen, Effekten und Marktwert. 9 neue Effekte (Leuchtend, Zombie, Zyklop, Winzig, Toxisch, Inferno, Neon, Gnom, Untotes Feuer) mit Reaktionen.
+- **Sichtbare Wirkung:** Kunden leuchten, qualmen, brennen am Kopf, bekommen Funkenbögen, ein Auge, schrumpfen, werden zombiegrün oder ganz in Regenbogen-/Kosmos-Farben eingefärbt (statt Hautfarbe zu ändern).
+- **Dealer:** Nico (ab Rang 2) und Sasha (ab Rang 3) anheuern, an ihrem Treffpunkt Ware geben und Einnahmen holen (Gespräch mit Antworten 1–4). Handy-Tab „Dealer“: wechseln mit < >, Kasse, Anteil, Ware, zugeteilte Kunden x/8 mit X, Kunden zuteilen. Dealer verkaufen alle paar Minuten an ihre Kunden und behalten ihren Anteil.
+- **Deal-Banner** oben: „Deal abgeschlossen für …“, Zufriedenheit in %, +$, Porträt mit Beziehungsring und Kundensatz. Kompass-Leiste ganz oben.
+- **Neue Kunden gewinnen:** Fremde ansprechen (Antworten 1–4), Gratisprobe-Fenster mit 4 Plätzen, Lieblingswirkungen, erwarteter Qualität und Erfolgschance; bei Erfolg „Neuer Kunde gewonnen!“.
+- **Südstraße:** Straße mit Laternen, Kiefern und Strommasten, Tankstelle „Vesper Fuel“ (Shop mit Zusätzen, 24 h) mit Pfandautomat, Tattoo-Studio (geschlossen), Sperrstunden-Schilder.
+- **Sperrstunde 21–5 Uhr:** Wenn ein Warden dich sieht, steigt die Fahndung langsam; Hinweis oben.
+- **Kontrollpunkt** der Wardens auf der Hauptstraße (18–2 Uhr oder ab Stufe 2): Absperrung, Hütchen, Band, Beamter; mit dem Auto hält man an, der Kofferraum wird durchsucht, Ware → Festnahme.
+- **Müll & Recycling:** 16 Müllteile in den Straßen (kommen täglich wieder), Pfandautomat zahlt 3 $ pro Stück.
+- **3. Person (Taste V):** Kamera hinter der Figur, eigene Spielfigur sichtbar; Skateboard/E-Scooter ziehen leuchtende Spuren.
+- **Transporter „Mule“** bei Pier Motors (3200 $, ab Rang 3, nur mit Auto): 32 Laderaum-Plätze statt 12, etwas langsamer. Hinten offene Türen und zwei Regale, auf denen die geladene Ware sichtbar steht.
+- **Verpackungstisch** in der Scheune: Pilze, Kokain oder Meth (5) + 5 Tütchen (bei Vex) → verpackt, +8 Qualität.
+- **Bank nach krassem Mix:** Hat die Ware mindestens 2 Effekte oder eine Reaktion, geht der Kunde nach dem Effekt zur nächsten freien Parkbank (6 Bänke) und setzt sich etwa 35 Sekunden hin.
+- Geprüft: 17 Tests in `test_barn.gd`, Scheunen-Screenshot-Tour (`-- --barn-shots=DIR`, 23 Bilder) unter Xvfb/OpenGL. **Nicht getestet:** Windows/echte Grafikkarte, wie sich Dealer-Tempo, Kontrollpunkt, 3.-Person-Kamera und das Hinsetzen in echter Spielzeit anfühlen.
+
 ## Letzter Testlauf
-- `tools/run_tests.sh`: 93/93 Unit-/Smoke-/Bot-Tests (Stand Straßenleben; Inhaltswelle 77/77), E2E OK (M1- und M2-Teil), Weltlauf OK.
+- `tools/run_tests.sh` (Scheunen-Welle inkl. Transporter/Verpackung/Bank): 110/110 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- Vorher: 93/93 Unit-/Smoke-/Bot-Tests (Stand Straßenleben; Inhaltswelle 77/77), E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.
 - Bot-Kennzahlen (Seed 4711, 10 Tage): Endkasse 3837 $, Rang 3, 65 Deals, Tagesgewinn ab Tag 5 ca. 190–590 $.
 
@@ -97,5 +117,5 @@ Leons Wünsche vom 22.12.: Vapes mit eigenen Liquids, Polizei mit 6 Stufen, Gesc
 - Autofahren ist bewusst einfach (keine Physik-Federung, keine Verkehrs-NPCs).
 
 ## Nächster Schritt
-Rest von M3: Provisionshändler, freies Platzieren, zweites Viertel mit Ruf pro Viertel.
+Rest von M3: freies Platzieren, zweites Viertel mit Ruf pro Viertel.
 Offen aus M1: Windows-Build auf echter Hardware starten.

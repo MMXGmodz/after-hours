@@ -143,6 +143,34 @@
         11.4
       ],
       "kind": "home"
+    },
+    "milo_home": {
+      "pos": [
+        -50,
+        7.4
+      ],
+      "kind": "home"
+    },
+    "vera_home": {
+      "pos": [
+        -36,
+        -7.4
+      ],
+      "kind": "home"
+    },
+    "rudi_home": {
+      "pos": [
+        40,
+        9.0
+      ],
+      "kind": "home"
+    },
+    "bea_home": {
+      "pos": [
+        -40,
+        10.4
+      ],
+      "kind": "home"
     }
   }
 }
