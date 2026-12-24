@@ -200,3 +200,11 @@ Offen aus M1: Windows-Build auf echter Hardware starten.
 - **Felsen** am Ufer, die mit der Spitzhacke aufbrechen (`Boulders`).
 - Geprüft: `test_goods.gd` (14 Tests), insgesamt 181 Tests, E2E mit `_e2e_goods`, Weltlauf; Tour `--goods-shots`. ⚠️ Unter Last (Rendern nebenher) kann der Paket-Schritt im E2E zeitlich kippen. Nicht getestet: Windows/echte Grafikkarte, Ton, Controller.
 - Bilder rendern: `VK_ICD_FILENAMES` muss auf eine vorhandene Datei zeigen, sonst fällt Godot still auf OpenGL zurück und die Bilder sehen falsch aus.
+
+## Anbau, Möbel, Ausrüstung, Motel, Bungalow, Lagerhalle, Villa (2026-12-24)
+- **Anbau** (`Grow`, `GrowPanel`, `HomeItems`): Growzelt und Hängegestell mit Erde (drei Sorten, halten unterschiedlich lange), Samen, Wasser, Dünger, PGR und Speed Grow. Lampen, Klimaanlage, Sprinkler und Erd-Automat wirken auf alle Pflanzen in der Nähe. Bleibt bewusst abstrakt.
+- **Möbel** haben eine Ebene (`layer`: Boden, flach, Wand, Decke). Der Bau-Modus zielt an Wände, der Katalog hat Reiter. Regale zeigen ihren Inhalt, Schränke haben bis zu 36 Plätze.
+- **Geräte in der Hand** (`Gadgets`): Taschenlampe (L), Müllsack, Müllgreifer, Gartengeräte, Bombe und RDX.
+- **Orte:** Motel, Bungalow, Lagerhalle und Villa in `RentalPlaces`, Fotos in `assets/estate`.
+- **Texte** dieser Welle stehen in `tools/i18n_goods.py`; danach `tools/i18n_source.py` ausführen.
+- Geprüft: `test_grow.gd` (7 Tests), insgesamt 197 Tests, E2E mit `_e2e_home`, 138 Effekt-Looks, Weltlauf; Tour `--home-shots` (`AH_PART` a bis e). ⚠️ Nicht getestet: Windows/echte Grafikkarte, Ton, Controller.
