@@ -1,6 +1,6 @@
 # Status
 
-Stand: 2026-12-21 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
+Stand: 2026-12-22 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
 
 ## M0 – Projektstart: 6/6 geprüft
 | # | Abnahmekriterium | Nachweis | Ergebnis |
@@ -84,8 +84,8 @@ Leons Wünsche vom 22.12.: Vapes mit eigenen Liquids, Polizei mit 6 Stufen, Gesc
 
 ## Scheunen-Welle (nach Straßenleben, eigener PR)
 Leons Screenshots vom 22.12. (Scheune, Dealer-Verwaltung, Deal-Banner, Kunden-Effekte, Skateboard in 3. Person, Tankstelle, Sperrstunde, Mix-Station, Ernte, Recycling, Kontrollpunkt, Gratisproben) plus „Mushrooms, Kokain und Meth noch als Droge rein“. Eigene Umsetzung, Herstellung bleibt abstrakt.
-- **Neue Produkte:** Pilze (Sporen + Substrat → Beet → frische Pilze → Trockengestell), Kokain (Blätter + Reagenz → Laborplatz → Paste → Trockengestell), Meth (Kristallbasis + Katalysator → Reaktor). Ziegelpresse macht aus 10 Einheiten einen Ziegel (×10 Wert). Lieferant Vex ab Rang 3/4. Neue Kunden Milo, Vera, Rudi, Bea; Geschäftsleute/Biker/Hippies/Choir kaufen passende Ware.
-- **Scheune** am Feldweg südlich des Parks (ab Rang 3, Kaution 1400 $, 140 $/Tag): 4 Pilzbeete mit sichtbar wachsenden Pilzen und weißer Befeuchter-Maschine, 2 Trockengestelle mit Inhalt, Laborplatz, Reaktor, Ziegelpresse, Mix-Station, 3 große Regale, die zeigen, was drin liegt, Safe (Bargeld bleibt bei Festnahme). Personal kann an den Scheunen-Stationen arbeiten. Reife Beete erntet man per Klick auf 8 Pilzgruppen (Ernte x/8).
+- **Neue Produkte:** Pilze (Sporen + Substrat → Beet → frische Pilze → Trockengestell), Kokain (Blätter + Reagenz → Laborplatz → Paste → Trockengestell), Meth (Kristallbasis + Katalysator → Reaktor). Brick-Presse macht aus 10 Einheiten einen Ziegel (×10 Wert). Lieferant Vex ab Rang 3/4. Neue Kunden Milo, Vera, Rudi, Bea; Geschäftsleute/Biker/Hippies/Choir kaufen passende Ware.
+- **Scheune** am Feldweg südlich des Parks (ab Rang 3, Kaution 1400 $, 140 $/Tag): 4 Pilzbeete mit sichtbar wachsenden Pilzen und weißer Befeuchter-Maschine, 2 Trockengestelle mit Inhalt, Laborplatz, Reaktor, Brick-Presse, Mix-Station, 3 große Regale, die zeigen, was drin liegt, Safe (Bargeld bleibt bei Festnahme). Personal kann an den Scheunen-Stationen arbeiten. Reife Beete erntet man per Klick auf 8 Pilzgruppen (Ernte x/8).
 - **Mix-Station:** Produkt + Zusatz → „?“ unbekannte Mischung; beim ersten Mal „Neuer Mix entdeckt!“ mit Würfel-Name, eigenem Namen, Effekten und Marktwert. 9 neue Effekte (Leuchtend, Zombie, Zyklop, Winzig, Toxisch, Inferno, Neon, Gnom, Untotes Feuer) mit Reaktionen.
 - **Sichtbare Wirkung:** Kunden leuchten, qualmen, brennen am Kopf, bekommen Funkenbögen, ein Auge, schrumpfen, werden zombiegrün oder ganz in Regenbogen-/Kosmos-Farben eingefärbt (statt Hautfarbe zu ändern).
 - **Dealer:** Nico (ab Rang 2) und Sasha (ab Rang 3) anheuern, an ihrem Treffpunkt Ware geben und Einnahmen holen (Gespräch mit Antworten 1–4). Handy-Tab „Dealer“: wechseln mit < >, Kasse, Anteil, Ware, zugeteilte Kunden x/8 mit X, Kunden zuteilen. Dealer verkaufen alle paar Minuten an ihre Kunden und behalten ihren Anteil.
@@ -101,8 +101,46 @@ Leons Screenshots vom 22.12. (Scheune, Dealer-Verwaltung, Deal-Banner, Kunden-Ef
 - **Bank nach krassem Mix:** Hat die Ware mindestens 2 Effekte oder eine Reaktion, geht der Kunde nach dem Effekt zur nächsten freien Parkbank (6 Bänke) und setzt sich etwa 35 Sekunden hin.
 - Geprüft: 17 Tests in `test_barn.gd`, Scheunen-Screenshot-Tour (`-- --barn-shots=DIR`, 23 Bilder) unter Xvfb/OpenGL. **Nicht getestet:** Windows/echte Grafikkarte, wie sich Dealer-Tempo, Kontrollpunkt, 3.-Person-Kamera und das Hinsetzen in echter Spielzeit anfühlen.
 
+## M3-Rest (nach Scheunen-Welle, eigener PR) – M3: 9/9 geprüft
+Leons „Mach weiter“: die letzten drei M3-Punkte.
+- **Freies Platzieren (Taste B, Bau-Modus):** In Zimmer, Werkhalle und Scheune Stationen, Regale, Betten und Möbel anschauen und mit E aufheben, mit R drehen, wieder mit E abstellen. Ein grüner/roter Rahmen zeigt, ob der Platz passt (Raster 0,25 m, nicht in der Tür, keine Überschneidung, nur in eigenen Räumen). Positionen werden gespeichert; Inhalt und Job der Station bleiben erhalten.
+- **Möbelkatalog (T im Bau-Modus):** Pflanze, Stehlampe (mit Licht), Sessel, Sofa, Lautsprecher, Metallregal (16 Plätze, eigenes Lager), Arcade-Automat; teils ab Rang 1/2. Q verkauft ein gehaltenes Möbelstück für die Hälfte (direkt nach dem Kauf voll zurück); volle Regale lassen sich nicht verkaufen.
+- **Personal-Rollen:** Produktion (wie bisher), **Transport** (trägt alle 15 Min bis zu 20 Einheiten von „Fertigware aller Stationen“ oder einem Lager in ein Ziellager, Handy zeigt „getragen“) und **Reinigung**. Neuer Mitarbeiter Kai Moreau (ab Rang 2).
+- **Schmutz:** Jeder fertige Job macht eine Station 6 % schmutziger; pro 10 % −1 Qualität. Braune Flecken am Boden zeigen es. „Putzen“ im Stationsfenster (10 Spielminuten) oder eine Reinigungskraft.
+- **Zweites Viertel „Saltwick“** östlich über Kanal und Brücke: Hafenstraße, Fischmarkthalle mit Ständen, Containerlager mit gelbem Kran, Kai mit Boot, Lagerhaus. Neue Kunden Lyra (Fischmarkt, per Gratisprobe), Hask (ab Ruf 25), Mott (ab Ruf 50).
+- **Ruf pro Viertel:** Lantern Row startet bei 20, Saltwick bei 0. Gute Deals heben ihn, verpasste Deals, ignorierte Beschwerden und Festnahmen senken ihn. Ruf ändert Preise (×0,95 bis ×1,20) und Gratisproben-Chance und schaltet Kunden frei. Handy-Karte zeigt beide Viertel mit Stufe und Preisfaktor; HUD zeigt das aktuelle Viertel.
+- **Handy-Karte neu** (Leons Stil-Vorlage): Atlas-Look mit Meer, grünem Land, Kanal und Hafenbecken, grauen Straßen und Plätzen, dunklen Gebäudeflächen, Park mit Bäumen, Holzsteg. Eigene runde Symbole (aus Formen gezeichnet, keine Bilddateien) für Läden, Geldautomat, Kontrollpunkt, Immobilien (blass = nicht gemietet), Dealer (blass = nicht angeheuert), Pfandautomat; Spieler als blauer Punkt mit Pfeil; Legende unten.
+- Geprüft: 8 neue Tests in `test_m3_rest.gd` (Raster-Regeln, Möbel kaufen/verkaufen/Lager, Speichern von Platzierung und Möbeln, Transport aus Lager und Stationen, Schmutz + Reinigung, Ruf pro Viertel, Ruf-Verlust bei verpasstem Deal); Wirtschafts-Bot putzt jetzt Stationen. Screenshot-Tour `-- --m3-shots=DIR` (13 Bilder) unter Xvfb/OpenGL. **Nicht getestet:** Windows/echte Grafikkarte, wie sich der Bau-Modus mit Maus in echter Spielzeit anfühlt. Transport-Personal läuft nicht sichtbar hin und her, sondern steht abwechselnd an Quelle und Ziel.
+
+## Figuren, Casino und Geldautomaten (gleicher PR wie M3-Rest)
+- **Neue Figuren** (Leons Stil-Vorlage, eigene Modelle und Charaktere): glatte Ei-Köpfe mit hervortretenden Augen, Lidern, Augenringen, dicken Brauen, Strichmund, aufgemalten Bärten, Falten, Kappen/Mützen, Haaren und schlankem Körper mit Jacke. Alles wird im Code erzeugt (`CharMesh`), keine Modelldateien. Gilt für Kunden, Passanten, Gruppen, Dealer, Wardens; Kontakt-Porträts im gleichen Look.
+- **Gesichtslicht:** weiches Licht aus Blickrichtung des Spielers, das nur Figuren trifft (eigene Render-Ebene). Vorher waren Gesichter im Gegenlicht fast schwarz.
+- **Casino „The Gilded Gull“** am Ostende von Saltwick, begehbar: 6 Spielautomaten „Hafenglück“, Kartentisch „Vier Laternen“ (Farbe → höher/tiefer → dazwischen/außerhalb → Kartenfarbe, vor jeder Stufe aussteigen möglich), Roulette mit einer Null, Bar und Gäste. Einsätze 10–500 $, nur Bargeld, nur Spielgeld. Alle Spiele haben einen Hausvorteil. Offene Gewinne/Kartenrunden werden beim Laden ausgezahlt.
+- **9 Geldautomaten** in Lantern Row, an der Tankstelle, in Saltwick und im Casino; alle auf der Handy-Karte, Casino mit eigenem Symbol.
+- Geprüft: 6 Tests in `test_casino.gd`, Screenshot-Tour `-- --casino-shots=DIR` (13 Bilder), Figuren-Übersicht `tools/char_shots.tscn` (alle Kunden). **Nicht getestet:** Windows/echte Grafikkarte, Spielgefühl in Echtzeit, zu Fuß oder mit dem Auto von Hand ins Casino gehen. Die Gäste und Croupiers im Casino sind Kulisse (keine Dialoge).
+
+## Polizei, Drehtisch und Brick-Presse (gleicher PR wie M3-Rest)
+- **Uniformen:** Streife (hellblau, Schirmmütze), Verkehr (Warnweste), Wachleitung (weißes Hemd), Einsatztrupp (Weste, Helm) ab dem 4. Beamten.
+- **Polizeiauto:** eigenes Modell mit Blaulicht und Sirene; Streifenfahrt 18–2 Uhr, Verfolgung ab 3 Abzeichen, steht auch an der Kontrolle und vor dem Revier.
+- **Revier** in der Lantern Row, begehbar: Anmeldung, Büro, 2 Zellen. Festnahme endet 6 Sekunden in der Zelle, danach gilt die Ausgangssperre 60 Spielminuten nicht. Bei 1–2 Abzeichen kann man am Schalter zahlen (90/180 $) und behält die Ware; ab 3 Abzeichen wird man dort festgenommen.
+- **Drehtisch** (Kessler, 90 $): Zigaretten, Joints (Blüten oder Hash, Hash-Effekt bleibt), Kokaretten; Drehen von Hand bringt Qualität. Tabak, Papers, Filter bei Kessler und Tankstelle.
+- **Brick-Presse:** Kokain- und Meth-Bricks werden mit dem Hebel gepresst (3 Hübe, bis +12 Qualität); Stempel und fertige Bricks sind an der Presse sichtbar.
+- **Kunden:** Gruppen auf der Straße kaufen die neuen Sachen. Stammkunden fragen erst danach, wenn man sie einmal hergestellt hat. Zigaretten sind legal: keine Fahndung, werden nicht beschlagnahmt.
+- Geprüft: `test_rolling.gd` (6), `test_desk_fine`, `test_release_pass`, E2E mit Festnahme und Weg durchs Revier, Touren `--police-shots` (15 Bilder) und `--roll-shots` (11 Bilder). **Nicht getestet:** Windows/echte Grafikkarte, Spielgefühl in Echtzeit, Minispiele von Hand mit Maus oder Controller.
+
+## Tabletten und neue Stoffe (gleicher PR wie M3-Rest)
+- **MDMA, Ecstasy, 2C-B, Ketamin** mit eigenen Zutaten (Glimmeröl, Nebelsalz, Prismapulver) und den vorhandenen Stationen; Herstellung abstrakt (Station + Zutaten).
+- **Tablettenpresse** (850 $, Rang 3, braucht die Scheune) mit **Tabletten-Designer**: 12 Formen, 16 Farben, 5 Muster, Prägung aus 12 Vorlagen oder selbst auf 12×12 gezeichnet, Haupt- und Zweitinhalt, Zusatz mit Effekt, eigener Name. Bis zu 16 eigene Tabletten.
+- **Marke:** verkaufte Stückzahl je Tablette hebt den Preis um bis zu 25 % (ab 200 Stück).
+- Neue Kunden Kiki (Ecstasy) und Jonte (2C-B, Ketamin); Gruppen kaufen ebenfalls.
+- Geprüft: `test_pills.gd` (5), Tour `--pill-shots` (8 Bilder). **Nicht getestet:** Windows/echte Grafikkarte, Zeichnen von Hand mit der Maus, Spielgefühl in Echtzeit.
+
 ## Letzter Testlauf
-- `tools/run_tests.sh` (Scheunen-Welle inkl. Transporter/Verpackung/Bank): 110/110 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- `tools/run_tests.sh` (Tabletten): 137/137 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- `tools/run_tests.sh` (Polizei + Drehtisch): 132/132 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- `tools/run_tests.sh` (Figuren + Casino): 124/124 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- Vorher `tools/run_tests.sh` (M3-Rest): 118/118 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
+- Vorher `tools/run_tests.sh` (Scheunen-Welle inkl. Transporter/Verpackung/Bank): 110/110 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - Vorher: 93/93 Unit-/Smoke-/Bot-Tests (Stand Straßenleben; Inhaltswelle 77/77), E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.
 - Bot-Kennzahlen (Seed 4711, 10 Tage): Endkasse 3837 $, Rang 3, 65 Deals, Tagesgewinn ab Tag 5 ca. 190–590 $.
@@ -110,12 +148,11 @@ Leons Screenshots vom 22.12. (Scheune, Dealer-Verwaltung, Deal-Banner, Kunden-Ef
 ## Bekannte Lücken / offen
 - Controller und Audio auf echter Hardware nicht getestet (Container ohne Gamepad/Soundkarte).
 - NPCs nutzen einen Wegpunkt-Graphen (Gehwege + Zebrastreifen), kein Navmesh; sie weichen dem Spieler nicht aktiv aus.
-- „Ruf pro Viertel“ ist nach M3 verschoben, weil es erst ein Viertel gibt.
 - Der Bot findet in 10 Tagen nur 2 Mischungen; die Hauptaufgabe „3 Mischungen entdecken“ braucht gezieltes Ausprobieren.
 - Keine Musik (nur prozedurale Effekte). Grafik ist bewusst prozedurale Low-Poly-Platzhaltergeometrie.
-- Rivalen-Ereignisse, Immobilienkauf (nur Miete), freies Platzieren: noch nicht begonnen (M3–M4). Polizei: Grundsystem steht (siehe Straßenleben).
+- Rivalen-Ereignisse, Immobilienkauf (nur Miete): noch nicht begonnen (M3–M4). Polizei: Grundsystem steht (siehe Straßenleben).
 - Autofahren ist bewusst einfach (keine Physik-Federung, keine Verkehrs-NPCs).
 
 ## Nächster Schritt
-Rest von M3: freies Platzieren, zweites Viertel mit Ruf pro Viertel.
+M4: Rivalen-Crew, Endgame, Barrierefreiheit, Musik (siehe ROADMAP).
 Offen aus M1: Windows-Build auf echter Hardware starten.

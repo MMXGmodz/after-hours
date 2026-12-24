@@ -239,5 +239,31 @@
     "output_slots": 4,
     "tier": 1,
     "needs": "barn"
+  },
+  "furn_shelf": {
+    "kind": "storage",
+    "name_key": "furn.metal_shelf",
+    "slots": 16
+  },
+  "roll_table": {
+    "kind": "roller",
+    "name_key": "station.roll_table",
+    "max_batches": 5,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1
+  },
+  "pill_press": {
+    "kind": "pillpress",
+    "name_key": "station.pill_press",
+    "max_batches": 6,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 6,
+    "output_slots": 6,
+    "tier": 1,
+    "needs": "barn"
   }
 }

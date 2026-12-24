@@ -15,14 +15,10 @@ var last_seen := Vector3.INF
 var _repath := 0.0
 var _t := 0.0
 
-const LOOK := {"skin": "", "shirt": "#24365c", "pants": "#1a2238", "shoes": "#0d0d10", "hair_style": "cap", "cap": "#1a2238", "badge": true, "lids": 0.25}
-
-func build(seed_value: int, start: Vector3) -> void:
+## kind: see Uniform ("patrol" on the beat, "tactical" when things heat up).
+func build(seed_value: int, start: Vector3, kind: String = "patrol") -> void:
 	rng.seed = seed_value
-	var lk := LOOK.duplicate()
-	lk["skin"] = Character.SKINS[rng.randi_range(0, Character.SKINS.size() - 1)]
-	lk["height"] = rng.randf_range(1.72, 1.9)
-	body = Character.build(self, lk)
+	body = Character.build(self, Uniform.look(kind, rng))
 	global_position = start
 
 func can_see(target: Vector3, sight: float) -> bool:

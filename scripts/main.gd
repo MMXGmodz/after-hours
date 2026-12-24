@@ -9,7 +9,12 @@ var smoke_seconds: float = -1.0
 var screenshot_path: String = ""
 var shots_dir: String = ""
 var barn_only := false
+var casino_only := false
+var police_only := false
+var m3_only := false
 var content_only := false
+var roll_only := false
+var pill_only := false
 var street_only := false
 var ui_only := false
 var _t: float = 0.0
@@ -28,6 +33,21 @@ func _ready() -> void:
 		elif a.begins_with("--street-shots="):
 			shots_dir = a.split("=")[1]
 			street_only = true
+		elif a.begins_with("--m3-shots="):
+			shots_dir = a.split("=")[1]
+			m3_only = true
+		elif a.begins_with("--casino-shots="):
+			shots_dir = a.substr(15)
+			casino_only = true
+		elif a.begins_with("--roll-shots="):
+			shots_dir = a.split("=")[1]
+			roll_only = true
+		elif a.begins_with("--pill-shots="):
+			shots_dir = a.split("=")[1]
+			pill_only = true
+		elif a.begins_with("--police-shots="):
+			shots_dir = a.split("=")[1]
+			police_only = true
 		elif a.begins_with("--barn-shots="):
 			shots_dir = a.split("=")[1]
 			barn_only = true
@@ -35,8 +55,18 @@ func _ready() -> void:
 			shots_dir = a.split("=")[1]
 			content_only = true
 	if shots_dir != "":
-		if barn_only:
+		if m3_only:
+			_run_m3_shots()
+		elif barn_only:
 			_run_barn_shots()
+		elif roll_only:
+			_run_roll_shots()
+		elif pill_only:
+			_run_pill_shots()
+		elif police_only:
+			_run_police_shots()
+		elif casino_only:
+			_run_casino_shots()
 		elif street_only:
 			_run_street_shots()
 		elif content_only:
@@ -551,6 +581,73 @@ func _aim(pos: Vector3, target: Vector3) -> void:
 
 ## Barn wave tour: barn, mushrooms, harvest, mixing, dealers, samples,
 ## south road, third person, checkpoint, recycling.
+## Casino, cash machines, map and the new character look (needs a display).
+func _run_casino_shots() -> void:
+	Game.new_session("ci_casino_shots", 783)
+	_start_world()
+	var s := Game.session
+	s.wallet.earn(3000, "debug", "shots")
+	s.clock.total_minutes = s.clock.day() * 1440 + 20 * 60 + 15
+	await _wait(3.0)
+	var c := CasinoBuilding.C
+	var ui := world.ui
+	_aim(Vector3(101, 0.1, 3.2), Vector3(117, 4.2, -0.4))
+	await _shot("c_01_casino_front")
+	_aim(Vector3(118.2, 0.1, 0.4), Vector3(128, 1.2, -2.0))
+	await _shot("c_02_inside")
+	_aim(Vector3(123.1, 0.1, -5.4), Vector3(124.4, 1.2, -8.2))
+	await _shot("c_03_slot_machines")
+	_aim(c + Vector3(3.4, 0.1, 2.2), c + Vector3(3.6, 1.1, 5.4))
+	await _shot("c_04_card_table")
+	_aim(c + Vector3(-3.0, 0.1, 2.2), c + Vector3(-3.2, 1.0, 5.2))
+	await _shot("c_05_roulette_table")
+	s.rng.seed = 5
+	ui.open_casino("slots")
+	ui.current._set_bet(50)
+	ui.current._spin_slots()
+	await _wait(0.5)
+	await _shot("c_06_slots_spinning")
+	while ui.current.busy:
+		await _wait(0.2)
+	await _shot("c_07_slots_result")
+	ui.open_casino("cards")
+	ui.current._set_bet(100)
+	s.casino_card_start(100)
+	s.card_game["cards"] = [7, 24]
+	ui.current.shown = [7, 24]
+	ui.current._say(Loc.t("casino.q2"), UIKit.TEXT)
+	ui.current.refresh()
+	await _shot("c_08_four_lanterns")
+	ui.open_casino("roulette")
+	ui.current._spin_wheel()
+	while ui.current.busy:
+		await _wait(0.2)
+	await _shot("c_09_roulette")
+	ui._close_current()
+	_aim(Vector3(68.2, 0.1, -4.6), Vector3(66.0, 1.2, -7.8))
+	await _shot("c_10_atm_saltwick")
+	ui.open_phone()
+	ui.current.tabs.current_tab = 4
+	await _shot("c_11_map")
+	ui.current.tabs.current_tab = 2
+	await _shot("c_12_contacts")
+	ui._close_current()
+	s.clock.total_minutes = (s.clock.day() + 1) * 1440 + 12 * 60
+	await _wait(1.0)
+	var i := 0
+	for cid in ["juno", "otto", "rudi", "mott"]:
+		if world.npcs.has(cid):
+			var n: Node3D = world.npcs[cid]
+			n.set_process(false)
+			n.set_physics_process(false)
+			n.visible = true
+			n.global_position = Vector3(-3.0 + i * 1.1, 0, 5.6)
+			n.rotation.y = PI
+			i += 1
+	_aim(Vector3(-1.4, 0.1, 8.4), Vector3(-1.4, 1.35, 5.6))
+	await _shot("c_13_people")
+	get_tree().quit()
+
 func _run_barn_shots() -> void:
 	Game.new_session("ci_barn_shots", 781)
 	_start_world()
@@ -765,6 +862,111 @@ func _run_barn_shots() -> void:
 	await _shot("b_23_bench_after_mix")
 	get_tree().quit()
 
+## M3 rest tour: build mode, furniture, transport/cleaning workers, grime,
+## second district Saltwick with standing.
+func _run_m3_shots() -> void:
+	Game.new_session("ci_m3_shots", 782)
+	_start_world()
+	var s := Game.session
+	s.add_xp(2500)
+	s.wallet.earn(9000, "debug", "shots")
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	await _wait(2.5)
+	var f := IconFactory.instance()
+	var tries := 0
+	while f != null and (not f._queue.is_empty() or f._busy != "") and tries < 300:
+		await _wait(0.2)
+		tries += 1
+	var pl := world.placement
+	var R := World.ROOM
+	# 1) build mode: pick up the vat and carry it to a new spot
+	_aim(R + Vector3(0.5, 0.1, 2.4), R + Vector3(-3.0, 0.6, -2.4))
+	await _wait(0.5)
+	pl.toggle()
+	pl._pick("room_vat")
+	_aim(R + Vector3(0.0, 0.1, 2.6), R + Vector3(-2.2, 0.0, -0.6))
+	await _wait(0.8)
+	await _shot("m_01_build_mode_carry")
+	_aim(R + Vector3(0.6, 0.1, 1.6), R + Vector3(0.0, 0.0, 3.0))
+	await _wait(0.8)
+	await _shot("m_02_blocked_at_door")
+	_aim(R + Vector3(0.0, 0.1, 2.6), R + Vector3(-2.2, 0.0, -0.6))
+	await _wait(0.6)
+	pl._place()
+	# 2) furniture: catalog, then a furnished room
+	pl._open_catalog()
+	await _wait(0.6)
+	await _shot("m_03_furniture_catalog")
+	pl._close_catalog()
+	var spots := [["sofa", Vector3(-1.0, 0, 2.6), 0], ["plant", Vector3(-4.0, 0, -0.6), 0], ["floor_lamp", Vector3(1.0, 0, 2.9), 0],
+		["arcade", Vector3(4.0, 0, 2.6), 3], ["metal_shelf", Vector3(-0.6, 0, -1.3), 0], ["speaker", Vector3(2.6, 0, 2.9), 0]]
+	for e in spots:
+		var r := s.buy_furniture(String(e[0]), "room", (R + (e[1] as Vector3)).x, (R + (e[1] as Vector3)).z, int(e[2]) * PI / 2)
+		print("furniture ", e[0], " ", r)
+	pl.sync_furniture()
+	pl.stop()
+	(s.stations["room_vat"] as Station).dirt = 64.0
+	(s.stations["room_bench"] as Station).dirt = 30.0
+	await _wait(1.5)
+	_aim(R + Vector3(2.4, 0.1, 0.4), R + Vector3(-3.0, 0.4, 1.4))
+	await _wait(1.0)
+	await _shot("m_04_furnished_room")
+	# 3) grime and cleaning
+	world.ui.open_station(s.stations["room_vat"])
+	await _wait(0.6)
+	await _shot("m_05_station_grime")
+	world.ui.current.close()
+	s.hire("kai")
+	s.hire("mo")
+	s.assign_role("kai", "clean")
+	s.assign_role("mo", "transport", "@outputs", "room_shelf")
+	(s.stations["room_bench"] as Station).output.add("lumen_vial", 6, 60)
+	s.advance_minutes(1)
+	(s.stations["room_vat"] as Station).dirt = 64.0
+	await _wait(1.5)
+	_aim(R + Vector3(2.0, 0.1, 2.8), R + Vector3(-2.0, 0.6, -1.0))
+	await _wait(1.0)
+	await _shot("m_06_cleaner_at_work")
+	world.ui.open_phone()
+	var ph := world.ui.current as PhonePanel
+	ph.tabs.current_tab = 8
+	await _wait(0.6)
+	await _shot("m_07_phone_staff_roles")
+	world.ui.current.close()
+	# 4) Saltwick
+	_aim(Vector3(50.0, 0.1, -3.0), Vector3(66.0, 2.0, 0.0))
+	await _wait(1.5)
+	await _shot("m_08_canal_bridge")
+	s.rep_add("saltwick", 26.0)
+	_aim(Vector3(66.0, 0.1, 3.5), Vector3(90.0, 2.5, -2.0))
+	await _wait(1.5)
+	await _shot("m_09_saltwick_street")
+	_aim(Vector3(74.0, 0.1, 4.0), Vector3(79.0, 1.2, 10.5))
+	await _wait(1.2)
+	await _shot("m_10_fish_market")
+	_aim(Vector3(80.0, 0.1, -3.0), Vector3(87.0, 4.0, -15.0))
+	await _wait(1.2)
+	await _shot("m_11_crane_yard")
+	world.ui.open_phone()
+	ph = world.ui.current as PhonePanel
+	ph.tabs.current_tab = 4
+	await _wait(0.8)
+	await _shot("m_12_phone_map_standing")
+	world.ui.current.close()
+	# 5) barn rearranged (placements are applied when the world loads)
+	s.rent_property("barn")
+	s.set_placement("barn_bed1", -48.0, 39.5, PI / 2)
+	s.set_placement("barn_bed2", -44.5, 39.5, PI / 2)
+	pl.items["barn_bed1"]["node"].global_position = Vector3(-48.0, 0, 39.5)
+	pl.items["barn_bed1"]["node"].rotation.y = PI / 2
+	pl.items["barn_bed2"]["node"].global_position = Vector3(-44.5, 0, 39.5)
+	pl.items["barn_bed2"]["node"].rotation.y = PI / 2
+	var b := Barn.CENTER
+	_aim(b + Vector3(-1.0, 0.1, -3.0), b + Vector3(-7, 0.4, 5.0))
+	await _wait(1.5)
+	await _shot("m_13_barn_rearranged")
+	get_tree().quit()
+
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
@@ -823,6 +1025,301 @@ func _e2e_m2(s: GameSession) -> Array:
 ## In-engine end-to-end check of the M1 loop through real world nodes
 ## (shop counter, stations, NPC walking to the spot, delivery by interaction,
 ## upgrade, save, reload via the main scene). Exit code 0 = pass.
+## Steps the player's collider along waypoints; returns the blocked legs.
+func _blocked_legs(points: Array) -> Array:
+	var out: Array = []
+	var p := world.player
+	for i in points.size() - 1:
+		var from: Vector3 = points[i] + Vector3(0, 0.12, 0)
+		if p.test_move(Transform3D(p.global_transform.basis, from), points[i + 1] - points[i]):
+			out.append("%s -> %s" % [points[i], points[i + 1]])
+	return out
+
+## Arrest: into the locked cell, door opens, way out to the street is free.
+func _e2e_police(s: GameSession) -> Array:
+	var fails: Array = []
+	s.police.at_least(1)
+	world.street_life._bust()
+	await _wait(0.3)
+	if world.player.global_position.distance_to(PoliceStation.CELL) > 1.5 or not world.station.locked():
+		fails.append("arrest did not end in the cell: %s" % str(world.player.global_position))
+	var out := [PoliceStation.CELL, Vector3(-4.1, 0, -17.4), Vector3(-4.1, 0, -15.4)]
+	if _blocked_legs(out).is_empty():
+		fails.append("cell door does not block")
+	await _wait(PoliceStation.CELL_TIME + 1.0)
+	var way := out + [Vector3(1.9, 0, -14.3), Vector3(3.0, 0, -13.2), Vector3(3.0, 0, -11.0), Vector3(-1, 0, -10.2), Vector3(-1, 0, -6.5)]
+	var blocked := _blocked_legs(way)
+	if not blocked.is_empty():
+		fails.append("way out of the station blocked: %s" % str(blocked))
+	blocked = _blocked_legs([Vector3(100, 0, 0), Vector3(114, 0, 0), Vector3(121, 0, 0), Vector3(121, 0, -5)])
+	if not blocked.is_empty():
+		fails.append("casino entrance blocked: %s" % str(blocked))
+	world.player.global_position = Vector3(-1, 0.1, -10.0)
+	s.police.at_least(3)
+	await _wait(2.2)
+	if s.police.level() != 0 or not world.station.locked():
+		fails.append("walking in with 3 badges should end in the cell")
+	world.player.global_position = World.ROOM + Vector3(0, 0.1, 0)
+	return fails
+
+## Police tour: uniforms, patrol car, station inside and out, map.
+func _icons_done() -> void:
+	var f := IconFactory.instance()
+	while f != null and (not f._queue.is_empty() or f._busy != ""):
+		await _wait(0.2)
+
+## Tablet designer, tablet press and the new substances.
+func _run_pill_shots() -> void:
+	Game.new_session("ci_pill_shots", 786)
+	_start_world()
+	var s := Game.session
+	s.wallet.earn(20000, "debug", "shots")
+	s.add_xp(3000)
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	s.rent_property("barn")
+	s.buy_equipment("pill_press")
+	var ids: Array = [String(s.pills[0]["id"])]
+	for e in [["heart", 3, 0, "speckle", "smile", "mdma", "Herzklopfen"], ["star", 5, 4, "ring", "bolt", "c2b", "Nordstern"], ["hexagon", 8, 9, "split", "crown", "ketamine", "Kronjuwel"],
+			["flower", 11, 2, "stripes", "eye", "mdma", "Pfauenauge"], ["shield", 9, 0, "split", "lantern", "c2b", "Hafenlicht"], ["triangle", 6, 7, "speckle", "mushroom", "ketamine", "Waldgeist"],
+			["capsule", 10, 0, "split", "none", "cocaine", "Express"], ["drop", 12, 1, "ring", "moon", "mdma", "Mondtropfen"], ["square", 14, 15, "solid", "wave", "meth", "Brandung"]]:
+		var d := PillDesign.default_design()
+		d.merge({"shape": e[0], "c1": e[1], "c2": e[2], "pattern": e[3], "motif": PillDesign.motif_hex(PillDesign.MOTIFS[e[4]]), "main": e[5]}, true)
+		ids.append(String(s.create_pill(d, e[6])["id"]))
+	for id in ids.slice(0, 5) + ["mdma", "ketamine", "c2b"]:
+		s.player_inv.add(id, 6, 70)
+	await _wait(3.0)
+	var press: Station = s.stations["barn_pill"]
+	world.ui.open_pill_designer(press, PillDesign.recipe_id(ids[1]))
+	await _wait(1.0)
+	await _icons_done()
+	await _wait(0.6)
+	await _shot("t_01_designer")
+	var dp := world.ui.current as PillDesignerPanel
+	dp._set_field("shape", "star")
+	dp._set_field("c1", 5)
+	dp._set_field("pattern", "ring")
+	dp._set_field("second", "ketamine")
+	dp._set_field("additive", "glow_gel")
+	dp._set_motif(PillDesign.motif_hex(PillDesign.MOTIFS["none"]))
+	for i in 10:
+		dp.paint(Vector2i(1 + i, 1 + i), true)
+		dp.paint(Vector2i(10 - i, 1 + i), true)
+		dp.paint(Vector2i(1 + i, 1), true)
+		dp.paint(Vector2i(1 + i, 10), true)
+	dp.name_edit.text = "Sanduhr"
+	await _wait(0.8)
+	await _shot("t_02_own_drawing")
+	dp._save()
+	press.input.add("mdma", 6, 65)
+	press.input.add("ketamine", 6, 65)
+	press.input.add("glow_gel", 6)
+	press.input.add("press_powder", 6)
+	await _wait(1.0)
+	await _icons_done()
+	await _wait(0.5)
+	await _shot("t_03_press_panel")
+	var pn := world.ui.current as StationPanel
+	pn._on_start()
+	for k in 3:
+		var pm := pn.minigame as PressMinigame
+		pm.hold()
+		while pm.holding and pm.pressure < pm.zone_center:
+			await get_tree().process_frame
+		pm.release()
+	await _wait(0.1)
+	await _shot("t_04_stamped")
+	while pn.minigame != null:
+		await _wait(0.1)
+	print("press job: ", press.job)
+	world.ui.current.close()
+	for id in ids.slice(0, 5):
+		press.output.add(id, 9, 70)
+	_aim(Barn.CENTER + Vector3(-0.2, 0.1, -1.0), Barn.CENTER + Vector3(0.0, 1.1, 1.2))
+	await _wait(1.2)
+	await _shot("t_05_press_barn")
+	_aim(Barn.CENTER + Vector3(-0.5, 0.1, 0.25), Barn.CENTER + Vector3(-0.56, 0.8, 1.15))
+	await _wait(0.5)
+	await _shot("t_06_tray")
+	var show := Node3D.new()
+	world.add_child(show)
+	for i in ids.size():
+		var m := PillModels.pill(show, ids[i], 0.16)
+		m.position = Vector3(-40.95 + (i % 5) * 0.42, 1.85 - (i / 5) * 0.42, 31.6)
+		m.rotation = Vector3(-PI / 2 + 0.25, 0.25, 0)
+		m.rotation.y = PI
+	_aim(Vector3(-40.1, 0.1, 30.2), Vector3(-40.1, 1.62, 31.6))
+	await _wait(0.5)
+	await _shot("t_07_designs")
+	world.ui.open_bag()
+	await _wait(1.0)
+	await _icons_done()
+	await _shot("t_08_bag")
+	world.ui.current.close()
+	get_tree().quit(0)
+
+## Rolling table, joints, cigarettes, kokarettes and the hand press.
+func _run_roll_shots() -> void:
+	Game.new_session("ci_roll_shots", 785)
+	_start_world()
+	var s := Game.session
+	s.wallet.earn(9000, "debug", "shots")
+	s.add_xp(3000)
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	s.rent_property("barn")
+	s.buy_equipment("roll_table")
+	s.buy_equipment("desk_basic")
+	var table: Station = s.stations["room_roller"]
+	table.output.add("joint", 12, 70)
+	table.output.add("kokarette", 6, 70)
+	for e in [["joint", 8], ["cigarette", 20], ["kokarette", 6], ["tobacco", 10], ["rolling_papers", 40], ["filter_tip", 40], ["haze_herb", 12], ["coke_brick", 1]]:
+		s.player_inv.add(String(e[0]), int(e[1]), 70)
+	for id in ["cocaine", "roll_table"]:
+		IconFactory.get_icon(id)
+	await _wait(3.0)
+	world.ui.open_station(table)
+	await _wait(1.0)
+	world.ui.current.close()
+	while IconFactory.instance() != null and (not IconFactory.instance()._queue.is_empty() or IconFactory.instance()._busy != ""):
+		await _wait(0.2)
+	_aim(World.ROOM + Vector3(1.0, 0.1, 0.1), World.ROOM + Vector3(3.9, 0.7, 0.45))
+	await _wait(0.8)
+	await _shot("r_01_table_room")
+	_aim(World.ROOM + Vector3(3.05, 0.1, 0.45), World.ROOM + Vector3(3.9, 0.85, 0.45))
+	await _shot("r_02_table_close")
+	table.input.add("haze_herb", 6)
+	table.input.add("rolling_papers", 6)
+	table.input.add("filter_tip", 6)
+	world.ui.open_station(table)
+	await _wait(1.5)
+	var pn := world.ui.current as StationPanel
+	pn.recipe_pick.select(pn.recipe_ids.find("roll_joint"))
+	pn.refresh()
+	await _shot("r_03_roll_panel")
+	pn._on_start()
+	await _wait(0.4)
+	(pn.minigame as StirMinigame)._hit()
+	await _wait(1.0)
+	await _shot("r_04_rolling")
+	(pn.minigame as StirMinigame)._hit()
+	(pn.minigame as StirMinigame)._hit()
+	while pn.minigame != null:
+		await _wait(0.1)
+	print("rolling job: ", table.job)
+	world.ui.current.close()
+	# hand press in the barn
+	var press: Station = s.stations["barn_press"]
+	press.input.add("cocaine", 20, 60)
+	world.ui.open_station(press)
+	await _wait(1.0)
+	await _shot("r_05_press_panel")
+	pn = world.ui.current as StationPanel
+	pn._on_start()
+	for k in 3:
+		var pm := pn.minigame as PressMinigame
+		pm.hold()
+		while pm.holding and pm.pressure < pm.zone_center:
+			await get_tree().process_frame
+		if k == 1:
+			await _shot("r_06_pressing")
+		pm.release()
+		if k == 2:
+			await _wait(0.2)
+			await _shot("r_07_brick_done")
+	while pn.minigame != null:
+		await _wait(0.1)
+	print("press job: ", press.job)
+	world.ui.current.close()
+	s.advance_minutes(12)
+	_aim(Barn.CENTER + Vector3(5.6, 0.1, -6.2), Barn.CENTER + Vector3(6.5, 1.15, -4.2))
+	await _wait(1.0)
+	await _shot("r_08_press_running")
+	s.advance_minutes(30)
+	press.output.add("coke_brick", 3, 65)
+	await _wait(1.0)
+	await _shot("r_09_bricks")
+	var shop_at := s.clock.day() * 1440 + 13 * 60
+	s.clock.total_minutes = shop_at
+	world.ui.open_shop("kessler")
+	await _wait(2.5)
+	for sc in world.ui.current.find_children("*", "ScrollContainer", true, false):
+		(sc as ScrollContainer).scroll_vertical = 900
+	await _shot("r_10_shop")
+	world.ui.current.close()
+	world.ui.open_bag()
+	await _wait(1.5)
+	await _shot("r_11_bag")
+	world.ui.current.close()
+	get_tree().quit(0)
+
+func _run_police_shots() -> void:
+	Game.new_session("ci_police_shots", 784)
+	_start_world()
+	var s := Game.session
+	s.wallet.earn(3000, "debug", "shots")
+	s.clock.total_minutes = s.clock.day() * 1440 + 13 * 60
+	await _wait(3.0)
+	_aim(Vector3(-1.5, 0.1, 4.6), Vector3(-1.0, 2.9, -8))
+	await _shot("p_01_station_day")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var line := Node3D.new()
+	world.add_child(line)
+	var kinds := ["patrol", "patrol", "sergeant", "traffic", "tactical"]
+	for i in kinds.size() * 2:
+		var n := Node3D.new()
+		n.position = Vector3(20.0 + (i % 5) * 0.95 + (0.0 if i < 5 else 6.0), 0, 5.8)
+		n.rotation.y = PI if i < 5 else 0.0
+		line.add_child(n)
+		Character.build(n, Uniform.look(kinds[i % 5], rng))
+	_aim(Vector3(21.9, 0.1, 9.2), Vector3(21.9, 1.15, 5.8))
+	await _shot("p_02_uniforms_front")
+	_aim(Vector3(22.6, 0.1, 7.5), Vector3(22.4, 1.55, 5.8))
+	await _shot("p_03_uniforms_close")
+	_aim(Vector3(27.9, 0.1, 9.2), Vector3(27.9, 1.15, 5.8))
+	await _shot("p_04_uniforms_back")
+	line.queue_free()
+	_aim(Vector3(-9.2, 0.1, -0.6), Vector3(-5.6, 0.75, -4.0))
+	await _shot("p_05_car_front")
+	_aim(Vector3(-2.6, 0.1, 0.2), Vector3(-5.0, 0.8, -4.0))
+	await _shot("p_06_car_side")
+	_aim(Vector3(1.5, 0.1, -8.6), Vector3(-2.2, 1.2, -13.0))
+	await _shot("p_07_lobby")
+	_aim(Vector3(1.6, 0.1, -13.4), Vector3(3.2, 1.0, -18.0))
+	await _shot("p_08_office")
+	_aim(Vector3(-0.4, 0.1, -13.4), Vector3(-4.2, 1.3, -17.5))
+	await _shot("p_09_cells")
+	s.police.at_least(2)
+	world.player.set_physics_process(true)
+	_aim(Vector3(-1.2, 0.1, -10.6), Vector3(-1.2, 1.4, -13.0))
+	await _wait(0.4)
+	await _shot("p_10_desk_fine")
+	s.police.heat = 0.0
+	s.police.at_least(1)
+	world.street_life._bust()
+	await _wait(0.5)
+	await _shot("p_11_in_the_cell")
+	s.clock.total_minutes = s.clock.day() * 1440 + 21 * 60
+	await _wait(PoliceStation.CELL_TIME)
+	_aim(Vector3(-3.5, 0.1, 4.8), Vector3(-1.0, 2.6, -8))
+	await _shot("p_12_station_night")
+	_aim(Vector3(-38.5, 0.1, 1.0), Vector3(-29.0, 1.0, -2.8))
+	await _shot("p_13_checkpoint")
+	s.police.at_least(5)
+	_aim(Vector3(20.0, 0.1, 3.0), Vector3(12.0, 1.0, -0.5))
+	world.street_life._car_x = 8.0
+	world.street_life._car_dir = 1.0
+	await _wait(0.6)
+	var k := 0
+	for o in world.street_life.officers:
+		(o as Node3D).global_position = Vector3(12.5 + (k % 3) * 1.2, 0, -2.6 + (k / 3) * 1.4)
+		k += 1
+	await _shot("p_14_chase")
+	s.police.heat = 0.0
+	world.ui.open_phone()
+	world.ui.current.tabs.current_tab = 4
+	await _shot("p_15_map")
+	get_tree().quit()
+
 func _run_e2e() -> void:
 	var fails: Array = []
 	Game.new_session("ci_e2e", 31337)
@@ -918,6 +1415,7 @@ func _run_e2e() -> void:
 	if s.stations["room_vat"].type_id != "vat_pro":
 		fails.append("upgrade")
 	fails.append_array(await _e2e_m2(s))
+	fails.append_array(await _e2e_police(s))
 	var cash_before := s.wallet.cash
 	Game.save_game()
 	load_profile("ci_e2e")

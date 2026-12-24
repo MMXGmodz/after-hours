@@ -21,6 +21,7 @@ const ACTIONS := {
 	"inventory": [KEY_I, JOY_BUTTON_Y],
 	"vehicle": [KEY_F, JOY_BUTTON_B],
 	"camera": [KEY_V, JOY_BUTTON_DPAD_UP],
+	"build": [KEY_B, JOY_BUTTON_DPAD_DOWN],
 	"hotbar_next": [null, JOY_BUTTON_RIGHT_SHOULDER],
 	"hotbar_prev": [null, JOY_BUTTON_LEFT_SHOULDER],
 	"debug_overlay": [KEY_F3, null],
@@ -29,7 +30,7 @@ const ACTIONS := {
 	"debug_skip_hour": [KEY_F6, null],
 	"debug_money": [KEY_F7, null],
 }
-const REBINDABLE := ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch", "interact", "phone", "inventory", "vehicle", "camera"]
+const REBINDABLE := ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch", "interact", "phone", "inventory", "vehicle", "camera", "build"]
 
 static func setup(bindings: Dictionary = {}) -> void:
 	for action in ACTIONS:

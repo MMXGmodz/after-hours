@@ -18,6 +18,9 @@ signal deal_completed(info: Dictionary)
 signal mix_discovered(item_id: String, variant: String, quality: int)
 ## A stranger liked your free sample and is now a customer.
 signal customer_won(cid: String)
+## Reputation in a district changed (0..100).
+signal rep_changed(district: String)
+signal furniture_changed
 
 const RENT_PER_DAY := 25
 const COMPLAINT_HOURS := 12
@@ -58,14 +61,26 @@ var safe_cash: int = 0
 var dealers: Dictionary = {}
 ## Names the player gave to discovered mixes: "family|variant" -> name
 var mix_names: Dictionary = {}
+## Moved stations/storages: key -> {"x", "z", "yaw"} (world applies them).
+var placements: Dictionary = {}
+## Bought furniture: key -> {"id", "area", "x", "z", "yaw"}.
+var furniture: Dictionary = {}
+var next_furn_id: int = 1
+## Reputation per district, 0..100.
+var rep: Dictionary = {}
+## Set by the world from the player's position (not saved).
+var player_district: String = "lantern"
 
 func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	db = p_db
+	if db != null:
+		db.clear_pills()
 	seed_value = p_seed
 	rng.seed = p_seed
 	player_inv = Inventory.new(9, db)
 	police = Police.new(self)
 	street = Street.new(self)
+	police.busted.connect(func(_r: Dictionary) -> void: rep_add(player_district, -8.0))
 	clock.minute_passed.connect(_on_minute)
 
 ## Fresh game: small room, little cash, one contact.
@@ -89,6 +104,7 @@ func new_game() -> void:
 		c.unlocked = not db.customers[cid].has("unlock") and not bool(db.customers[cid].get("sample", false))
 		c.next_request_at = clock.total_minutes + 10_000_000  # tutorial controls first request
 		customers[cid] = c
+	_init_rep()
 	send_message("mara", "msg.mara.intro")
 	send_message("mara", "msg.mara.tut_buy")
 
@@ -238,6 +254,8 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 			else:
 				stations[uid] = Station.new(uid, equip_id, db)
 				_connect_stations()
+	if slot == "pill" and pills.is_empty():
+		create_pill(PillDesign.default_design(), "Ecstasy")
 	equipment_changed.emit(slot)
 	toast.emit(Loc.t("toast.upgrade", {"name": Loc.t(String(db.stations[equip_id]["name_key"]))}))
 	_apply_unlocks()
@@ -247,8 +265,10 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 ## Station uid for an equipment slot: the desk sits in the room, the
 ## hash stations in the garage.
 func station_uid_for_slot(slot: String) -> String:
-	if slot in ["desk", "vat", "bench", "mixer"]:
+	if slot in ["desk", "vat", "bench", "mixer", "roller"]:
 		return "room_" + slot
+	if slot == "pill":
+		return "barn_pill"
 	return "garage_" + slot
 
 # ---------------------------------------------------------------- bank
@@ -290,7 +310,7 @@ func hire(wid: String) -> Dictionary:
 		return _err("err.rank_locked")
 	if not wallet.spend_any(int(wd["wage"]), "wages", wid, clock.day(), clock.minute_of_day()):
 		return _err("err.no_money")
-	staff[wid] = {"station": "", "recipe": "", "storage": "room_shelf", "status": "worker.idle", "next": 0}
+	staff[wid] = {"station": "", "recipe": "", "storage": "room_shelf", "status": "worker.idle", "next": 0, "role": "produce", "from": "", "to": "", "at": ""}
 	send_message("mara", "msg.mara.hired", {"name": String(wd["name"])})
 	_check_quests()
 	return {"ok": true}
@@ -313,6 +333,7 @@ func assign(wid: String, station_uid: String, recipe_id: String, storage_uid: St
 	for other in staff:
 		if other != wid and station_uid != "" and String(staff[other]["station"]) == station_uid:
 			return _err("err.station_taken")
+	staff[wid]["role"] = "produce"
 	staff[wid]["station"] = station_uid
 	staff[wid]["recipe"] = recipe_id
 	staff[wid]["storage"] = storage_uid
@@ -329,6 +350,11 @@ func _update_staff() -> void:
 
 ## One round of work. Returns a status key for the UI.
 func _work_step(wid: String, w: Dictionary) -> String:
+	match String(w.get("role", "produce")):
+		"transport":
+			return _transport_step(w)
+		"clean":
+			return _clean_step(w)
 	var st: Station = stations.get(String(w["station"]))
 	var rid := String(w["recipe"])
 	if st == null or rid == "" or not storages.has(String(w["storage"])):
@@ -386,6 +412,116 @@ func _first_additive(inv: Inventory, st: Station, r: Dictionary) -> String:
 			if x != null and db.additive_fits(x.id, r):
 				return x.id
 	return ""
+
+const ROLES := ["produce", "transport", "clean"]
+const CARRY := 20  # units a transport worker moves per round
+
+## Give a worker a non-production job. Transport: "from" is a storage uid or
+## "@outputs" (finished goods from every station nobody else runs), "to" a
+## storage uid. Clean: scrubs the dirtiest station each round.
+func assign_role(wid: String, role: String, from_uid: String = "", to_uid: String = "") -> Dictionary:
+	if not staff.has(wid) or not (role in ROLES):
+		return _err("err.deal_invalid")
+	var w: Dictionary = staff[wid]
+	if role == "transport":
+		if not storages.has(to_uid) or to_uid == from_uid:
+			return _err("err.route_invalid")
+		if from_uid != "@outputs" and not storages.has(from_uid):
+			return _err("err.route_invalid")
+	w["role"] = role
+	if role != "produce":
+		w["station"] = ""
+		w["recipe"] = ""
+	w["from"] = from_uid if role == "transport" else ""
+	w["to"] = to_uid if role == "transport" else ""
+	w["at"] = ""
+	w["next"] = clock.total_minutes
+	w["status"] = "worker.idle"
+	return {"ok": true}
+
+## Stations run by a production worker (their output is taken care of).
+func _staffed_stations() -> Dictionary:
+	var out: Dictionary = {}
+	for wid in staff:
+		if String(staff[wid].get("role", "produce")) == "produce" and String(staff[wid]["station"]) != "":
+			out[String(staff[wid]["station"])] = true
+	return out
+
+func _transport_step(w: Dictionary) -> String:
+	var to_uid := String(w.get("to", ""))
+	var from_uid := String(w.get("from", ""))
+	if not storages.has(to_uid):
+		return "worker.idle"
+	var dst: Inventory = storages[to_uid]["inv"]
+	var budget := CARRY
+	var moved := 0
+	var blocked := false
+	if from_uid == "@outputs":
+		var staffed := _staffed_stations()
+		for uid in stations:
+			if staffed.has(uid) or budget <= 0:
+				continue
+			var st: Station = stations[uid]
+			for i in st.output.size():
+				var o := st.output.get_slot(i)
+				if o == null or budget <= 0:
+					continue
+				var id := o.id
+				var v := o.variant
+				var q := o.quality
+				var n := st.output.transfer_slot_to(i, dst, mini(o.qty, budget))
+				if n < mini(o.qty, budget):
+					blocked = true
+				if n > 0:
+					stats["produced"][id] = int(stats["produced"].get(id, 0)) + n
+					_discover(id, v, q)
+					w["at"] = uid
+				budget -= n
+				moved += n
+	elif storages.has(from_uid):
+		var src: Inventory = storages[from_uid]["inv"]
+		for i in src.size():
+			var o := src.get_slot(i)
+			if o == null or budget <= 0:
+				continue
+			var want := mini(o.qty, budget)
+			var n := src.transfer_slot_to(i, dst, want)
+			if n < want:
+				blocked = true
+			budget -= n
+			moved += n
+		w["at"] = from_uid
+	else:
+		return "worker.idle"
+	w["moved"] = int(w.get("moved", 0)) + moved
+	if moved > 0:
+		w["at"] = to_uid
+		_check_quests()
+		return "worker.moving"
+	return "worker.storage_full" if blocked else "worker.nothing_to_move"
+
+func _clean_step(w: Dictionary) -> String:
+	var best: Station = null
+	for uid in stations:
+		var st: Station = stations[uid]
+		if st.dirt > 0.0 and (best == null or st.dirt > best.dirt):
+			best = st
+	if best == null:
+		return "worker.all_clean"
+	best.clean(35.0)
+	w["at"] = best.uid
+	return "worker.cleaning"
+
+## Player scrubs a station by hand: spotless, costs 10 minutes.
+func clean_station(uid: String) -> Dictionary:
+	var st: Station = stations.get(uid)
+	if st == null:
+		return _err("err.recipe_invalid")
+	if st.dirt <= 0.0:
+		return _err("err.already_clean")
+	st.clean(100.0)
+	advance_minutes(10)
+	return {"ok": true}
 
 func _pay_wages() -> void:
 	for wid in staff.keys():
@@ -503,6 +639,8 @@ func sample_chance(cid: String, inv: Inventory) -> float:
 		if st.id in (d.get("wants", []) as Array):
 			ch += 0.1
 		best = maxf(best, ch)
+	if best > 0.0:
+		best += (rep_of(district_of(cid)) - 20.0) / 400.0
 	return clampf(best, 0.0, 0.95)
 
 ## Hand one unit over. Win: they become a customer. Lose: try again tomorrow.
@@ -648,20 +786,22 @@ func _dealer_sell(did: String, cid: String) -> bool:
 	var inv: Inventory = dealers[did]["inv"]
 	var fams: Array = d.get("families", []).duplicate()
 	fams.shuffle()
-	for fam in fams:
-		var ids: Array = family_products(String(fam))
+	var offers: Array = fams.map(func(f): return family_products(String(f)))
+	for id in d.get("also", []):
+		offers.append(db.family_products(String(id).substr(1)) if String(id).begins_with("@") else [String(id)])
+	for ids in offers:
 		var minq := int(d["min_quality"])
 		var have := inv.count_family(ids, minq, "")
 		if have <= 0:
 			continue
-		var unit := float(d["price_anchor"]) * (0.9 + 0.25 * c.trust)
+		var unit := (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
 		var want := rng.randi_range(int(d["qty_min"]), int(d["qty_max"]))
 		var given := inv.remove_any(ids, mini(want, have), minq, "")
 		var total := 0.0
 		var units := 0
 		var spent := 0.0
 		for st in given:
-			var each := unit * float(db.item(st.id).get("deal_mult", 1.0)) * (1.0 + (Effects.value_mult(db, st.variant) - 1.0) * 0.5)
+			var each := unit * _anchor_price(d, st.id) * pill_fame(st.id) * (1.0 + (Effects.value_mult(db, st.variant) - 1.0) * 0.5)
 			for k in st.qty:
 				if spent + each > float(d["budget"]) and units > 0:
 					inv.add(st.id, 1, st.quality, st.variant)  # over budget: back to stock
@@ -669,9 +809,11 @@ func _dealer_sell(did: String, cid: String) -> bool:
 				spent += each
 				total += each
 				units += 1
+				_count_pill(st.id, 1)
 		var cut := float(db.dealers[did].get("cut", 0.2))
 		dealers[did]["cash"] = int(dealers[did]["cash"]) + int(round(total * (1.0 - cut)))
 		c.trust = clampf(c.trust + 0.02, 0.0, 1.0)
+		rep_add(district_of(cid), 0.5)
 		c.deals_done += 1
 		stats["sold_units"] = int(stats["sold_units"]) + units
 		stats["dealer_sales"] = int(stats.get("dealer_sales", 0)) + 1
@@ -704,6 +846,63 @@ const MIX_WORDS_B := {
 	"de": ["Komet", "Nebel", "Fuchs", "Donner", "Mond", "Funke", "Pirat", "Kobold", "Taifun", "Rabe", "Wal", "Blitz"],
 	"en": ["Comet", "Fog", "Fox", "Thunder", "Moon", "Spark", "Pirate", "Goblin", "Typhoon", "Raven", "Whale", "Bolt"],
 }
+
+# ---------------------------------------------------------------- tablets
+## The player's tablet designs: [{id, name, retired}]. The id holds the
+## whole design (see PillDesign), so stock survives even a retired design.
+var pills: Array = []
+var pill_sold: Dictionary = {}  # id -> units sold, makes a brand famous
+
+func active_pills() -> Array:
+	return pills.filter(func(p): return not bool(p.get("retired", false)))
+
+## Save a design. The same look and content again only renames it.
+func create_pill(design: Dictionary, pill_name: String) -> Dictionary:
+	var n := pill_name.strip_edges().replace("{", "").replace("}", "").left(24)
+	if n == "":
+		return _err("err.name_empty")
+	if not PillDesign.valid(design):
+		return _err("err.pill_invalid")
+	var additive := String(design.get("additive", ""))
+	if additive != "" and (not db.is_additive(additive) or bool(db.item(additive).get("flavor", false))):
+		return _err("err.pill_invalid")
+	var id := PillDesign.encode(design)
+	var entry: Dictionary = {}
+	for p in pills:
+		if String(p["id"]) == id:
+			entry = p
+		elif String(p["name"]) == n and not bool(p.get("retired", false)):
+			return _err("err.pill_name_taken")
+	if (entry.is_empty() or bool(entry.get("retired", false))) and active_pills().size() >= PillDesign.MAX_DESIGNS:
+		return _err("err.pill_full")
+	if entry.is_empty():
+		entry = {"id": id}
+		pills.append(entry)
+	entry["name"] = n
+	entry["retired"] = false
+	db.register_pill(id, n)
+	return {"ok": true, "id": id}
+
+## Take a design off the press. Tablets already made keep their name.
+func retire_pill(id: String) -> void:
+	for p in pills:
+		if String(p["id"]) == id:
+			p["retired"] = true
+			db.register_pill(id, String(p["name"]), false)
+
+## A known brand sells for up to 25 % more (full fame after 200 sold).
+func pill_fame(id: String) -> float:
+	return 1.0 + 0.25 * clampf(float(pill_sold.get(id, 0)) / 200.0, 0.0, 1.0)
+
+func count_pills(inv: Inventory) -> void:
+	for i in inv.size():
+		var st := inv.get_slot(i)
+		if st != null:
+			_count_pill(st.id, st.qty)
+
+func _count_pill(id: String, qty: int) -> void:
+	if PillDesign.is_pill(id):
+		pill_sold[id] = int(pill_sold.get(id, 0)) + qty
 
 func mix_key(item_id: String, variant: String) -> String:
 	return String(db.item(item_id).get("family", "")) + "|" + variant
@@ -988,12 +1187,17 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 	var fams: Array = d.get("families", ["lumen"])
 	x.family = String(fams[rng.randi_range(0, fams.size() - 1)])
 	x.product = _pick_product(d, x.family)
-	var price := float(d["price_anchor"]) * (0.9 + 0.25 * c.trust)
-	if x.product != "":
-		price *= float(db.item(x.product).get("deal_mult", 1.0))
+	var extras := _side_products(d)
+	var side := false
+	if forced_qty < 0 and forced_effect == "" and not extras.is_empty() and rng.randf() < SIDE_CHANCE:
+		side = true
+		var pick := String(extras[rng.randi_range(0, extras.size() - 1)])
+		x.product = "" if pick.begins_with("@") else pick
+		x.family = pick.substr(1) if x.product == "" else String(db.item(pick)["family"])
+	var price := (_family_price(x.family) if side and x.product == "" else _anchor_price(d, x.product)) * (0.9 + 0.25 * c.trust) * rep_price_mult(district_of(cid))
 	# Sometimes customers ask for a specific (discovered) effect and pay more.
 	x.req_effect = forced_effect
-	if x.req_effect == "" and forced_qty < 0 and rng.randf() < float(d.get("effect_request_chance", 0.0)):
+	if x.req_effect == "" and forced_qty < 0 and not side and rng.randf() < float(d.get("effect_request_chance", 0.0)):
 		var liked: Array = d.get("likes_effects", [])
 		if not liked.is_empty():
 			x.req_effect = String(liked[rng.randi_range(0, liked.size() - 1)])
@@ -1001,7 +1205,7 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 		price *= 1.3
 	x.price = int(round(price))
 	var max_by_budget: int = maxi(1, int(d["budget"]) / maxi(1, x.price))
-	var q := rng.randi_range(int(d["qty_min"]), int(d["qty_max"]))
+	var q := rng.randi_range(int(d["qty_min"]), int(d["qty_max"])) * int(db.item(x.product).get("bulk", 1))
 	x.qty = forced_qty if forced_qty > 0 else mini(q, max_by_budget)
 	x.min_quality = int(d["min_quality"])
 	x.spot = String(d["spot"])
@@ -1016,6 +1220,36 @@ func create_offer(cid: String, forced_qty: int = -1, forced_effect: String = "")
 		"product": deal_product_name(x), "fx": _fx_name(x.req_effect)}, x.id)
 	deals_changed.emit()
 	return x
+
+## Things a customer also buys now and then ("also" list: cigarettes,
+## joints, ...), but only once the player has made them.
+const SIDE_CHANCE := 0.35
+
+func _side_products(d: Dictionary) -> Array:
+	return (d.get("also", []) as Array).filter(func(e): return not _produced_of(String(e)).is_empty())
+
+## Items the player has made that match a wish ("cigarette" or "@xtc").
+func _produced_of(wish: String) -> Array:
+	if not wish.begins_with("@"):
+		return [wish] if int(stats["produced"].get(wish, 0)) > 0 else []
+	return db.family_products(wish.substr(1)).filter(func(id): return int(stats["produced"].get(String(id), 0)) > 0)
+
+## Asking price for "anything of this family": the average of what you make.
+func _family_price(family: String) -> float:
+	var ids := _produced_of("@" + family)
+	var sum := 0.0
+	for id in ids:
+		sum += float(db.item(String(id)).get("base_value", 1))
+	return sum / maxf(1.0, ids.size()) * 1.25
+
+## Unit price before trust and reputation. The anchor is what a customer
+## pays for their usual goods; side products go by their own value.
+func _anchor_price(d: Dictionary, product: String) -> float:
+	if product == "":
+		return float(d["price_anchor"])
+	if db.matches(product, d.get("also", [])):
+		return float(db.item(product).get("base_value", 1)) * 1.25
+	return float(d["price_anchor"]) * float(db.item(product).get("deal_mult", 1.0))
 
 ## Customers with a "wants" list ask for one specific product, but only for
 ## products the player has made before (or the first one in the list), so
@@ -1139,6 +1373,8 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 			if e in liked:
 				unit_bonus += 0.15
 				liked_hits += st.qty
+		unit_bonus += pill_fame(st.id) - 1.0
+		_count_pill(st.id, st.qty)
 		bonus += unit_bonus * x.price * st.qty
 	var avg_q := float(q_sum) / float(x.qty)
 	var tip := int(round(bonus))
@@ -1156,6 +1392,7 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 		if st.variant != "":
 			any_fx = true
 	c.trust = clampf(c.trust + 0.04 + 0.08 * satisfaction + (0.03 if liked_hits > 0 else 0.0), 0.0, 1.0)
+	rep_add(district_of(x.customer), 1.5 + 2.5 * satisfaction)
 	c.deals_done += 1
 	x.status = Deal.Status.DONE
 	if avg_q < float(x.min_quality) + 5.0:
@@ -1168,7 +1405,8 @@ func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Di
 	else:
 		send_message(x.customer, "msg.cust.thanks", {"tip": tip}, x.id)
 	var pct := satisfaction_percent(satisfaction, liked_hits > 0 or x.req_effect != "", any_fx, x.complaint == Deal.Complaint.OPEN)
-	police.on_sale(x.qty, witness)
+	if not db.is_legal(given[0].id):
+		police.on_sale(x.qty, witness)
 	stats["deals_done"] = int(stats["deals_done"]) + 1
 	stats["sold_units"] = int(stats["sold_units"]) + x.qty
 	add_xp(10 + x.qty * 4 + int(satisfaction * 10))
@@ -1221,6 +1459,7 @@ func _ignore(x: Deal) -> void:
 	x.complaint = Deal.Complaint.IGNORED
 	var c: CustomerState = customers[x.customer]
 	c.trust = clampf(c.trust - 0.08, 0.0, 1.0)
+	rep_add(district_of(x.customer), -4.0)
 	send_message(x.customer, "msg.cust.complaint_ignored", {}, x.id)
 
 ## Happy regulars introduce friends (customers with unlock "referral:<id>").
@@ -1257,6 +1496,7 @@ func _update_deals() -> void:
 			var c: CustomerState = customers[x.customer]
 			c.trust = clampf(c.trust - 0.1, 0.0, 1.0)
 			c.deals_missed += 1
+			rep_add(district_of(x.customer), -3.0)
 			_schedule_next(c)
 			send_message(x.customer, "msg.cust.missed", {}, x.id)
 			changed = true
@@ -1300,6 +1540,9 @@ func _apply_unlocks() -> void:
 			ok = properties.has(u.substr(9))
 		elif u.begins_with("referral:"):
 			ok = false  # handled by _maybe_referral
+		elif u.begins_with("rep:"):
+			var parts := u.split(":")
+			ok = parts.size() == 3 and rep_of(parts[1]) >= float(parts[2])
 		elif u != "":
 			ok = flags.get("done_" + u, false)
 		if ok and bool(customer_def(cid).get("sample", false)):
@@ -1482,6 +1725,91 @@ func _fmt_time(total: int) -> String:
 	var m := total % 1440
 	return "%02d:%02d" % [m / 60, m % 60]
 
+# ---------------------------------------------------------------- casino
+## Running "Four Lanterns" round: {} or {"bet": int, "cards": Array}.
+var card_game: Dictionary = {}
+
+## Gambling uses cash and stays out of the earned/spent totals, so cycling
+## bets cannot complete "earn X" tasks. The ledger still shows every line.
+func _casino_pay(bet: int) -> bool:
+	if not bet in Casino.BETS or not wallet.can_afford(bet):
+		return false
+	wallet.spend(bet, "casino", "", clock.day(), clock.minute_of_day())
+	wallet.total_spent -= bet
+	return true
+
+## Won but not yet shown (reels still turning); casino_settle() pays it out.
+var casino_pending: int = 0
+
+func casino_settle() -> void:
+	var v := casino_pending
+	casino_pending = 0
+	_casino_win(v)
+
+func _casino_win(amount: int) -> void:
+	if amount > 0:
+		wallet.earn(amount, "casino", "", clock.day(), clock.minute_of_day())
+		wallet.total_earned -= amount
+
+func casino_slot(bet: int) -> Dictionary:
+	casino_settle()
+	if not _casino_pay(bet):
+		return _err("err.no_money")
+	var reels := Casino.spin(rng)
+	var win := bet * Casino.slot_mult(reels)
+	casino_pending = win
+	return {"ok": true, "reels": reels, "win": win}
+
+func casino_roulette(bet: int, kind: String, number: int = 0) -> Dictionary:
+	if not kind in Casino.roulette_kinds() or number < 0 or number > 36:
+		return _err("err.no_money")
+	casino_settle()
+	if not _casino_pay(bet):
+		return _err("err.no_money")
+	var n := rng.randi_range(0, 36)
+	var win := bet * Casino.roulette_mult(kind, number, n)
+	casino_pending = win
+	return {"ok": true, "number": n, "win": win}
+
+func casino_card_start(bet: int) -> Dictionary:
+	if not card_game.is_empty():
+		return _err("err.card_running")
+	if not _casino_pay(bet):
+		return _err("err.no_money")
+	card_game = {"bet": bet, "cards": []}
+	return {"ok": true}
+
+## What the player takes home when stopping now (the stake before round 1).
+func casino_card_value() -> int:
+	if card_game.is_empty():
+		return 0
+	return int(int(card_game["bet"]) * float(Casino.CARD_MULT[(card_game["cards"] as Array).size()]))
+
+func casino_card_guess(choice: String) -> Dictionary:
+	if card_game.is_empty():
+		return _err("err.no_card_game")
+	var cards: Array = card_game["cards"]
+	if not choice in Casino.CHOICES[cards.size()]:
+		return _err("err.no_card_game")
+	var card := Casino.draw(rng, cards)
+	var hit := Casino.card_hit(cards, card, choice)
+	cards.append(card)
+	var out := {"ok": true, "card": card, "hit": hit, "cards": cards.duplicate(), "win": 0, "over": false}
+	if not hit:
+		card_game = {}
+		out["over"] = true
+	elif cards.size() == 4:
+		out["win"] = casino_card_cash()
+		out["over"] = true
+	return out
+
+## Stop and collect. Returns the payout (0 when no round is running).
+func casino_card_cash() -> int:
+	var v := casino_card_value()
+	card_game = {}
+	_casino_win(v)
+	return v
+
 func _err(key: String) -> Dictionary:
 	return {"ok": false, "err": key}
 
@@ -1498,6 +1826,100 @@ func world_count(item_id: String) -> int:
 	return n
 
 # ---------------------------------------------------------------- save data
+# ---------------------------------------------------------------- furniture
+func area_owned(area: String) -> bool:
+	if not Layout.AREAS.has(area):
+		return false
+	var prop := String(Layout.AREAS[area]["property"])
+	return prop == "" or properties.has(prop)
+
+## Buy a piece of furniture and put it at (x, z) in `area`. Storage furniture
+## (metal shelf) gets its own storage that workers can use too.
+func buy_furniture(fid: String, area: String, x: float, z: float, yaw: float = 0.0) -> Dictionary:
+	var fd: Dictionary = db.furniture.get(fid, {})
+	if fd.is_empty():
+		return _err("err.not_sold")
+	if not area_owned(area):
+		return _err("err.not_your_place")
+	if rank < int(fd.get("min_rank", 0)):
+		return _err("err.rank_locked")
+	if not wallet.spend(int(fd["price"]), "furniture", fid, clock.day(), clock.minute_of_day()):
+		return _err("err.no_money")
+	var key := "f%d" % next_furn_id
+	next_furn_id += 1
+	furniture[key] = {"id": fid, "area": area, "x": x, "z": z, "yaw": yaw}
+	if fd.has("storage"):
+		var t := String(fd["storage"])
+		storages[key] = {"type": t, "inv": Inventory.new(int(db.stations[t].get("slots", 16)), db)}
+	furniture_changed.emit()
+	return {"ok": true, "key": key}
+
+## Sell back for half the price (full price when `undo`, i.e. right after
+## buying). Storage furniture has to be empty.
+func sell_furniture(key: String, undo: bool = false) -> Dictionary:
+	if not furniture.has(key):
+		return _err("err.deal_invalid")
+	if storages.has(key) and not (storages[key]["inv"] as Inventory).is_empty():
+		return _err("err.storage_not_empty")
+	var fd: Dictionary = db.furniture.get(String(furniture[key]["id"]), {})
+	var back := int(fd.get("price", 0)) if undo else int(fd.get("price", 0)) / 2
+	wallet.earn(back, "furniture", String(furniture[key]["id"]), clock.day(), clock.minute_of_day())
+	storages.erase(key)
+	for wid in staff:
+		for f in ["storage", "from", "to"]:
+			if String(staff[wid].get(f, "")) == key:
+				staff[wid][f] = "room_shelf" if f == "storage" else ""
+	furniture.erase(key)
+	furniture_changed.emit()
+	return {"ok": true, "refund": back}
+
+## Remember where something now stands (stations, storages, furniture).
+func set_placement(key: String, x: float, z: float, yaw: float) -> void:
+	if furniture.has(key):
+		furniture[key]["x"] = x
+		furniture[key]["z"] = z
+		furniture[key]["yaw"] = yaw
+	else:
+		placements[key] = {"x": x, "z": z, "yaw": yaw}
+
+# ---------------------------------------------------------------- districts
+func _init_rep() -> void:
+	for dist in db.districts:
+		if not rep.has(dist):
+			rep[dist] = float(db.districts[dist].get("start_rep", 0))
+
+func district_at(x: float) -> String:
+	for dist in db.districts:
+		var dd: Dictionary = db.districts[dist]
+		if x >= float(dd.get("x_min", -1e9)) and x < float(dd.get("x_max", 1e9)):
+			return dist
+	return "lantern"
+
+func district_of(cid: String) -> String:
+	return String(customer_def(cid).get("district", "lantern"))
+
+func rep_of(dist: String) -> float:
+	return float(rep.get(dist, 0.0))
+
+## 0 unknown, 1 known, 2 valued, 3 respected, 4 legend.
+func rep_tier(dist: String) -> int:
+	return clampi(int(rep_of(dist) / 20.0), 0, 4)
+
+## Prices follow your standing in a district: 0.95 when unknown, 1.0 at
+## "known" (20), up to 1.2 as a legend.
+func rep_price_mult(dist: String) -> float:
+	return 1.0 + (rep_of(dist) - 20.0) / 400.0
+
+func rep_add(dist: String, amount: float) -> void:
+	if not db.districts.has(dist):
+		return
+	var before := rep_tier(dist)
+	rep[dist] = clampf(rep_of(dist) + amount, 0.0, 100.0)
+	if rep_tier(dist) > before:
+		send_message("mara", "msg.mara.rep_up", {"district": Loc.t(String(db.districts[dist]["name_key"])), "tier": Loc.t("rep.tier%d" % rep_tier(dist))})
+	_apply_unlocks()
+	rep_changed.emit(dist)
+
 func to_dict() -> Dictionary:
 	var st: Dictionary = {}
 	for uid in stations:
@@ -1521,7 +1943,8 @@ func to_dict() -> Dictionary:
 		"messages": messages, "quests": quests, "discovered": discovered,
 		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
-		"last_favor_day": last_favor_day, "properties": properties, "safe_cash": safe_cash, "mix_names": mix_names, "dealers": _dealers_to_dict(), "staff": staff, "vehicles": vehicles,
+		"last_favor_day": last_favor_day, "properties": properties, "safe_cash": safe_cash, "mix_names": mix_names, "pills": pills, "pill_sold": pill_sold, "dealers": _dealers_to_dict(), "staff": staff, "vehicles": vehicles,
+		"placements": placements, "furniture": furniture, "next_furn_id": next_furn_id, "rep": rep, "card_game": card_game, "casino_pending": casino_pending,
 		"police": police.to_dict(), "street": street.to_dict(),
 	}
 
@@ -1531,6 +1954,10 @@ func load_dict(d: Dictionary) -> void:
 	if d.has("rng_state"):
 		rng.state = String(d["rng_state"]).to_int()
 	clock.total_minutes = int(d.get("time", 420))
+	pills = Array(d.get("pills", []))
+	pill_sold = Dictionary(d.get("pill_sold", {}))
+	for p in pills:
+		db.register_pill(String(p["id"]), String(p["name"]), not bool(p.get("retired", false)))
 	wallet.load_dict(Dictionary(d.get("wallet", {})))
 	player_inv = Inventory.new(9, db)
 	player_inv.load_array(Array(d.get("player_inv", [])))
@@ -1587,6 +2014,20 @@ func load_dict(d: Dictionary) -> void:
 	mix_names = Dictionary(d.get("mix_names", {}))
 	_dealers_from_dict(Dictionary(d.get("dealers", {})))
 	staff = Dictionary(d.get("staff", {}))
+	for wid in staff:
+		for f in ["role", "from", "to", "at"]:
+			if not staff[wid].has(f):
+				staff[wid][f] = "produce" if f == "role" else ""
+	placements = Dictionary(d.get("placements", {}))
+	furniture = Dictionary(d.get("furniture", {}))
+	next_furn_id = int(d.get("next_furn_id", 1))
+	rep = Dictionary(d.get("rep", {}))
+	# a card round cut off by saving is paid out at its current value
+	card_game = Dictionary(d.get("card_game", {}))
+	casino_card_cash()
+	casino_pending = int(d.get("casino_pending", 0))
+	casino_settle()
+	_init_rep()
 	vehicles = Dictionary(d.get("vehicles", {}))
 	police.load_dict(Dictionary(d.get("police", {})))
 	street.load_dict(Dictionary(d.get("street", {})))

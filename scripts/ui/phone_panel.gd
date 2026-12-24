@@ -16,6 +16,7 @@ var map_box: VBoxContainer
 var recipes_box: VBoxContainer
 var supplier_box: VBoxContainer
 var dealers_box: VBoxContainer
+var rep_box: VBoxContainer
 var dealer_idx := 0
 var order: Dictionary = {}  # item -> qty in the supplier cart
 const SUPPLIER := "vex"
@@ -36,6 +37,7 @@ func setup() -> void:
 	finance_box = _tab(Loc.t("phone.finance"))
 	staff_box = _tab(Loc.t("phone.staff"))
 	dealers_box = _tab(Loc.t("phone.tab_dealers"))
+	rep_box = UIKit.vbox(map_box, 2)
 	var mv := MapView.new()
 	mv.world = root_ui.world if root_ui != null else null
 	map_box.add_child(mv)
@@ -139,6 +141,7 @@ func refresh() -> void:
 	_refresh_supplier()
 	_refresh_staff()
 	_refresh_dealers()
+	_refresh_rep()
 	# --- finance
 	UIKit.clear(finance_box)
 	var w := s.wallet
@@ -151,6 +154,17 @@ func refresh() -> void:
 	for cat in today:
 		UIKit.label(finance_box, "%s: %+d $" % [Loc.t("cat." + String(cat)), int(today[cat])], 15)
 	UIKit.label(finance_box, Loc.t("phone.fin_rent", {"rent": GameSession.RENT_PER_DAY}), 14, UIKit.DIM)
+
+func _refresh_rep() -> void:
+	UIKit.clear(rep_box)
+	var s := Game.session
+	var row := UIKit.hbox(rep_box, 18)
+	UIKit.label(row, Loc.t("phone.rep_title") + ":", 16, UIKit.ACCENT2)
+	for dist in Game.db.districts:
+		var col := UIKit.ACCENT if s.player_district == dist else UIKit.TEXT
+		UIKit.label(row, Loc.t("phone.rep_line", {"district": Loc.t(String(Game.db.districts[dist]["name_key"])), "tier": Loc.t("rep.tier%d" % s.rep_tier(dist)),
+			"rep": int(s.rep_of(dist)), "mult": "%.2f" % s.rep_price_mult(dist)}), 15, col)
+	UIKit.label(rep_box, Loc.t("phone.rep_help"), 13, UIKit.DIM, 900)
 
 func _refresh_contacts() -> void:
 	if graph == null:
@@ -217,6 +231,9 @@ func _unlock_hint(id: String) -> String:
 		var sid := u.substr(6) + "_basic"
 		var nm := Loc.t(String(Game.db.stations[sid]["name_key"])) if Game.db.stations.has(sid) else u.substr(6)
 		return Loc.t("phone.unlock.equip", {"name": nm})
+	if u.begins_with("rep:"):
+		var parts := u.split(":")
+		return Loc.t("phone.unlock.rep", {"district": Loc.t(String(Game.db.districts.get(parts[1], {}).get("name_key", parts[1]))), "n": parts[2]})
 	if u.begins_with("property_"):
 		return Loc.t("phone.unlock.property", {"name": Loc.t("property." + u.substr(9))})
 	if u == "" and bool(Game.db.customers[id].get("sample", false)):
@@ -240,15 +257,46 @@ func _refresh_staff() -> void:
 		var v := UIKit.vbox(row, 4)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UIKit.label(v, "%s — %s" % [String(wd["name"]), Loc.t(String(w["status"]))], 17, UIKit.ACCENT)
-		var sel := UIKit.hbox(v, 6)
 		var id := String(wid)
+		var role := String(w.get("role", "produce"))
+		var rrow := UIKit.hbox(v, 6)
+		var roles: Array = []
+		for r in GameSession.ROLES:
+			roles.append([String(r), Loc.t("role." + String(r))])
+		var role_pick := _pick(rrow, Loc.t("phone.staff_role"), roles, role)
+		var so_all: Array = []
+		for sid in s.storages:
+			so_all.append([String(sid), storage_name(String(sid))])
+		if role == "transport":
+			var from_opts: Array = [["@outputs", Loc.t("phone.outputs")]] + so_all
+			var from_pick := _pick(rrow, Loc.t("phone.staff_from"), from_opts, String(w.get("from", "")))
+			var to_pick := _pick(rrow, Loc.t("phone.staff_to"), so_all, String(w.get("to", "")))
+			var apply_t := func() -> void:
+				if from_pick.selected < 0 or to_pick.selected < 0:
+					return
+				_res(s.assign_role(id, "transport", String(from_pick.get_item_metadata(from_pick.selected)), String(to_pick.get_item_metadata(to_pick.selected))))
+				refresh()
+			from_pick.item_selected.connect(func(_i: int) -> void: apply_t.call())
+			to_pick.item_selected.connect(func(_i: int) -> void: apply_t.call())
+			UIKit.label(v, Loc.t("phone.staff_moved", {"n": int(w.get("moved", 0))}), 14, UIKit.DIM)
+		role_pick.item_selected.connect(func(i: int) -> void:
+			var nr := String(role_pick.get_item_metadata(i))
+			if nr == "transport":
+				# sensible default route: finished goods to the first storage
+				_res(s.assign_role(id, nr, "@outputs", String(w.get("storage", "room_shelf"))))
+			else:
+				_res(s.assign_role(id, nr))
+			refresh())
+		if role != "produce":
+			UIKit.button(v, Loc.t("phone.staff_fire"), func() -> void:
+				_res(s.fire(id))
+				refresh(), 140).size_flags_horizontal = Control.SIZE_SHRINK_END
+			continue
+		var sel := UIKit.hbox(v, 6)
 		var st_pick := _pick(sel, Loc.t("phone.staff_station"), _station_options(), String(w["station"]))
 		var rc_opts := _recipe_options(String(w["station"]))
 		var rc_pick := _pick(sel, Loc.t("phone.staff_recipe"), rc_opts, String(w["recipe"]))
-		var so_opts: Array = []
-		for sid in s.storages:
-			so_opts.append([String(sid), Loc.t("storage." + String(sid))])
-		var so_pick := _pick(sel, Loc.t("phone.staff_storage"), so_opts, String(w["storage"]))
+		var so_pick := _pick(sel, Loc.t("phone.staff_storage"), so_all, String(w["storage"]))
 		var apply := func() -> void:
 			var st_id := String(st_pick.get_item_metadata(st_pick.selected)) if st_pick.selected >= 0 else ""
 			var rc_id := String(rc_pick.get_item_metadata(rc_pick.selected)) if rc_pick.selected >= 0 else ""
@@ -376,6 +424,13 @@ func _pick(parent: Node, caption: String, options: Array, current: String) -> Op
 	parent.add_child(ob)
 	return ob
 
+## Display name of a storage; furniture shelves are numbered.
+static func storage_name(uid: String) -> String:
+	var s := Game.session
+	if s.furniture.has(uid):
+		return "%s %s" % [Loc.t(String(Game.db.furniture[String(s.furniture[uid]["id"])]["name_key"])), uid.substr(1)]
+	return Loc.t("storage." + uid)
+
 func _station_options() -> Array:
 	var out: Array = [["", Loc.t("phone.staff_none")]]
 	for uid in Game.session.stations:
@@ -435,7 +490,7 @@ func _refresh_recipes() -> void:
 		fl.add_child(chip)
 		var txt := "%s ×%.2f" % [Loc.t(String(fx["name_key"])), float(fx["mult"])] if known else "? ? ?"
 		UIKit.label(chip, txt, 15, UIKit.TEXT if known else UIKit.DIM)
-	for fam in ["lumen", "pulse", "haze", "vape", "shroom", "coke", "meth"]:
+	for fam in ["lumen", "pulse", "haze", "vape", "shroom", "coke", "meth", "mdma", "xtc", "keta", "c2b", "pill", "smoke"]:
 		UIKit.label(recipes_box, Loc.t("family." + fam), 17, UIKit.ACCENT2)
 		var found: Array = s.discovered.get(fam, [])
 		if found.is_empty():

@@ -13,24 +13,32 @@ scripts/
                    transfer, accept/counter/decline/deliver, sleep, Quests, Ränge, Miete,
                    place_order (Lieferant → Abholfach), refund/ignore_complaint,
                    customer_place (Stundenplan → Ort), Entdeckungen, Dealer (hire/assign/collect),
-                   Gratisproben, Safe, Müll/Recycling, Mix-Namen, harvest_part
+                   Gratisproben, Safe, Müll/Recycling, Mix-Namen, harvest_part,
+                   Personal-Rollen (Transport/Reinigung), Möbel, Platzierungen, Ruf pro Viertel
     police         Fahndung 0–6, Sperrstunde, Kontrollpunkt (search_vehicle), Festnahme
     inventory      Slot-Container; Stapel nach id+Qualität+Variante; erhaltende Transfers
     effects        Varianten = sortierte Effekt-Tags („aurora+crisp“), Reaktionen, Wertfaktor
-    station        Produktionsstation mit getrenntem Eingang/Ausgang und Job; blockiert statt zu verlieren
+    station        Produktionsstation mit getrenntem Eingang/Ausgang und Job; blockiert statt zu verlieren; Schmutz
+    layout         Räume (Rechteck + Türstreifen), Raster, Grundflächen, fits() für den Bau-Modus (ohne Nodes testbar)
     wallet         Bargeld/Bank + Ledger mit Kategorien
     game_clock     Spielzeit (1 s = 1 Spielminute), Stunden/Tage, Zeitbereiche über Mitternacht
     deal, customer Deal-Zustände (angeboten/angenommen/erledigt/verpasst/abgelehnt/abgelaufen), Kundenzustand
     save_system    Profile, atomares Schreiben, .bak-Fallback, Versionsmigration
+    casino         Regeln und Quoten für Automat, Karten, Roulette (reine Logik)
+    pill_design    Tabletten-Entwurf als Item-ID („pill.…“), daraus Item und Rezept; DataDB registriert sie zur Laufzeit
     data_db        lädt data/*.json
     loc            Texte aus i18n/<lang>.json, Platzhalter {name}
     log            Logger + Ringpuffer für das Debug-Overlay
   world/           3D: World (baut den Block prozedural), Player, Interactable, CustomerNPC, Passerby,
                    NavGraph (Wegpunkte aus data/places.json, AStar3D, ohne Szene testbar), Walker, Geo-Helfer,
                    SouthSide (Südstraße, Tankstelle, Müll, Dealer-Treffpunkte), Barn (Scheune, Ernte),
-                   StreetLife (Gruppen, Partys, Wardens, Kontrollpunkt), Character (Figuren + Effekte)
+                   StreetLife (Gruppen, Partys, Wardens, Kontrollpunkt), Character (Figuren + Effekte),
+                   Saltwick (2. Viertel), Placement (Bau-Modus, Registry verschiebbarer Nodes, Möbel-Katalog),
+                   FurnitureModels (Möbel-Geometrie), CharMesh (Figuren-Meshes, zwischengespeichert),
+                   CasinoBuilding (Casino mit Tischen), CasinoArt (Walzen-Symbole als erzeugte Texturen)
+                   Uniform (Kleidung), PoliceCar, PoliceStation (Revier mit Zelle), SmokeModels (Drehtisch, Rauchwaren)
   ui/              HUD, Handy (inkl. Kontaktnetz), Shop mit Warenkorb, Station + Vorschau + Rühr-Minispiel,
-                   Container, Pause, Optionen, Debug; IconFactory rendert Item-Symbole aus world/item_models.gd
+                   Container, CasinoPanel, StirMinigame/PressMinigame (Rezeptfeld `minigame`), Pause, Optionen, Debug; IconFactory rendert Item-Symbole aus world/item_models.gd
   game.gd          Autoload „Game“: DB, laufende Session, Einstellungen, Profil
   main.gd          Hauptmenü, Weltstart, CI-Modi (--e2e, --smoke-run, --shots)
 data/              Inhalte als JSON (neue Produkte/Kunden/Quests ohne Code)

@@ -14,6 +14,8 @@ var heat: float = 0.0
 var seen: bool = false
 var hidden: bool = false
 var busts: int = 0
+## Released people get a pass: until this minute curfew does not apply.
+var pass_until: int = 0
 var _last_level: int = 0
 
 func _init(p_session: GameSession) -> void:
@@ -78,6 +80,8 @@ func minute() -> void:
 
 ## Curfew hours from data (default 21:00 to 05:00).
 func curfew_active() -> bool:
+	if s.clock.total_minutes < pass_until:
+		return false
 	var cf: Array = cfg().get("curfew", [21, 5])
 	return GameClock.hour_in_range(s.clock.hour(), int(cf[0]), int(cf[1]))
 
@@ -109,11 +113,33 @@ func bust(force_trunk: bool = false) -> Dictionary:
 		s.wallet.spend_any(paid, "fines", "wardens", s.clock.day(), s.clock.minute_of_day())
 	heat = 0.0
 	busts += 1
+	pass_until = s.clock.total_minutes + int(cfg().get("release_pass_min", 60))
 	var r := {"ok": true, "stars": stars, "taken": taken, "fine": paid}
 	s.send_message("wardens", "msg.wardens.bust", {"taken": taken, "fine": paid})
 	_emit_if_changed()
 	busted.emit(r)
 	return r
+
+## Settling at the precinct desk: only while the wanted level is low. Costs
+## more than the arrest fine, but you keep your goods and your freedom.
+func fine_amount() -> int:
+	return int(float(cfg().get("fine_per_star", 60)) * float(cfg().get("desk_fine_mult", 1.5)) * level())
+
+func can_pay_fine() -> bool:
+	return level() > 0 and level() <= int(cfg().get("desk_fine_max", 2))
+
+func pay_fine() -> Dictionary:
+	var fine := fine_amount()
+	if level() == 0:
+		return {"ok": false, "error": "say.desk_clean", "fine": 0}
+	if not can_pay_fine():
+		return {"ok": false, "error": "say.desk_arrest", "fine": fine}
+	if s.wallet.cash + s.wallet.bank < fine:
+		return {"ok": false, "error": "say.desk_no_money", "fine": fine}
+	s.wallet.spend_any(fine, "fines", "wardens", s.clock.day(), s.clock.minute_of_day())
+	heat = 0.0
+	_emit_if_changed()
+	return {"ok": true, "fine": fine}
 
 ## Checkpoint: is there anything illegal on you or in the trunk?
 func contraband_count() -> int:
@@ -140,7 +166,7 @@ func _illegal(inv: Inventory) -> int:
 	var n := 0
 	for i in inv.size():
 		var st := inv.get_slot(i)
-		if st != null and String(s.db.item(st.id).get("category", "")) in ["product", "intermediate"]:
+		if st != null and String(s.db.item(st.id).get("category", "")) in ["product", "intermediate"] and not s.db.is_legal(st.id):
 			n += st.qty
 	return n
 
@@ -151,7 +177,7 @@ func _confiscate(inv: Inventory) -> int:
 		if st == null:
 			continue
 		var cat := String(s.db.item(st.id).get("category", ""))
-		if cat == "product" or cat == "intermediate":
+		if cat in ["product", "intermediate"] and not s.db.is_legal(st.id):
 			n += st.qty
 			inv.take_from_slot(i)
 	return n
@@ -163,9 +189,10 @@ func _emit_if_changed() -> void:
 		changed.emit(lv)
 
 func to_dict() -> Dictionary:
-	return {"heat": heat, "busts": busts}
+	return {"heat": heat, "busts": busts, "pass": pass_until}
 
 func load_dict(d: Dictionary) -> void:
 	heat = float(d.get("heat", 0.0))
 	busts = int(d.get("busts", 0))
+	pass_until = int(d.get("pass", 0))
 	_last_level = level()

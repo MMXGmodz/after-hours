@@ -15,15 +15,15 @@ Start → Einkauf → Herstellung (Minispiel, Qualität) → Verpackung (Phiole,
 - Zweite und dritte Produktfamilie (z. B. „Pulse“-Chips mit Lötstation, „Haze“-Kerzen mit Gießform) mit eigenen Stationen und Wartezeiten.
 - Mischen mit Additiven → entdeckbare Varianten mit Effekt-Tags; Kunden mit Effekt-Vorlieben.
 - Lieferant mit Vorbestellung + Dead-Drop-Abholpunkt.
-- Akquise: Empfehlungen ab Vertrauen, Reklamationen mit Teilrückerstattung. (Ruf pro Viertel → M3, braucht ein zweites Viertel.)
+- Akquise: Empfehlungen ab Vertrauen, Reklamationen mit Teilrückerstattung. (Ruf pro Viertel → umgesetzt in M3.)
 - Balancing-Tabellen + automatisierter Wirtschafts-Simulator (Bot spielt 10 Tage, Kennzahlen).
 
-## M3 – Expansion & Automatisierung (6/9, siehe STATUS „Inhaltswelle“ und „Scheunen-Welle“)
-- Immobilien mieten/kaufen (Garage, Lagerhalle, Ladenlokal), freies Platzieren von Geräten/Möbeln.
-- Mitarbeiter: Produktion, Transport, Reinigung; Löhne, Schichten, Stationszuweisung, Ein-/Ausgabelager, Routen, Prioritäten, Fehleranzeigen.
+## M3 – Expansion & Automatisierung (9/9, siehe STATUS „Inhaltswelle“, „Scheunen-Welle“, „M3-Rest“)
+- Immobilien mieten/kaufen (Garage, Lagerhalle, Ladenlokal), freies Platzieren von Geräten/Möbeln. ✅ (Bau-Modus, M3-Rest)
+- Mitarbeiter: Produktion, Transport, Reinigung; Löhne, Schichten, Stationszuweisung, Ein-/Ausgabelager, Routen, Prioritäten, Fehleranzeigen. ✅ (Rollen Produktion/Transport/Reinigung, M3-Rest)
 - Provisionshändler mit eigenem Bestand und Kundenzuordnung. ✅ (Dealer Nico/Sasha, Scheunen-Welle)
 - Bankkonto, Tarnbetriebe (abstrakt), Buchhaltung mit Gewinnübersicht.
-- Zweites Viertel mit Ruf pro Viertel, Skateboard, erstes Fahrzeug.
+- Zweites Viertel mit Ruf pro Viertel, Skateboard, erstes Fahrzeug. ✅ (Saltwick, M3-Rest)
 
 ## M4 – Gegenspieler & Polish
 - „Curfew Wardens“: Hitze-Stufen, Kontrollen, Verfolgungen, Konsequenzen (Beschlagnahme, Geldstrafe – kein Save-Verlust).

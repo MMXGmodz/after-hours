@@ -17,6 +17,13 @@
   "police_witness_min_stars": 2,
   "report_heat": 20.0,
   "fine_per_star": 60,
+  "desk_fine_mult": 1.5,
+  "release_pass_min": 60,
+  "desk_fine_max": 2,
+  "patrol_hours": [
+    18,
+    2
+  ],
   "officers": [
     1,
     2,

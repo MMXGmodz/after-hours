@@ -1,0 +1,9 @@
+{
+  "plant": {"name_key": "furn.plant", "price": 35, "size": [0.6, 0.6], "min_rank": 0},
+  "floor_lamp": {"name_key": "furn.floor_lamp", "price": 60, "size": [0.5, 0.5], "min_rank": 0, "light": true},
+  "armchair": {"name_key": "furn.armchair", "price": 120, "size": [0.9, 0.9], "min_rank": 0},
+  "sofa": {"name_key": "furn.sofa", "price": 220, "size": [2.0, 0.9], "min_rank": 1},
+  "speaker": {"name_key": "furn.speaker", "price": 90, "size": [0.6, 0.5], "min_rank": 1},
+  "metal_shelf": {"name_key": "furn.metal_shelf", "price": 150, "size": [1.6, 0.5], "min_rank": 1, "storage": "furn_shelf"},
+  "arcade": {"name_key": "furn.arcade", "price": 400, "size": [0.8, 0.8], "min_rank": 2}
+}

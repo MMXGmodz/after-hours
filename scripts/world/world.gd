@@ -8,6 +8,9 @@ signal exit_to_menu
 var player: Player
 var ui: UIRoot
 var sun: DirectionalLight3D
+## Soft light from the viewer that only reaches characters, so that faces stay
+## readable when the sun is behind them.
+var face_light: DirectionalLight3D
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
 var street_lights: Array = []
@@ -20,6 +23,9 @@ var shelf_mesh: Node3D
 var desk_node: Interactable
 var mixer_node: Interactable
 var mixer_mesh: Node3D
+var roller_node: Interactable
+var roller_show: Node3D
+var _roller_key := ""
 var vat_light: OmniLight3D
 var vat_glow: MeshInstance3D
 var desk_light: OmniLight3D
@@ -35,6 +41,12 @@ var _staff_t := 0.0
 var passersby: Array = []
 var street_life: StreetLife
 var south: SouthSide
+var saltwick: Saltwick
+var station: PoliceStation
+var placement: Placement
+var room_items: Dictionary = {}  # place key -> node (room)
+var _grime_t := 0.0
+var _district_t := 0.0
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
 var map_rects: Array = []
 
@@ -64,6 +76,9 @@ func _ready() -> void:
 	south = SouthSide.new()
 	add_child(south)
 	south.build(self)
+	saltwick = Saltwick.new()
+	add_child(saltwick)
+	saltwick.build(self)
 	player = Player.new()
 	add_child(player)
 	player.global_position = ROOM + Vector3(0, 0.1, 1.5)
@@ -71,6 +86,7 @@ func _ready() -> void:
 	var ps: Dictionary = Game.session.flags.get("player_state", {})
 	if not ps.is_empty():
 		player.load_state(ps)
+	_setup_placement()
 	_build_npcs()
 	_build_passersby()
 	street_life = StreetLife.new()
@@ -116,6 +132,9 @@ func _process(delta: float) -> void:
 	_update_markers()
 	_update_staff_views(delta)
 	_update_van_shelves(delta)
+	_update_grime(delta)
+	_update_roller()
+	_update_district(delta)
 
 # ------------------------------------------------------------------ environment
 func _build_environment() -> void:
@@ -145,6 +164,12 @@ func _build_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
+	face_light = DirectionalLight3D.new()
+	face_light.shadow_enabled = false
+	face_light.light_specular = 0.0
+	face_light.light_cull_mask = Character.LIGHT_LAYER
+	face_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(face_light)
 
 func _update_lighting() -> void:
 	var f := Game.session.clock.day_fraction()
@@ -153,6 +178,9 @@ func _update_lighting() -> void:
 	var day := clampf(sin(angle), 0.0, 1.0)
 	sun.rotation = Vector3(-maxf(angle, 0.15) if angle < PI else -0.6, deg_to_rad(-35.0), 0.0)
 	sun.light_energy = 0.08 + day * 1.1
+	face_light.light_energy = 0.12 + day * 0.5
+	if player != null:
+		face_light.rotation = Vector3(deg_to_rad(-20.0), player.rotation.y, 0.0)
 	sun.light_color = Color(0.55, 0.6, 1.0).lerp(Color(1.0, 0.92, 0.8), day)
 	sky_mat.sky_top_color = Color(0.02, 0.02, 0.07).lerp(Color(0.25, 0.45, 0.8), day)
 	sky_mat.sky_horizon_color = Color(0.12, 0.05, 0.18).lerp(Color(0.7, 0.75, 0.85), day)
@@ -166,6 +194,7 @@ func _update_lighting() -> void:
 # ------------------------------------------------------------------ city
 func _build_city() -> void:
 	Geo.box(self, Vector3(160, 0.1, 160), Vector3(0, -0.05, 0), Color(0.12, 0.13, 0.12))
+	Geo.box(self, Vector3(60, 0.1, 160), Vector3(110, -0.05, 0), Color(0.12, 0.13, 0.12))
 	Geo.box(self, Vector3(110, 0.02, 10), Vector3(0, 0.01, 0), Color(0.08, 0.08, 0.09), false)
 	for x in range(-50, 52, 6):
 		Geo.box(self, Vector3(2.5, 0.03, 0.18), Vector3(x, 0.03, 0), Color(0.8, 0.75, 0.4), false, 0.2)
@@ -173,15 +202,16 @@ func _build_city() -> void:
 	Geo.box(self, Vector3(110, 0.06, 3), Vector3(0, 0.03, 6.5), Color(0.3, 0.3, 0.32))
 	# city edge so the block feels enclosed
 	Geo.box(self, Vector3(2, 6, 60), Vector3(-56, 3, 0), Color(0.15, 0.15, 0.2))
-	Geo.box(self, Vector3(2, 6, 60), Vector3(56, 3, 0), Color(0.15, 0.15, 0.2))
 	Geo.label(self, Loc.t("world.city_edge"), Vector3(-54.9, 3.5, 0), 96, UIKit.ACCENT2).rotation.y = PI / 2
-	Geo.label(self, Loc.t("world.city_edge"), Vector3(54.9, 3.5, 0), 96, UIKit.ACCENT2).rotation.y = -PI / 2
 	# north row (behind room and shop)
-	var north := [[-42, 14, 10, Color(0.22, 0.2, 0.26)], [-1, 12, 9, Color(0.2, 0.24, 0.26)], [36, 16, 12, Color(0.24, 0.2, 0.2)]]
+	var north := [[-42, 14, 10, Color(0.22, 0.2, 0.26)], [36, 16, 12, Color(0.24, 0.2, 0.2)]]
 	for b in north:
 		_bld(Vector3(b[1], b[2], 12), Vector3(b[0], b[2] / 2.0, -14), b[3])
 	Geo.box(self, Vector3(12, 9, 2), Vector3(-18, 4.5, -16.6), Color(0.25, 0.22, 0.3))
 	Geo.box(self, Vector3(14, 8, 2), Vector3(16, 4, -17.1), Color(0.26, 0.24, 0.22))
+	station = PoliceStation.new()
+	add_child(station)
+	station.build(self)
 	# narrow house between the middle block and Kessler: Juno's studio
 	_bld(Vector3(5.4, 7, 10), Vector3(8, 3.5, -13), Color(0.24, 0.18, 0.28))
 	# filler between Lantern Room and the middle block
@@ -247,7 +277,7 @@ func color_sill() -> Color:
 func _build_park() -> void:
 	var c := Vector3(-48.5, 0, 14)
 	Geo.box(self, Vector3(13, 0.05, 12), c + Vector3(0, 0.03, 0), Color(0.12, 0.25, 0.12), false)
-	map_rects.append([Rect2(c.x - 6.5, c.z - 6, 13, 12), Color(0.15, 0.35, 0.15)])
+	map_rects.append([Rect2(c.x - 6.5, c.z - 6, 13, 12), Color(0.15, 0.35, 0.15), "green"])
 	for p in [Vector3(-52, 0, 17), Vector3(-45, 0, 18.5), Vector3(-50.5, 0, 10.5), Vector3(-43.5, 0, 13)]:
 		Geo.cylinder(self, 0.18, 2.4, p + Vector3(0, 1.2, 0), Color(0.3, 0.22, 0.15))
 		var crown := Geo.cylinder(self, 1.3, 1.8, p + Vector3(0, 3.1, 0), Color(0.15, 0.4, 0.2))
@@ -258,7 +288,6 @@ func _build_park() -> void:
 # ------------------------------------------------------------------ player room
 func _build_room() -> void:
 	Geo.room(self, ROOM, 9.0, 7.0, 3.2, Decor.WOOD_DARK, Decor.FLOOR_B, "south")
-	_decorate_room()
 	Geo.label(self, Loc.t("world.laundry_sign"), ROOM + Vector3(0, 3.6, 3.62), 90, UIKit.ACCENT)
 	# Vat
 	var vat := _interactable(ROOM + Vector3(-3.0, 0, -2.4), Vector3(1.2, 1.2, 1.2), "prompt.use_station", {"name": ""})
@@ -266,15 +295,24 @@ func _build_room() -> void:
 	vat.set_meta("station", "room_vat")
 	vat_mesh = Node3D.new()
 	vat.add_child(vat_mesh)
+	room_items["room_vat"] = vat
 	# Bench
 	var bench := _interactable(ROOM + Vector3(0, 0, -2.9), Vector3(2.2, 1.0, 0.8), "prompt.use_station", {"name": Loc.t("station.bench_basic")})
 	Geo.box(bench, Vector3(2.2, 0.9, 0.8), Vector3(0, 0.45, 0), Color(0.45, 0.33, 0.22), false)
 	Geo.box(bench, Vector3(0.5, 0.25, 0.3), Vector3(-0.5, 1.02, 0), Color(0.6, 0.9, 1.0), false, 0.8)
 	bench.action_cb = func(_p: Node) -> void: ui.open_station(Game.session.stations["room_bench"])
+	bench.set_meta("station", "room_bench")
+	room_items["room_bench"] = bench
+	# bench clutter: glowing jars, a scale, a tray (moves with the bench)
+	for j in 3:
+		Decor.jar(bench, Vector3(0.45 + j * 0.18, 0.9, -0.15), Color(0.3, 1.0, 0.9), 1.2, 0.16)
+	Geo.box(bench, Vector3(0.3, 0.06, 0.25), Vector3(-0.8, 0.93, 0.1), Decor.METAL, false)
+	Geo.box(bench, Vector3(0.2, 0.02, 0.14), Vector3(-0.8, 0.97, 0.02), Color(0.4, 1.0, 0.6), false, 1.0)
 	# Shelf
 	var shelf := _interactable(ROOM + Vector3(3.8, 0, -1.5), Vector3(0.8, 2.0, 2.0), "prompt.open", {"name": ""})
 	shelf_mesh = Node3D.new()
 	shelf.add_child(shelf_mesh)
+	room_items["room_shelf"] = shelf
 	shelf.action_cb = func(_p: Node) -> void:
 		var st: Dictionary = Game.session.storages["room_shelf"]
 		ui.open_container(st["inv"], Loc.t(String(Game.db.stations[st["type"]]["name_key"])))
@@ -283,6 +321,7 @@ func _build_room() -> void:
 	Geo.box(bed, Vector3(2.0, 0.5, 1.2), Vector3(0, 0.25, 0), Color(0.3, 0.35, 0.55), false)
 	Geo.box(bed, Vector3(0.5, 0.15, 1.0), Vector3(-0.7, 0.57, 0), Color(0.85, 0.85, 0.9), false)
 	bed.action_cb = func(_p: Node) -> void: _sleep()
+	room_items["room_bed"] = bed
 	# Wall note for orientation
 	Geo.label(self, Loc.t("world.room_note"), ROOM + Vector3(0, 2.25, -3.33), 40, Color(1, 0.95, 0.8))
 	map_rects.append([Rect2(ROOM.x - 4.5, ROOM.z - 3.5, 9, 7), Color(0.55, 0.45, 0.65)])
@@ -293,6 +332,7 @@ func _build_room() -> void:
 		Geo.box(desk_node, Vector3(0.08, 0.8, 0.8), Vector3(dx, 0.4, 0), Color(0.25, 0.25, 0.25), false)
 	Geo.box(desk_node, Vector3(0.6, 0.04, 0.4), Vector3(-0.2, 0.88, 0), Color(0.1, 0.5, 0.25), false, 0.4)
 	Geo.cylinder(desk_node, 0.05, 0.3, Vector3(0.5, 1.0, -0.2), Color(1.0, 0.5, 0.2), 1.5)
+	room_items["room_desk"] = desk_node
 	desk_node.action_cb = func(_p: Node) -> void:
 		if Game.session.stations.has("room_desk"):
 			ui.open_station(Game.session.stations["room_desk"])
@@ -302,25 +342,61 @@ func _build_room() -> void:
 	mixer_mesh = Node3D.new()
 	mixer_mesh.position = Vector3(0, 0.8, 0)
 	mixer_node.add_child(mixer_mesh)
+	room_items["room_mixer"] = mixer_node
 	mixer_node.action_cb = func(_p: Node) -> void:
 		if Game.session.stations.has("room_mixer"):
 			ui.open_station(Game.session.stations["room_mixer"])
+	# Rolling table at the east wall (only present once bought)
+	roller_node = _interactable(ROOM + Vector3(3.9, 0, 0.45), Vector3(1.6, 1.0, 0.7), "prompt.use_station", {"name": Loc.t("station.roll_table")})
+	roller_node.rotation.y = -PI / 2
+	SmokeModels.table(roller_node)
+	roller_show = Node3D.new()
+	roller_node.add_child(roller_show)
+	room_items["room_roller"] = roller_node
+	roller_node.action_cb = func(_p: Node) -> void:
+		if Game.session.stations.has("room_roller"):
+			ui.open_station(Game.session.stations["room_roller"])
 	# Drop locker outside, next to the laundromat entrance (supplier deliveries)
 	var locker := _interactable(Vector3(-14.4, 0, -8.15), Vector3(1.0, 1.9, 0.5), "prompt.open", {"name": Loc.t("station.drop_locker")})
 	Geo.box(locker, Vector3(1.0, 1.9, 0.5), Vector3(0, 0.95, 0), Color(0.35, 0.4, 0.45), false)
 	for i in 3:
 		Geo.box(locker, Vector3(0.9, 0.55, 0.04), Vector3(0, 0.35 + i * 0.6, 0.26), Color(0.45, 0.5, 0.55), false)
 	Geo.box(locker, Vector3(0.12, 0.12, 0.05), Vector3(0.35, 1.75, 0.27), UIKit.ACCENT, false, 2.0)
-	# cash machine on the laundromat wall
-	var atm := _interactable(Vector3(-11.9, 0, -8.2), Vector3(0.8, 1.8, 0.5), "prompt.atm", {})
-	Geo.box(atm, Vector3(0.8, 1.8, 0.45), Vector3(0, 0.9, 0), Color(0.22, 0.24, 0.28), false)
-	Geo.box(atm, Vector3(0.5, 0.35, 0.04), Vector3(0, 1.35, 0.24), Color(0.3, 0.75, 1.0), false, 1.4)
-	Geo.box(atm, Vector3(0.5, 0.2, 0.1), Vector3(0, 1.0, 0.27), Color(0.15, 0.15, 0.17), false)
-	Geo.label(atm, "ATM", Vector3(0, 1.95, 0.24), 56, UIKit.ACCENT)
-	atm.action_cb = func(_p: Node) -> void: ui.open_bank()
+	for a in ATMS:
+		_atm(a[0], a[1])
 	locker.action_cb = func(_p: Node) -> void:
 		var st: Dictionary = Game.session.storages["laundry_drop"]
 		ui.open_container(st["inv"], Loc.t("station.drop_locker"))
+	_decorate_room()
+
+## Cash machines around town: [position, yaw]. The map shows them all.
+const ATMS := [
+	[Vector3(-11.9, 0, -8.2), 0.0],     # laundromat
+	[Vector3(3.2, 0, -7.75), 0.0],      # middle block
+	[Vector3(39.0, 0, -7.75), 0.0],     # north-east block
+	[Vector3(-23.6, 0, 10.75), PI],     # THE HUM
+	[Vector3(9.4, 0, 11.75), PI],       # mural block
+	[Vector3(-3.6, 0, 31.2), PI],       # Vesper Fuel
+	[Vector3(66.0, 0, -7.75), 0.0],     # Saltwick, west end
+	[Vector3(88.7, 0, 7.75), PI],       # Saltwick, south row
+	[Vector3(117.75, 0, -5.2), PI / 2]] # inside the casino
+
+func _atm(pos: Vector3, yaw: float) -> void:
+	var atm := _interactable(pos, Vector3(0.85, 1.9, 0.5), "prompt.atm", {})
+	atm.rotation.y = yaw
+	var shell := Color(0.82, 0.84, 0.86)
+	Geo.box(atm, Vector3(0.85, 1.0, 0.5), Vector3(0, 0.5, 0), shell, false)
+	Geo.box(atm, Vector3(0.85, 0.75, 0.3), Vector3(0, 1.35, -0.1), shell, false)
+	for sx in [-0.41, 0.41]:
+		Geo.box(atm, Vector3(0.05, 1.9, 0.56), Vector3(sx, 0.95, 0), Color(0.1, 0.45, 0.42), false)
+	Geo.box(atm, Vector3(0.87, 0.24, 0.5), Vector3(0, 1.82, -0.02), Color(0.1, 0.55, 0.5), false, 0.5)
+	Geo.box(atm, Vector3(0.44, 0.32, 0.03), Vector3(-0.08, 1.38, 0.06), Color(0.15, 0.45, 0.85), false, 1.1)
+	for i in 3:
+		Geo.box(atm, Vector3(0.05, 0.04, 0.02), Vector3(0.24, 1.48 - i * 0.09, 0.06), Color(0.3, 0.32, 0.35), false)
+	Geo.box(atm, Vector3(0.3, 0.03, 0.16), Vector3(-0.1, 1.02, 0.12), Color(0.2, 0.22, 0.25), false)
+	Geo.box(atm, Vector3(0.44, 0.05, 0.03), Vector3(0, 0.72, 0.25), Color(0.08, 0.08, 0.1), false)
+	Geo.label(atm, "ATM", Vector3(0, 1.82, 0.24), 44, Color(1, 1, 1))
+	atm.action_cb = func(_p: Node) -> void: ui.open_bank()
 
 func _decorate_room() -> void:
 	Decor.planks_floor(self, ROOM, 9.0, 7.0)
@@ -336,11 +412,6 @@ func _decorate_room() -> void:
 	Geo.cylinder(self, 0.22, 0.6, ROOM + Vector3(1.6, 0.33, 3.0), Decor.METAL_DARK)
 	Decor.poster(self, ROOM + Vector3(-3.6, 2.15, -3.34), 0.0, Color(0.15, 0.55, 0.6), "LANTERN ROW")
 	Decor.poster(self, ROOM + Vector3(4.34, 1.75, -2.95), -PI / 2, Color(0.6, 0.2, 0.45), "THE HUM")
-	# bench clutter: glowing jars, a scale, a tray
-	for j in 3:
-		Decor.jar(self, ROOM + Vector3(0.45 + j * 0.18, 0.9, -3.05), Color(0.3, 1.0, 0.9), 1.2, 0.16)
-	Geo.box(self, Vector3(0.3, 0.06, 0.25), ROOM + Vector3(-0.8, 0.93, -2.8), Decor.METAL, false)
-	Geo.box(self, Vector3(0.2, 0.02, 0.14), ROOM + Vector3(-0.8, 0.97, -2.88), Color(0.4, 1.0, 0.6), false, 1.0)
 	# bedside lamp
 	Geo.box(self, Vector3(0.45, 0.5, 0.45), ROOM + Vector3(-3.95, 0.25, 0.6), Decor.WOOD_MID)
 	Geo.cylinder(self, 0.1, 0.22, ROOM + Vector3(-3.95, 0.62, 0.6), Color(1.0, 0.8, 0.55), 1.5)
@@ -352,17 +423,17 @@ func _decorate_room() -> void:
 	add_child(bl)
 	# accent lights: Lumen glow from the vat, violet desk lamp
 	vat_light = OmniLight3D.new()
-	vat_light.position = ROOM + Vector3(-3.0, 1.6, -2.4)
+	vat_light.position = Vector3(0, 1.6, 0)
 	vat_light.light_color = Color(0.3, 1.0, 0.9)
 	vat_light.light_energy = 0.0
 	vat_light.omni_range = 4.5
-	add_child(vat_light)
+	room_items["room_vat"].add_child(vat_light)
 	desk_light = OmniLight3D.new()
-	desk_light.position = ROOM + Vector3(3.3, 1.4, 1.9)
+	desk_light.position = Vector3(0, 1.4, 0)
 	desk_light.light_color = Color(0.7, 0.35, 1.0)
 	desk_light.light_energy = 0.6
 	desk_light.omni_range = 2.2
-	add_child(desk_light)
+	desk_node.add_child(desk_light)
 
 func _update_station_fx(delta: float) -> void:
 	_fx_t += delta
@@ -414,6 +485,9 @@ func _refresh_equipment() -> void:
 	if mixer_id != "":
 		ItemModels.build(mixer_mesh, mixer_id).scale = Vector3.ONE * 2.2
 		mixer_node.prompt_args = {"name": Loc.t("station." + mixer_id)}
+	var has_roller: bool = Game.session.stations.has("room_roller")
+	roller_node.visible = has_roller
+	roller_node.collision_layer = (1 | 2) if has_roller else 0
 	var has_desk: bool = Game.session.stations.has("room_desk")
 	desk_node.visible = has_desk
 	desk_node.collision_layer = (1 | 2) if has_desk else 0
@@ -568,12 +642,12 @@ func _exit_car() -> void:
 
 # ------------------------------------------------------------------ meeting spots
 func _build_spots() -> void:
-	for pname in ["club_door", "mural_wall", "pier"]:
+	for pname in ["club_door", "mural_wall", "pier", "dock_market", "crane_yard"]:
 		spots[pname] = nav.place_pos(pname)
 	for pname in nav.places:
 		homes[pname] = nav.place_pos(pname)
 	# doors of the new homes
-	for door in [[Vector3(-44, 1.15, -7.95), Color(0.3, 0.5, 0.8)], [Vector3(-4, 1.15, -7.95), Color(0.8, 0.5, 0.3)], [Vector3(8, 1.15, -7.95), Color(0.5, 0.2, 0.6)]]:
+	for door in [[Vector3(-44, 1.15, -7.95), Color(0.3, 0.5, 0.8)], [Vector3(-39, 1.15, -7.95), Color(0.8, 0.5, 0.3)], [Vector3(8, 1.15, -7.95), Color(0.5, 0.2, 0.6)]]:
 		Geo.box(self, Vector3(1.4, 2.3, 0.1), door[0], door[1], false, 0.6)
 	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(18, 1.15, 11.95), Color(0.9, 0.7, 0.2), false, 0.6)
 	# club "The Hum"
@@ -665,18 +739,143 @@ func release_bench(who: Node) -> void:
 		if bench_taken[i] == who:
 			bench_taken.erase(i)
 
+# ------------------------------------------------------------------ placement
+func _setup_placement() -> void:
+	placement = Placement.new()
+	add_child(placement)
+	placement.setup(self)
+	var sizes := {"room_vat": Vector2(1.5, 1.3), "room_bench": Vector2(2.2, 0.8), "room_shelf": Vector2(0.8, 2.0),
+		"room_bed": Vector2(2.0, 1.2), "room_desk": Vector2(1.6, 0.9), "room_mixer": Vector2(1.0, 0.7), "room_roller": Vector2(1.6, 0.7)}
+	for key in room_items:
+		placement.register(key, room_items[key], "room", sizes[key], "furn.bed" if key == "room_bed" else "")
+	for r in [[Vector3(2.2, 0, -3.1), Vector2(1.4, 0.4)], [Vector3(-1.6, 0, 2.95), Vector2(0.6, 0.5)],
+			[Vector3(1.6, 0, 3.0), Vector2(0.45, 0.45)], [Vector3(-3.95, 0, 0.6), Vector2(0.45, 0.45)]]:
+		var c: Vector3 = ROOM + (r[0] as Vector3)
+		placement.add_fixed("room", Rect2(c.x - r[1].x / 2, c.z - r[1].y / 2, r[1].x, r[1].y))
+	var gsz := {"sieve": Vector2(1.8, 1.0), "freezer": Vector2(1.4, 0.9), "press": Vector2(1.2, 0.9), "rack": Vector2(0.8, 2.4)}
+	for slot in gsz:
+		placement.register("garage_" + String(slot), garage.slots[slot], "garage", gsz[slot], "station.garage_rack" if slot == "rack" else "")
+	var gc := Garage.CENTER + Vector3(-3.8, 0, 3.4)
+	placement.add_fixed("garage", Rect2(gc.x - 0.4, gc.z - 0.4, 0.8, 0.8))
+	var b := south.barn
+	var bsz := {"bed": Vector2(3.0, 2.2), "rack": Vector2(1.9, 0.7), "barn_lab": Vector2(2.4, 1.0), "barn_reactor": Vector2(1.4, 1.4),
+		"barn_mix": Vector2(1.4, 1.4), "barn_press": Vector2(1.6, 1.2), "barn_pack": Vector2(2.6, 1.0), "barn_pill": Vector2(1.8, 1.0), "store": Vector2(0.9, 3.4), "barn_safe": Vector2(1.1, 0.9)}
+	for uid in b.items:
+		var k := String(uid)
+		var sz: Vector2 = bsz.get(k, Vector2(1, 1))
+		if k.begins_with("barn_bed"):
+			sz = bsz["bed"]
+		elif k.begins_with("barn_rack"):
+			sz = bsz["rack"]
+		elif k.begins_with("barn_store"):
+			sz = bsz["store"]
+		placement.register(k, b.items[uid], "barn", sz, "station.barn_storage" if k.begins_with("barn_store") else ("prompt.safe_name" if k == "barn_safe" else ""))
+	var hc := Barn.CENTER + Vector3(-5.75, 0, 0)
+	placement.add_fixed("barn", Rect2(hc.x - 0.7, hc.z - 0.6, 1.4, 1.2))
+	for x in [-7.0, 0.0, 7.0]:
+		var pc := Barn.CENTER + Vector3(x, 0, Barn.D / 2 - 0.4)
+		placement.add_fixed("barn", Rect2(pc.x - 0.2, pc.z - 0.2, 0.4, 0.4))
+	placement.moved.connect(func(_k: String) -> void: _clear_staff_views())
+
+func _clear_staff_views() -> void:
+	for wid in staff_views:
+		(staff_views[wid][0] as Node3D).queue_free()
+	staff_views.clear()
+
+## Rolled goods lie on the tray of the rolling table until collected.
+func _update_roller() -> void:
+	var st: Station = Game.session.stations.get("room_roller")
+	if st == null:
+		return
+	var key := "%s|%d" % [st.output.to_array(), int(st.is_busy())]
+	if key == _roller_key:
+		return
+	_roller_key = key
+	UIKit.clear(roller_show)
+	SmokeModels.tray(roller_show, st.output, st.is_busy())
+
+## Floor stains on grimy stations (one per 20 % grime).
+func _update_grime(delta: float) -> void:
+	_grime_t += delta
+	if _grime_t < 1.0:
+		return
+	_grime_t = 0.0
+	for uid in Game.session.stations:
+		var n := placement.node_of(String(uid))
+		if n == null:
+			continue
+		var st: Station = Game.session.stations[uid]
+		var want := int(st.dirt / 20.0)
+		var g := n.get_node_or_null("Grime") as Node3D
+		if g != null and int(g.get_meta("n", -1)) == want:
+			continue
+		if g == null:
+			g = Node3D.new()
+			g.name = "Grime"
+			n.add_child(g)
+		UIKit.clear(g)
+		g.set_meta("n", want)
+		var sz: Vector2 = placement.items[uid]["size"]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(uid)
+		for i in want:
+			var p := Vector3(rng.randf_range(-0.5, 0.5) * (sz.x + 0.6), 0.03, (0.5 if i % 2 == 0 else -0.5) * (sz.y + 0.5) + rng.randf_range(-0.15, 0.15))
+			var spot := Geo.cylinder(g, rng.randf_range(0.18, 0.32), 0.01, p, Color(0.22, 0.17, 0.1))
+			spot.scale.x = rng.randf_range(1.0, 1.8)
+
+## District under the player: HUD line, toast on entering, Mara's intro.
+func _update_district(delta: float) -> void:
+	_district_t += delta
+	if _district_t < 0.5 or player == null:
+		return
+	_district_t = 0.0
+	var s := Game.session
+	var d := s.district_at(player.global_position.x)
+	if d == s.player_district:
+		return
+	s.player_district = d
+	var dn := Loc.t(String(Game.db.districts[d]["name_key"]))
+	s.toast.emit(Loc.t("toast.district", {"district": dn, "tier": Loc.t("rep.tier%d" % s.rep_tier(d))}))
+	if d == "saltwick" and not bool(s.flags.get("saltwick_seen", false)):
+		s.flags["saltwick_seen"] = true
+		s.send_message("mara", "msg.mara.saltwick")
+
 # ------------------------------------------------------------------ staff
-## Where a worker stands for each station (in front of it, facing it).
+## Where a worker stands for a station or storage (in front of it, facing
+## it), following the station if it was moved in build mode.
 func station_stand_pos(uid: String) -> Vector3:
+	var base := _base_stand_pos(uid)
+	if base != Vector3.INF:
+		return placement.follow(uid, base)
+	var n := placement.node_of(uid)
+	if n == null:
+		return Vector3.INF
+	# storages and furniture: step towards the middle of the room
+	var a: Dictionary = Layout.AREAS.get(String(placement.items[uid]["area"]), {})
+	var mid := (a["rect"] as Rect2).get_center() if not a.is_empty() else Vector2(n.global_position.x, n.global_position.z + 1)
+	var dir := Vector2(mid.x - n.global_position.x, mid.y - n.global_position.z).normalized()
+	var reach := 0.5 + 0.5 * maxf(placement.items[uid]["size"].x, placement.items[uid]["size"].y) * 0.5 + 0.4
+	return n.global_position + Vector3(dir.x, 0, dir.y) * reach
+
+func _stand_yaw(uid: String, pos: Vector3) -> float:
+	var n := placement.node_of(uid)
+	if n == null:
+		return 0.0
+	var d := n.global_position - pos
+	# characters face -Z
+	return atan2(-d.x, -d.z)
+
+func _base_stand_pos(uid: String) -> Vector3:
 	match uid:
 		"room_vat": return ROOM + Vector3(-3.0, 0, -1.3)
 		"room_bench": return ROOM + Vector3(0.6, 0, -2.0)
-		"room_desk": return ROOM + Vector3(3.3, 0, 1.0)
+		"room_desk": return ROOM + Vector3(2.1, 0, 1.9)
+		"room_roller": return ROOM + Vector3(3.0, 0, 0.45)
 		"room_mixer": return ROOM + Vector3(2.3, 0, -2.0)
 		"garage_sieve": return Garage.CENTER + Vector3(-3.0, 0, -2.0)
 		"garage_freezer": return Garage.CENTER + Vector3(0, 0, -2.4)
 		"garage_press": return Garage.CENTER + Vector3(3.0, 0, -2.0)
-	if uid.begins_with("barn_"):
+	if uid.begins_with("barn_bed") or uid.begins_with("barn_rack") or uid in ["barn_lab", "barn_reactor", "barn_mix", "barn_press", "barn_pack", "barn_pill"]:
 		return Barn.stand_pos(uid)
 	return Vector3.INF
 
@@ -688,11 +887,11 @@ func _update_staff_views(delta: float) -> void:
 	var s := Game.session
 	for wid in staff_views.keys():
 		var v: Array = staff_views[wid]
-		if not s.staff.has(wid) or String(s.staff[wid]["station"]) != String(v[1]):
+		if not s.staff.has(wid) or _staff_spot(s.staff[wid]) != String(v[1]):
 			(v[0] as Node3D).queue_free()
 			staff_views.erase(wid)
 	for wid in s.staff:
-		var uid := String(s.staff[wid]["station"])
+		var uid := _staff_spot(s.staff[wid])
 		if uid == "" or staff_views.has(wid):
 			continue
 		var pos := station_stand_pos(uid)
@@ -702,14 +901,15 @@ func _update_staff_views(delta: float) -> void:
 		add_child(holder)
 		holder.position = pos
 		Character.build(holder, Game.db.workers[wid].get("look", {}))
-		# characters face -Z; stations are further in -Z, except the desk
-		if uid == "room_desk":
-			holder.rotation.y = PI
-		elif uid.begins_with("barn_bed"):
-			holder.rotation.y = PI / 2
-		elif uid.begins_with("barn_"):
-			holder.rotation.y = PI
+		holder.rotation.y = _stand_yaw(uid, pos)
 		staff_views[wid] = [holder, uid]
+
+## Station or storage a worker is at right now.
+func _staff_spot(w: Dictionary) -> String:
+	var role := String(w.get("role", "produce"))
+	if role == "produce":
+		return String(w["station"])
+	return String(w.get("at", ""))
 
 # ------------------------------------------------------------------ flow
 func back_to_menu() -> void:

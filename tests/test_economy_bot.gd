@@ -58,6 +58,10 @@ func _step(s: GameSession) -> void:
 	for x in s.deals:
 		if x.complaint == Deal.Complaint.OPEN:
 			s.refund_complaint(x.id)
+	# like a player: scrub a station once it gets grimy (costs 10 minutes)
+	for uid in s.stations:
+		if (s.stations[uid] as Station).dirt >= 20.0:
+			s.clean_station(uid)
 	if s.shop_open():
 		_maybe_buy_desk(s)
 		_produce_lumen(s)

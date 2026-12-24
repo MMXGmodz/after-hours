@@ -7,6 +7,8 @@ var recipe_pick: OptionButton
 var info: Label
 var status: Label
 var progress: ProgressBar
+var dirt_label: Label
+var clean_btn: Button
 var start_btn: Button
 var collect_btn: Button
 var recipe_ids: Array = []
@@ -15,9 +17,9 @@ var game_box: VBoxContainer
 var preview_row: HBoxContainer
 var preview_fx: Label
 var _preview_key := ""
-var minigame: StirMinigame
+var minigame: Control  # StirMinigame or PressMinigame
 
-func setup(p_station: Station) -> void:
+func setup(p_station: Station, pick: String = "") -> void:
 	station = p_station
 	build_frame(Loc.t(String(station.definition().get("name_key", ""))), Vector2(1180, 620))
 	UIKit.label(body, Loc.t("ui.station_help"), 15, UIKit.DIM, 1100)
@@ -49,6 +51,12 @@ func setup(p_station: Station) -> void:
 		user_picked = true
 		refresh())
 	c3.add_child(recipe_pick)
+	if pick in recipe_ids:
+		recipe_pick.select(recipe_ids.find(pick))
+		user_picked = true
+	if station.kind() == "pillpress":
+		UIKit.button(c3, Loc.t("pill.open_designer"), func() -> void:
+			(root_ui as UIRoot).open_pill_designer(station, _selected_recipe()), 340)
 	var pv := UIKit.panel(c3, Vector2(340, 0))
 	var pvb := UIKit.vbox(pv, 6)
 	UIKit.label(pvb, Loc.t("ui.preview"), 14, UIKit.DIM)
@@ -65,6 +73,16 @@ func setup(p_station: Station) -> void:
 	progress.step = 0.001
 	c3.add_child(progress)
 	status = UIKit.label(c3, "", 15, UIKit.ACCENT2, 320)
+	var drow := UIKit.hbox(c3, 8)
+	dirt_label = UIKit.label(drow, "", 14, UIKit.DIM, 200)
+	clean_btn = UIKit.button(drow, Loc.t("station.clean"), func() -> void:
+		var r := Game.session.clean_station(station.uid)
+		if r["ok"]:
+			Sfx.play(self, "done")
+			Game.session.toast.emit(Loc.t("toast.cleaned", {"name": Loc.t(String(station.definition().get("name_key", "")))}))
+		else:
+			Sfx.play(self, "error")
+		refresh(), 130)
 	game_box = UIKit.vbox(c3)
 	var c4 := UIKit.vbox(row)
 	UIKit.label(c4, Loc.t("ui.station_output"), 18, UIKit.ACCENT)
@@ -114,6 +132,9 @@ func refresh() -> void:
 		status.text = Loc.t("ui.working", {"min": int(station.job["remaining"])})
 	else:
 		status.text = Loc.t("ui.idle")
+	dirt_label.text = Loc.t("station.dirt", {"n": int(station.dirt), "q": station.dirt_penalty()})
+	dirt_label.add_theme_color_override("font_color", UIKit.DIM if station.dirt < 30.0 else Color(1.0, 0.6, 0.3))
+	clean_btn.disabled = station.dirt <= 0.0 or station.is_busy()
 
 ## "raw + additive -> result" with icons. An effect blend the player has not
 ## made yet shows as "?" instead of its effects.
@@ -182,24 +203,42 @@ func _process(_d: float) -> void:
 func _on_start() -> void:
 	var rid := _selected_recipe()
 	var r: Dictionary = Game.db.recipes.get(rid, {})
-	if String(r.get("minigame", "")) == "stir":
-		minigame = StirMinigame.new()
-		game_box.add_child(minigame)
-		minigame.finished.connect(func(bonus: int) -> void:
+	var kind := String(r.get("minigame", ""))
+	if kind != "":
+		var on_done := func(bonus: int) -> void:
 			minigame.queue_free()
 			minigame = null
-			_begin(rid, bonus))
-		minigame.start()
+			_hand_mode(false)
+			_begin(rid, bonus)
+		var top := int(r.get("hand_max", 25))
+		_hand_mode(true)
+		if kind == "press":
+			var pm := PressMinigame.new()
+			minigame = pm
+			game_box.add_child(pm)
+			pm.finished.connect(on_done)
+			pm.start(top, String(r["quality_from"]), String((r["outputs"] as Dictionary).keys()[0]))
+		else:
+			var sm := StirMinigame.new()
+			minigame = sm
+			game_box.add_child(sm)
+			sm.finished.connect(on_done)
+			sm.start(top, kind, String((r["outputs"] as Dictionary).keys()[0]))
 		refresh()
 	else:
 		_begin(rid, 0)
+
+## While working by hand the panel makes room for the minigame.
+func _hand_mode(on: bool) -> void:
+	for c in [info, start_btn, progress, status, clean_btn, dirt_label]:
+		(c as Control).visible = not on
 
 func _begin(rid: String, bonus: int) -> void:
 	var res := Game.session.station_start(station.uid, rid, bonus)
 	if res["ok"]:
 		Sfx.play(self, "stir")
 		if bonus > 0:
-			Game.session.toast.emit(Loc.t("toast.stir_bonus", {"n": bonus}))
+			Game.session.toast.emit(Loc.t("toast.%s_bonus" % String(Game.db.recipes[rid].get("minigame", "stir")), {"n": bonus}))
 	else:
 		Sfx.play(self, "error")
 		Game.session.toast.emit(Loc.t(String(res["err"])))

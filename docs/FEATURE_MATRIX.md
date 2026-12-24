@@ -129,7 +129,7 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
 |---|---|---|---|---|---|---|
 | Großer Produktionsort | Screenshots (Scheune) | live | Scheune mit Beeten, Gestellen, Labor, Reaktor, Presse, Mix-Station, Regalen, Safe | M3 | `test_barn_rank_and_furnish` | fertig |
-| Pilze / Kokain / Meth | Leon | live | Abstrakte Ketten, Ziegelpresse | M3 | `test_mushroom_chain`, `test_cocaine_chain_and_brick`, `test_meth_chain` | fertig |
+| Pilze / Kokain / Meth | Leon | live | Abstrakte Ketten, Brick-Presse | M3 | `test_mushroom_chain`, `test_cocaine_chain_and_brick`, `test_meth_chain` | fertig |
 | Ernte per Klick | Screenshot (2/8) | live | 8 Pilzgruppen pro Beet | M3 | Screenshot `b_05` | fertig (nur visuell geprüft) |
 | Mix-Entdeckung mit Namen | Screenshots | live | „Neuer Mix entdeckt“, Würfel-Name, Marktwert | M3 | `test_mix_station_reaction_and_name` | fertig |
 | Sichtbare Kunden-Effekte | Screenshots | live | Glühen, Rauch, Flammen, Funken, Zyklop, Schrumpfen, Zombie, Regenbogen/Kosmos | M3 | `test_every_new_effect_has_visuals` | fertig |
@@ -142,6 +142,43 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | Kunde setzt sich nach Effekt hin | Screenshot | live | Nach krassem Mix (≥2 Effekte oder Reaktion) geht der Kunde zur nächsten freien Parkbank und sitzt ~35 s | M3 | `test_strong_mix_detection`, Screenshot `b_23` | fertig (Sitzen nur visuell geprüft) |
 | Transporter mit Regalen | Screenshot (lila Van) | live | Transporter „Mule“ (3200 $, ab Rang 3, braucht Auto): 32 Laderaum-Plätze, offene Hecktüren, Regale zeigen die Ware | M3 | `test_van_needs_car_and_grows_trunk`, Screenshot `b_20` | fertig |
 | Verpackungsstation | Screenshot | live | Verpackungstisch in der Scheune: 5 Einheiten + 5 Tütchen → +8 Qualität | M3 | `test_packaging_station_adds_quality`, Screenshot `b_21`/`b_22` | fertig |
+
+## M. M3-Rest
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Freies Platzieren | S1 (Basisbau) | live | Bau-Modus B: aufheben/drehen/abstellen, Raster 0,25 m, Tür frei, keine Überschneidung, gespeichert | M3 | `test_layout_rules`, `test_placement_and_furniture_survive_save`, Screenshots `m_01`/`m_02`/`m_13` | fertig |
+| Möbel | S1 (Deko) | live | Katalog mit 7 Möbeln, Metallregal als Lager, Verkauf zum halben Preis | M3 | `test_furniture_buy_sell_and_storage` | fertig |
+| Transport-Personal | S1 (Handlanger) | live | Rolle Transport: Quelle (Lager oder Fertigware) → Ziellager, 20 Einheiten / 15 Min | M3 | `test_transport_worker_moves_goods`, `test_transport_collects_station_outputs` | fertig (Laufwege nicht animiert) |
+| Schmutz & Reinigung | S1 (Reinigung) | live | 6 %/Job, −1 Qualität pro 10 %, Putzen-Knopf, Rolle Reinigung | M3 | `test_grime_costs_quality_and_cleaner_fixes_it` | fertig |
+| Zweites Viertel | S1 (Gebiete) | live | Saltwick: Kanal, Brücke, Fischmarkt, Containerlager, Kai, 3 Kunden | M3 | Screenshots `m_08`–`m_11` | fertig (nur visuell geprüft) |
+| Ruf pro Viertel | S1 (Gebietsfreischaltung) | live | Ruf 0–100 je Viertel, Stufen, Preisfaktor, Freischaltung „rep:viertel:N“ | M3 | `test_reputation_per_district`, `test_missed_deal_costs_standing` | fertig |
+
+## N. Figuren, Casino, Geldautomaten
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Figuren-Stil | Screenshots | live | Eigene, im Code erzeugte Figuren im gleichen Cartoon-Stil | M3 | `tools/char_shots.tscn`, Screenshot `c_13` | fertig (nur visuell geprüft) |
+| Spielautomaten | Screenshots | live | „Hafenglück“, 3 Walzen, 6 eigene Symbole, bis ×500 | M3 | `test_casino.gd`, Screenshots `c_06`/`c_07` | fertig |
+| Kartenspiel | Screenshots | live | „Vier Laternen“, 4 Stufen, bis ×11 | M3 | `test_casino.gd`, Screenshot `c_08` | fertig |
+| Roulette | Leons Wunsch | – | Eine Null, Farbe/Gerade/Dutzend/Zahl | M3 | `test_casino.gd`, Screenshot `c_09` | fertig |
+| Geldautomaten in der Stadt | Screenshots | live | 9 Standorte, auf der Karte | M3 | Screenshots `c_10`/`c_11` | fertig (nur visuell geprüft) |
+
+## O. Polizei, Rauchwaren, Bricks
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Uniformen, Polizeiauto | Leons Wunsch | – | 4 Uniform-Arten, Streifenwagen mit Blaulicht und Sirene | M3 | Screenshots `p_02`–`p_06` | fertig (nur visuell geprüft) |
+| Polizeirevier | Leons Wunsch | – | Begehbar, Zelle nach Festnahme, Bußgeld am Schalter | M3 | `test_desk_fine`, `test_release_pass`, E2E | fertig |
+| Bricks pressen | Leons Wunsch | – | Hebel-Minispiel, sichtbare Bricks | M3 | `test_press_bonus_on_brick`, Screenshots `r_05`–`r_09` | fertig |
+| Joints, Zigaretten, Kokaretten | Leons Wunsch | – | Drehtisch mit Handarbeit, neue Käufer | M3 | `test_rolling.gd`, Screenshots `r_01`–`r_04` | fertig |
+
+## P. Tabletten
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| MDMA, Ecstasy, 2C-B, Ketamin | Leons Wunsch | – | Eigene Ketten, 2 neue Kunden | M3 | `test_pills.gd` | fertig |
+| Eigene Tabletten | Leons Wunsch | – | Designer (Form, Farbe, Muster, Prägung, Inhalt, Effekt, Name), Presse, Bekanntheit | M3 | `test_pills.gd`, Screenshots `t_01`–`t_08` | fertig |
 
 ## Bewusste Abweichungen
 

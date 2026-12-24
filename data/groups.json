@@ -24,7 +24,15 @@
       "static_sift",
       "lumen_vial_branded",
       "cocaine",
-      "coke_brick"
+      "coke_brick",
+      "cigarette",
+      "joint",
+      "kokarette",
+      "mdma",
+      "ketamine",
+      "c2b",
+      "@xtc",
+      "@pill"
     ],
     "price_mult": 1.35,
     "accept": 0.45,
@@ -78,7 +86,14 @@
       "lumen_vial",
       "raw_pulse",
       "meth",
-      "cocaine"
+      "cocaine",
+      "cigarette",
+      "joint",
+      "kokarette",
+      "mdma",
+      "@xtc",
+      "@pill",
+      "ketamine"
     ],
     "price_mult": 0.85,
     "accept": 0.7,
@@ -132,7 +147,12 @@
       "thc_vape",
       "frost_sift",
       "meth",
-      "meth_brick"
+      "meth_brick",
+      "cigarette",
+      "joint",
+      "kokarette",
+      "ketamine",
+      "@pill"
     ],
     "price_mult": 1.1,
     "accept": 0.55,
@@ -191,7 +211,12 @@
       "vape_liquid",
       "lumen_vial",
       "haze_mousse",
-      "shrooms"
+      "shrooms",
+      "joint",
+      "c2b",
+      "mdma",
+      "@xtc",
+      "@pill"
     ],
     "price_mult": 1.0,
     "accept": 0.65,

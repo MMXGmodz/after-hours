@@ -352,7 +352,11 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				_m(n, _box(Vector3(0.035, 0.014, 0.004)), Vector3(x, 0.06, -0.201), Color(1.0, 0.95, 0.8), 2.5)
 				_m(n, _box(Vector3(0.035, 0.014, 0.004)), Vector3(x, 0.065, 0.201), Color(1.0, 0.15, 0.1), 2.0)
 		_:
-			if BarnModels.has(id):
+			if PillDesign.is_pill(id):
+				PillModels.build(n, id)
+			elif SmokeModels.has(id):
+				SmokeModels.build(n, id)
+			elif BarnModels.has(id):
 				BarnModels.build(n, id)
 			else:
 				_m(n, _box(Vector3(0.26, 0.2, 0.2)), Vector3(0, 0.1, 0), Color(0.7, 0.52, 0.28))

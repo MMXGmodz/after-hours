@@ -47,7 +47,7 @@ func _road() -> void:
 	Geo.box(self, Vector3(74, 0.06, 1.6), Vector3(-19.5, 0.03, ROAD_Z + 3.3), Color(0.3, 0.3, 0.32), false)
 	# path from the park down to the road
 	Geo.box(self, Vector3(3, 0.04, 2.2), Vector3(-48.5, 0.025, 20.6), Color(0.45, 0.38, 0.28), false)
-	world.map_rects.append([Rect2(-56.5, ROAD_Z - 2.5, 74, 5), Color(0.2, 0.2, 0.22)])
+	world.map_rects.append([Rect2(-56.5, ROAD_Z - 2.5, 74, 5), Color(0.2, 0.2, 0.22), "road"])
 	# lamps on the south pavement
 	for x in range(-50, 16, 13):
 		_lamp(Vector3(x, 0, ROAD_Z + 3.6))

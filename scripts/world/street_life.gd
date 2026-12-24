@@ -9,15 +9,21 @@ var nav: NavGraph
 var groups: Array = []          # GroupNPC (regular hangouts)
 var parties: Dictionary = {}    # party id -> {"root": Node3D, "lights": [OmniLight3D], "guests": [GroupNPC]}
 var officers: Array = []        # PoliceOfficer
-var patrol_car: Node3D
+var patrol_car: PoliceCar
 var _car_x := -50.0
 var _car_dir := 1.0
+var _car_v := 0.0
+var _car_z := 1.6
+var _car_yaw := -PI / 2
+var _siren_t := 0.0
 var _t := 0.0
 var _sight_t := 0.0
 var _seen := false
 var _spawned := 0
 var checkpoint: Node3D
 var cp_officer: Node3D
+var cp_car: PoliceCar
+var _desk_t := 0.0
 var _cp_state := ""        # "" | "stopping"
 var _cp_t := 0.0
 var _cp_cool := 0.0
@@ -40,13 +46,11 @@ func build(p_world: World) -> void:
 	_build_checkpoint()
 	for pid in Game.db.parties:
 		_build_party(pid)
-	patrol_car = Node3D.new()
+	patrol_car = PoliceCar.new()
 	add_child(patrol_car)
-	ItemModels.build(patrol_car, "police_car").scale = Vector3.ONE * 10.0
+	patrol_car.build()
+	patrol_car.set_solid(false)
 	patrol_car.visible = false
-	# the precinct: a lit sign on the middle north block
-	var pc: Array = Game.db.police.get("precinct", [-1, -6.2])
-	Geo.label(world, Loc.t("police.precinct_sign"), Vector3(float(pc[0]), 3.3, -7.9), 64, Color(0.5, 0.7, 1.0))
 
 ## Hangout props so each group's spot reads at a glance.
 func _build_props() -> void:
@@ -115,14 +119,25 @@ func _build_checkpoint() -> void:
 	cp_officer = Node3D.new()
 	cp_officer.position = Vector3(2.0, 0, -3.6)
 	checkpoint.add_child(cp_officer)
-	Character.build(cp_officer, {"skin": "#b07a54", "shirt": "#1e2a4a", "pants": "#141a2e", "cap": "#1e2a4a", "hair_style": "cap", "badge": true, "height": 1.85})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 32
+	Character.build(cp_officer, Uniform.look("traffic", rng))
 	cp_officer.rotation.y = -PI / 2
+	cp_car = PoliceCar.new()
+	cp_car.position = Vector3(5.6, 0, -4.0)
+	cp_car.rotation.y = PI / 2 - 0.25
+	checkpoint.add_child(cp_car)
+	cp_car.build()
+	cp_car.set_solid(false)
 	checkpoint.visible = false
 
 func _update_checkpoint(delta: float) -> void:
 	var pol := Game.session.police
 	var on := pol.checkpoint_active()
-	checkpoint.visible = on
+	if checkpoint.visible != on or cp_car.lights_on != on:
+		checkpoint.visible = on
+		cp_car.set_lights(on)
+		cp_car.set_solid(on)
 	_cp_cool = maxf(0.0, _cp_cool - delta)
 	var player := world.player
 	if _cp_state == "stopping":
@@ -210,7 +225,7 @@ func witness_at(pos: Vector3) -> String:
 	for o in officers:
 		if (o as PoliceOfficer).can_see(pos, wr):
 			return "police"
-	if patrol_car.visible and patrol_car.global_position.distance_to(pos) < wr:
+	if PoliceStation.contains(pos) or (patrol_car.visible and patrol_car.global_position.distance_to(pos) < wr):
 		return "police"
 	for n in groups:
 		var g: GroupNPC = n
@@ -261,6 +276,18 @@ func _process(delta: float) -> void:
 			if patrol_car.visible and patrol_car.global_position.distance_to(player.global_position) < sight:
 				_seen = true
 	pol.seen = _seen and (lv > 0 or pol.curfew_active())
+	# the front desk recognises wanted people: a low level can still be
+	# settled there, a high one means straight into the cell
+	if PoliceStation.contains(player.global_position):
+		_seen = lv > 0
+		pol.seen = _seen
+		_desk_t = _desk_t + delta if lv > int(Game.db.police.get("desk_fine_max", 2)) else 0.0
+		if _desk_t > 1.5:
+			_desk_t = 0.0
+			_bust()
+			return
+	else:
+		_desk_t = 0.0
 	var speed := pol.chase_speed()
 	var catch_r := float(Game.db.police.get("catch_radius", 1.6))
 	for o in officers:
@@ -280,7 +307,8 @@ func _sync_officers(want: int) -> void:
 		o.nav = nav
 		add_child(o)
 		_spawned += 1
-		o.build(7000 + _spawned * 17, Vector3(float(pc[0]) + randf_range(-1, 1), 0, float(pc[1])))
+		o.build(7000 + _spawned * 17, Vector3(float(pc[0]) + randf_range(-1, 1), 0, float(pc[1])),
+			"tactical" if officers.size() >= 3 else "patrol")
 		officers.append(o)
 	while officers.size() > want:
 		# the one furthest from the player goes off duty
@@ -291,25 +319,38 @@ func _sync_officers(want: int) -> void:
 		officers.erase(far)
 		far.queue_free()
 
+## Calm patrol without lights in the evening; from 3 badges on with lights
+## and siren, heading for you when it sees you.
 func _update_patrol_car(delta: float, lv: int) -> void:
-	var on := lv >= int(Game.db.police.get("patrol_car_from", 3))
+	var chase := lv >= int(Game.db.police.get("patrol_car_from", 3))
+	var h: Array = Game.db.police.get("patrol_hours", [18, 2])
+	var on := chase or GameClock.hour_in_range(Game.session.clock.hour(), int(h[0]), int(h[1]))
 	patrol_car.visible = on
+	if patrol_car.lights_on != (on and chase):
+		patrol_car.set_lights(on and chase)
 	if not on:
 		return
-	_car_x += _car_dir * 9.0 * delta
-	if absf(_car_x) > 50.0:
-		_car_dir = -_car_dir
-		_car_x = clampf(_car_x, -50.0, 50.0)
-	patrol_car.position = Vector3(_car_x, 0, 2.2 * _car_dir)
-	patrol_car.rotation.y = -PI / 2 if _car_dir > 0 else PI / 2
-	var blink := int(_t * 6.0) % 2 == 0
-	var m := patrol_car.get_child(0)
-	var lr := m.get_node_or_null("LightR") as Node3D
-	var lb := m.get_node_or_null("LightB") as Node3D
-	if lr != null:
-		lr.visible = blink
-	if lb != null:
-		lb.visible = not blink
+	var v := 11.0 if chase else 5.0
+	var px := world.player.global_position.x
+	if chase and _seen and not PoliceStation.contains(world.player.global_position):
+		if absf(px - _car_x) < 6.0:
+			v = 0.0
+		else:
+			_car_dir = signf(px - _car_x)
+	_car_v = move_toward(_car_v, v, delta * 9.0)
+	_car_x += _car_dir * _car_v * delta
+	if _car_x < -50.0 or _car_x > 102.0:
+		_car_dir = 1.0 if _car_x < 0.0 else -1.0
+		_car_x = clampf(_car_x, -50.0, 102.0)
+	# keep right; a turn swings across to the other lane
+	_car_z = move_toward(_car_z, 1.6 * _car_dir, delta * 4.0)
+	_car_yaw = lerp_angle(_car_yaw, -PI / 2 * _car_dir, minf(1.0, delta * 4.0))
+	patrol_car.position = Vector3(_car_x, 0, _car_z)
+	patrol_car.rotation.y = _car_yaw
+	_siren_t -= delta
+	if chase and _siren_t <= 0.0 and patrol_car.global_position.distance_to(world.player.global_position) < 45.0:
+		_siren_t = 2.4
+		Sfx.play(self, "siren")
 
 func _update_parties() -> void:
 	var act: Array = Game.session.street.active_parties()
@@ -330,9 +371,7 @@ func _bust() -> void:
 
 func _after_bust(r: Dictionary) -> void:
 	var s := Game.session
-	var pc: Array = Game.db.police.get("precinct", [-1, -6.2])
-	world.player.global_position = Vector3(float(pc[0]), 0.1, float(pc[1]))
-	world.player.rotation.y = PI
+	world.station.lock_up(world.player)
 	for o in officers:
 		(o as PoliceOfficer).chasing = false
 		(o as PoliceOfficer).last_seen = Vector3.INF
