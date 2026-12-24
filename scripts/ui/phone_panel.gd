@@ -12,6 +12,7 @@ var contact_detail: VBoxContainer
 var quests_box: VBoxContainer
 var finance_box: VBoxContainer
 var staff_box: VBoxContainer
+var map_view: MapView
 var map_box: VBoxContainer
 var recipes_box: VBoxContainer
 var supplier_box: VBoxContainer
@@ -41,12 +42,23 @@ func setup() -> void:
 	var mv := MapView.new()
 	mv.world = root_ui.world if root_ui != null else null
 	map_box.add_child(mv)
+	map_view = mv
+	_forecast()
 	UIKit.label(map_box, Loc.t("phone.map_legend"), 14, UIKit.DIM, 900)
 	Game.session.orders_changed.connect(refresh)
 	Game.session.deals_changed.connect(refresh)
 	Game.session.message_received.connect(func(_m: Dictionary) -> void: refresh())
 	refresh()
 	tabs.get_tab_bar().grab_focus()
+
+## Weather now and for the next twelve hours.
+func _forecast() -> void:
+	var s := Game.session
+	var row := UIKit.hbox(map_box, 14)
+	UIKit.label(row, Loc.t("phone.weather") + ":", 16, UIKit.ACCENT2)
+	for e in s.weather.forecast(s.clock.total_minutes, 5):
+		var now: bool = int(e[0]) <= s.clock.total_minutes
+		UIKit.label(row, ("%s %s" % ["▶" if now else "%02d:00" % ((int(e[0]) / 60) % 24), Loc.t("weather." + String(e[1]))]), 16, UIKit.ACCENT if now else UIKit.DIM)
 
 func _tab(title_text: String) -> VBoxContainer:
 	var sc := ScrollContainer.new()
@@ -158,7 +170,9 @@ func refresh() -> void:
 func _refresh_rep() -> void:
 	UIKit.clear(rep_box)
 	var s := Game.session
-	var row := UIKit.hbox(rep_box, 18)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 18)
+	rep_box.add_child(row)
 	UIKit.label(row, Loc.t("phone.rep_title") + ":", 16, UIKit.ACCENT2)
 	for dist in Game.db.districts:
 		var col := UIKit.ACCENT if s.player_district == dist else UIKit.TEXT

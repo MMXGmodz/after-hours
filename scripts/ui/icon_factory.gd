@@ -19,8 +19,10 @@ var _frames := 0
 static func get_icon(id: String) -> Texture2D:
 	if cache.has(id):
 		return cache[id]
-	if _instance != null and not (id in _instance._queue) and _instance._busy != id:
-		_instance._queue.append(id)
+	# something is about to show this one: it goes ahead of the warm-up
+	if _instance != null and _instance._busy != id:
+		_instance._queue.erase(id)
+		_instance._queue.push_front(id)
 	return null
 
 static func instance() -> IconFactory:
@@ -84,7 +86,8 @@ func _process(_d: float) -> void:
 ## Pre-render every item and station so menus open with icons in place.
 func warm_up(ids: Array) -> void:
 	for id in ids:
-		get_icon(String(id))
+		if not cache.has(String(id)) and not (String(id) in _queue):
+			_queue.append(String(id))
 
 func _exit_tree() -> void:
 	if _instance == self:

@@ -33,6 +33,8 @@ func snap_to_schedule() -> void:
 func _physics_process(delta: float) -> void:
 	if Game.session == null:
 		return
+	if Brawler.busy(self):
+		return
 	var c: CustomerState = Game.session.customers[customer_id]
 	if _bench_step(delta):
 		visible = true

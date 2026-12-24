@@ -135,7 +135,18 @@ Leons „Mach weiter“: die letzten drei M3-Punkte.
 - Neue Kunden Kiki (Ecstasy) und Jonte (2C-B, Ketamin); Gruppen kaufen ebenfalls.
 - Geprüft: `test_pills.gd` (5), Tour `--pill-shots` (8 Bilder). **Nicht getestet:** Windows/echte Grafikkarte, Zeichnen von Hand mit der Maus, Spielgefühl in Echtzeit.
 
+## Große Stadt, Wetter, Läden, Autohaus, Nahkampf
+- **Stadt:** 16 Straßen mit Häusern, Villen, Industrie, Hafen, Brücke zur Insel, Parks, Wald und Stränden (`data/city.json`, `CityPlan`). Handy-Karte mit Zoom und Ziehen.
+- **Tag/Nacht und Wetter:** Himmel mit Sonne, Mond, Sternen und Wolken; klar, bewölkt, Nebel, Regen, Gewitter in Blöcken von 3 Spielstunden. Regen macht Straßen rutschig, Nebel und Regen verkürzen die Sicht der Wachleute, bei schlechtem Wetter sind weniger Leute draußen. Vorhersage im Handy.
+- **Tide Thrift (Klamotten):** 36 Teile in 8 Plätzen, freie Wahl von Haut, Haar und Bart, Vorschau als drehbare Figur. Stil hebt die Kaufchance auf der Straße, eine Maske und ein neues Outfit senken den Fahndungsdruck.
+- **Three Moons (Pfandhaus):** verkaufen, 3 Tage verpfänden und auslösen, täglich wechselnde Gebrauchtware, Waffen.
+- **Vesper Autos:** 6 Autos und 3 Trucks, kaufen oder leasen (Anzahlung, Tagesrate, Abholung nach zwei offenen Raten, Freikauf), eigener Kofferraum je Fahrzeug.
+- **Nahkampf:** 8 Waffen mit eigenem Schaden, Reichweite und Tempo; Linksklick oder rechter Trigger. Opfer fliehen oder wehren sich, Freunde helfen, K. o. für 45 Spielminuten, Taschen durchsuchen. Angriffe erhöhen die Fahndung, die Gang ist danach 24 Stunden wütend. Wer selbst K. o. geht, wacht 3 Stunden später zu Hause auf und verliert bis zu 20 % Bargeld (höchstens 300 $).
+- **Mehr Leben:** 24 Passanten, die in deiner Nähe bleiben, 11 fahrende Autos mit Abbiegen und Bremsen, Graffiti, Straßenmusiker mit Trinkgeld, Überfälle und Schlägereien nachts, Feuerwerk, 16 Fundsachen pro Tag.
+- Geprüft: `test_city.gd`, `test_weather.gd`, `test_town_shops.gd`, E2E (Treffer, Gegenwehr, K. o., Aufwachen, Verkehr bleibt auf der Straße, Leasingwagen fahren), Touren `--city-shots` und `--town-shots`. **Nicht getestet:** Windows/echte Grafikkarte, Bildrate auf echter Hardware, Spielgefühl in Echtzeit, Ton.
+
 ## Letzter Testlauf
+- `tools/run_tests.sh` (große Stadt): 150/150 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (Tabletten): 137/137 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (Polizei + Drehtisch): 132/132 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
 - `tools/run_tests.sh` (Figuren + Casino): 124/124 Unit-/Smoke-/Bot-Tests, E2E OK, 10-s-Weltlauf OK.
@@ -151,7 +162,7 @@ Leons „Mach weiter“: die letzten drei M3-Punkte.
 - Der Bot findet in 10 Tagen nur 2 Mischungen; die Hauptaufgabe „3 Mischungen entdecken“ braucht gezieltes Ausprobieren.
 - Keine Musik (nur prozedurale Effekte). Grafik ist bewusst prozedurale Low-Poly-Platzhaltergeometrie.
 - Rivalen-Ereignisse, Immobilienkauf (nur Miete): noch nicht begonnen (M3–M4). Polizei: Grundsystem steht (siehe Straßenleben).
-- Autofahren ist bewusst einfach (keine Physik-Federung, keine Verkehrs-NPCs).
+- Autofahren ist bewusst einfach (keine Physik-Federung; andere Autos halten sich an die Straße, haben aber keine Ampeln).
 
 ## Nächster Schritt
 M4: Rivalen-Crew, Endgame, Barrierefreiheit, Musik (siehe ROADMAP).

@@ -1,4 +1,6 @@
 {
-  "lantern": {"name_key": "district.lantern", "x_min": -200, "x_max": 57, "start_rep": 20},
-  "saltwick": {"name_key": "district.saltwick", "x_min": 57, "x_max": 200, "start_rep": 0}
+  "lantern": {"name_key": "district.lantern", "x_min": -58, "x_max": 57, "z_min": -40, "z_max": 50, "start_rep": 20},
+  "saltwick": {"name_key": "district.saltwick", "x_min": 57, "x_max": 400, "z_min": -40, "z_max": 60, "start_rep": 0},
+  "beacon": {"name_key": "district.beacon", "z_min": -400, "z_max": -40, "start_rep": 0},
+  "cedar": {"name_key": "district.cedar", "start_rep": 0}
 }

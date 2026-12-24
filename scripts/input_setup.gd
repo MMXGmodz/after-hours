@@ -22,6 +22,7 @@ const ACTIONS := {
 	"vehicle": [KEY_F, JOY_BUTTON_B],
 	"camera": [KEY_V, JOY_BUTTON_DPAD_UP],
 	"build": [KEY_B, JOY_BUTTON_DPAD_DOWN],
+	"attack": [null, [JOY_AXIS_TRIGGER_RIGHT, 1.0]],
 	"hotbar_next": [null, JOY_BUTTON_RIGHT_SHOULDER],
 	"hotbar_prev": [null, JOY_BUTTON_LEFT_SHOULDER],
 	"debug_overlay": [KEY_F3, null],
@@ -55,6 +56,9 @@ static func setup(bindings: Dictionary = {}) -> void:
 			var jb := InputEventJoypadButton.new()
 			jb.button_index = int(pad)
 			InputMap.action_add_event(action, jb)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	InputMap.action_add_event("attack", click)
 	for i in 9:
 		var a := "hotbar_%d" % (i + 1)
 		if InputMap.has_action(a):

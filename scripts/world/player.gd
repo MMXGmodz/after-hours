@@ -14,6 +14,7 @@ var camera: Camera3D
 var ray: RayCast3D
 var head: Node3D
 var focused: Interactable
+var _had_focus := false
 var input_enabled: bool = true
 var hotbar_index: int = 0
 var _step_t: float = 0.0
@@ -31,11 +32,19 @@ var third_person := false
 var arm: SpringArm3D
 var body: Node3D
 var _body_t := 0.0
+## Raised right arm in third person (weapon in hand), set by Melee.
+var arm_pose := 0.0
 var _trail: Array = []       # [MeshInstance3D, age]
 var _trail_t := 0.0
 const TRAIL_LIFE := 1.4
 
 signal car_exit_requested
+signal attack_requested
+## Which car you drive: 0 = the old car or van, else an id from the fleet.
+var drive_id := 0
+var _accel := 9.0
+var _turn := 1.7
+var _lights: SpotLight3D
 
 func _ready() -> void:
 	_shape = CollisionShape3D.new()
@@ -67,9 +76,20 @@ func _ready() -> void:
 	head.add_child(ray)
 	body = Node3D.new()
 	add_child(body)
-	Character.build(body, {"skin": "#c99a72", "shirt": "#2f3b52", "pants": "#22232a", "hair": "#2a1a10", "hair_style": "short", "jacket": "#4a2f6b", "height": 1.78, "lids": 0.15})
+	refresh_look()
+	Game.session.wardrobe.changed.connect(refresh_look)
 	body.visible = false
 	Game.settings_changed.connect(func() -> void: camera.fov = float(Game.settings.get("fov", 75.0)))
+
+## Rebuild the own figure after changing clothes.
+func refresh_look() -> void:
+	for c in body.get_children():
+		body.remove_child(c)
+		c.queue_free()
+	Character.build(body, Game.session.wardrobe.look())
+	var st := Game.session.player_inv.get_slot(hotbar_index)
+	if st != null and WeaponModels.has(st.id):
+		Character.hold(body.get_child(0), st.id)
 
 func set_input_enabled(v: bool) -> void:
 	input_enabled = v
@@ -113,6 +133,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			toggle_ride()
 		return
+	if event.is_action_pressed("attack") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		attack_requested.emit()
 	if event.is_action_pressed("interact") and focused != null and ride != "car":
 		focused.interact(self)
 		get_viewport().set_input_as_handled()
@@ -120,10 +142,16 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Switch between first and third person.
 func set_third_person(on: bool) -> void:
 	third_person = on
-	arm.spring_length = 3.6 if on else 0.0
-	arm.position = Vector3(0.3, 0.7, 0) if on else Vector3.ZERO
+	var long_car := 0.0
+	if ride == "car":
+		long_car = CarModels.size_of(_model()).z if drive_id > 0 else 4.0
+	arm.spring_length = (3.6 if ride != "car" else long_car + 1.8) if on else 0.0
+	arm.position = (Vector3(0.3, 0.7, 0) if ride != "car" else Vector3(0.38, 0.9, 0)) if on else Vector3.ZERO
 	arm.rotation.x = -0.34 if on else 0.0
 	_update_body_visible()
+
+func _model() -> String:
+	return String(Game.session.fleet.get_car(drive_id).get("model", "pebble"))
 
 func _update_body_visible() -> void:
 	body.visible = third_person and ride != "car"
@@ -150,7 +178,15 @@ func _set_ride(vid: String) -> void:
 	ride = vid
 	ride_speed = float(Game.db.vehicles[vid]["speed"]) if vid != "" else 0.0
 	if vid == "car":
-		ride_speed = Game.session.car_speed()
+		var fleet_car := Game.session.fleet.model(_model()) if drive_id > 0 else {}
+		ride_speed = float(fleet_car.get("speed", Game.session.car_speed()))
+		_accel = float(fleet_car.get("accel", 9.0))
+		_turn = float(fleet_car.get("turn", 1.7))
+	else:
+		drive_id = 0
+	if _lights != null:
+		_lights.queue_free()
+		_lights = null
 	if _ride_mesh != null:
 		_ride_mesh.queue_free()
 		_ride_mesh = null
@@ -162,36 +198,67 @@ func _set_ride(vid: String) -> void:
 		_shape.position.y = 0.875
 		head.position = Vector3(0, 1.6, 0)
 		head.rotation.y = 0.0
+		set_third_person(third_person)
 		return
 	_ride_mesh = Node3D.new()
 	add_child(_ride_mesh)
+	if vid == "car" and drive_id > 0:
+		var id := _model()
+		CarModels.build(_ride_mesh, id, int(Game.session.fleet.get_car(drive_id)["color"]))
+		var sz := CarModels.size_of(id)
+		_car_box.size = Vector3(sz.x - 0.1, sz.y - 0.25, sz.z - 0.2)
+		_shape.shape = _car_box
+		_shape.position.y = _car_box.size.y / 2 + 0.18
+		head.position = CarModels.eye_of(id)
+		head.rotation.x = 0.0
+		_add_lights(-sz.z / 2)
+		set_third_person(third_person)
+		return
 	var m := ItemModels.build(_ride_mesh, "van" if vid == "car" and Game.session.vehicles.has("van") else vid)
 	if vid == "car":
 		m.scale = Vector3.ONE * 10.0
+		_car_box.size = Vector3(1.8, 1.4, 4.0)
 		_shape.shape = _car_box
 		_shape.position.y = 0.75
+		_add_lights(-2.0)
 		head.position = Vector3(-0.38, 1.15, 0.15)
 		head.rotation.x = 0.0
 	else:
 		m.scale = Vector3.ONE * (2.0 if vid == "skateboard" else 3.0)
 		head.position = Vector3(0, 1.75, 0)
+	set_third_person(third_person)
+
+## Headlights, switched on in the dark and in bad weather.
+func _add_lights(z: float) -> void:
+	_lights = SpotLight3D.new()
+	_lights.position = Vector3(0, 0.75, z - 0.1)
+	_lights.rotation.x = -0.07
+	_lights.spot_range = 34.0
+	_lights.spot_angle = 38.0
+	_lights.light_energy = 7.0
+	_lights.light_color = Color(1.0, 0.95, 0.82)
+	_lights.visible = false
+	add_child(_lights)
 
 func enter_car(pos: Vector3, yaw: float) -> void:
 	global_position = pos + Vector3(0, 0.05, 0)
 	rotation.y = yaw
 	_set_ride("car")
-	Game.session.toast.emit(Loc.t("toast.ride_on", {"name": Loc.t("vehicle.car")}))
+	Game.session.toast.emit(Loc.t("toast.ride_on", {"name": Loc.t("vehicle.car") if drive_id == 0 else String(Game.db.cars[_model()]["name"])}))
 
 ## Leave the car; returns false when both doors are blocked.
 func exit_car() -> bool:
 	var car_pos := global_position
 	var yaw := rotation.y
+	var id := drive_id
+	var half := CarModels.size_of(_model()).x / 2 + 0.75 if id > 0 else 1.7
 	_set_ride("")
 	for side in [-1.0, 1.0]:
-		var off: Vector3 = transform.basis.x * side * 1.7
+		var off: Vector3 = transform.basis.x * side * half
 		if not test_move(Transform3D(transform.basis, car_pos), off):
 			global_position = car_pos + off
 			return true
+	drive_id = id
 	_set_ride("car")
 	global_position = car_pos
 	rotation.y = yaw
@@ -210,12 +277,20 @@ func _drive(delta: float) -> void:
 			head.rotate_x(-look.y * 2.0 * delta)
 			head.rotation.x = clampf(head.rotation.x, -0.6, 0.5)
 	var top := ride_speed * (1.0 if throttle >= 0.0 else 0.4)
-	_car_v = move_toward(_car_v, throttle * top, (9.0 if absf(throttle) > 0.0 else 6.0) * delta)
+	var wx := Game.session.weather
+	var grip := wx.fx(Game.session.clock.total_minutes, "grip")
+	var rate := (_accel if throttle * _car_v >= 0.0 else 15.0) if absf(throttle) > 0.0 else 6.0
+	_car_v = move_toward(_car_v, throttle * top, rate * grip * delta)
+	if _lights != null:
+		var h := Game.session.clock.hour()
+		_lights.visible = h >= 19 or h < 7 or grip < 1.0
 	if absf(_car_v) > 0.3:
-		rotate_y(steer * 1.7 * delta * clampf(_car_v / 6.0, -1.0, 1.0))
+		rotate_y(steer * _turn * lerpf(1.0, 0.62, clampf(absf(_car_v) / 24.0, 0.0, 1.0)) * delta * clampf(_car_v / 6.0, -1.0, 1.0))
 	var fwd := -transform.basis.z
-	velocity.x = fwd.x * _car_v
-	velocity.z = fwd.z * _car_v
+	# wet roads let the tail slide
+	var hold := clampf((14.0 if grip >= 1.0 else 3.5 * grip) * delta, 0.0, 1.0)
+	velocity.x = lerpf(velocity.x, fwd.x * _car_v, hold)
+	velocity.z = lerpf(velocity.z, fwd.z * _car_v, hold)
 	move_and_slide()
 	if get_slide_collision_count() > 0 and absf(_car_v) > 2.0:
 		_car_v *= 0.5
@@ -262,7 +337,7 @@ func _physics_process(delta: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).length()
 	if body.visible:
 		_body_t += delta
-		Character.animate(body.get_child(0), ride == "" and flat > 0.6, _body_t)
+		Character.animate(body.get_child(0), ride == "" and flat > 0.6, _body_t, arm_pose)
 	_update_trail(delta, flat)
 	if ride == "" and is_on_floor() and Vector2(velocity.x, velocity.z).length() > 1.0:
 		_step_t += delta * Vector2(velocity.x, velocity.z).length()
@@ -318,7 +393,9 @@ func _update_focus() -> void:
 		var c := ray.get_collider()
 		if c is Interactable:
 			t = c
-	if t != focused:
+	# the thing you looked at may be gone (picked up, driven off)
+	if t != focused or _had_focus != (t != null):
+		_had_focus = t != null
 		focused = t
 		focus_changed.emit(t)
 

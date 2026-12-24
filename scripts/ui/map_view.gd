@@ -5,11 +5,6 @@ extends Control
 ## the ATM, the warden checkpoint, properties, dealers and meeting points.
 ## Icons are drawn from primitives (no image assets).
 
-const X0 := -64.0
-const X1 := 140.0
-const Z0 := -30.0
-const Z1 := 56.0
-
 const SEA := Color("33404d")
 const LAND := Color("4a5c3b")
 const PARK := Color("587148")
@@ -23,107 +18,189 @@ const WOOD := Color("5e4636")
 const RIM := Color("2a2a2c")
 const LABEL := Color(0.92, 0.92, 0.9)
 
-## Coastline of the town (world x, z), clockwise.
-const COAST := [
-	Vector2(-60, -21), Vector2(-46, -24), Vector2(-30, -22), Vector2(-12, -24), Vector2(6, -22),
-	Vector2(24, -24.5), Vector2(42, -22.5), Vector2(56, -24), Vector2(74, -22), Vector2(92, -24.5),
-	Vector2(108, -22), Vector2(124, -20), Vector2(135, -14), Vector2(137, 0), Vector2(135, 13),
-	Vector2(124, 19), Vector2(112, 18), Vector2(104, 21),
-	Vector2(92, 20), Vector2(80, 21.5), Vector2(66, 20), Vector2(56, 18), Vector2(50, 15.5),
-	Vector2(38, 15), Vector2(26, 16), Vector2(20, 19), Vector2(18.6, 30), Vector2(19.5, 42),
-	Vector2(15, 50), Vector2(0, 51.5), Vector2(-16, 50), Vector2(-32, 52), Vector2(-48, 50),
-	Vector2(-59, 48), Vector2(-61, 34), Vector2(-59.5, 18), Vector2(-61, 2), Vector2(-59, -10)]
-const TREES := [
-	Vector2(-52, 17), Vector2(-45, 18.5), Vector2(-50.5, 10.5), Vector2(-43.5, 13),
-	Vector2(-54, 31), Vector2(-53, 44), Vector2(-27, 31), Vector2(-26, 41), Vector2(-24, 45),
-	Vector2(-1.5, 31.5), Vector2(-0.5, 42), Vector2(12, 41), Vector2(15, 31), Vector2(-20, 37),
-	Vector2(3, 44.5), Vector2(14.5, 45)]
+const PATH := Color("9a876a")
+const SAND := Color("a8976c")
+const LOT_COL := {"downtown": Color("4a3f43"), "row": Color("57433b"), "industrial": Color("43474c"), "house": Color("6e5b49"), "villa": Color("7a6a58")}
 
 var world: Node
+var plan: CityPlan
+## Pixels per metre and the world point in the middle of the view.
+var zoom := 4.0
+var centre := Vector2.ZERO
+var follow := true
+var _drag := false
+var _base: Control
+var _bounds := Rect2()
 
 func _init() -> void:
 	custom_minimum_size = Vector2(920, 440)
+	clip_contents = true
+	plan = CityPlan.shared()
+	var first := true
+	for id in plan.lands:
+		for p in plan.lands[id]:
+			if first:
+				_bounds = Rect2(p, Vector2.ZERO)
+				first = false
+			_bounds = _bounds.expand(p)
+	_bounds = _bounds.grow(14)
+	# the ground layer is only drawn again when the view moves
+	_base = Control.new()
+	_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_base.show_behind_parent = true
+	_base.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_base.draw.connect(_draw_base)
+	add_child(_base)
+	resized.connect(_view_changed)
 
 func _process(_d: float) -> void:
+	if follow and world != null and world.player != null:
+		var p := Vector2(world.player.global_position.x, world.player.global_position.z)
+		if p.distance_to(centre) > 0.05:
+			centre = p
+			_view_changed()
 	queue_redraw()
 
-func _scale() -> float:
-	return minf(size.x / (X1 - X0), size.y / (Z1 - Z0))
+func min_zoom() -> float:
+	return minf(size.x / _bounds.size.x, size.y / _bounds.size.y)
 
-func _origin() -> Vector2:
-	var s := _scale()
-	return (size - Vector2((X1 - X0) * s, (Z1 - Z0) * s)) / 2.0
+func _view_changed() -> void:
+	zoom = clampf(zoom, min_zoom(), 14.0)
+	var half := size / 2.0 / zoom
+	for a in 2:
+		var lo := _bounds.position[a] + half[a]
+		var hi := _bounds.end[a] - half[a]
+		centre[a] = clampf(centre[a], lo, hi) if lo < hi else _bounds.get_center()[a]
+	_base.queue_redraw()
+	queue_redraw()
+
+func show_all() -> void:
+	follow = false
+	zoom = min_zoom()
+	_view_changed()
+
+func _gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_drag = mb.pressed
+			if mb.double_click:
+				follow = true
+			accept_event()
+		elif mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var before := centre + (mb.position - size / 2.0) / zoom
+			zoom = clampf(zoom * (1.2 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2), min_zoom(), 14.0)
+			if not follow:
+				centre = before - (mb.position - size / 2.0) / zoom
+			_view_changed()
+			accept_event()
+	elif ev is InputEventMouseMotion and _drag:
+		follow = false
+		centre -= (ev as InputEventMouseMotion).relative / zoom
+		_view_changed()
+		accept_event()
+
+func _scale() -> float:
+	return zoom
 
 func _px(x: float, z: float) -> Vector2:
-	return _origin() + Vector2(x - X0, z - Z0) * _scale()
+	return size / 2.0 + (Vector2(x, z) - centre) * zoom
 
 func _to_px(p: Vector3) -> Vector2:
 	return _px(p.x, p.z)
 
-func _rect(r: Rect2, col: Color) -> void:
-	draw_rect(Rect2(_px(r.position.x, r.position.y), r.size * _scale()), col)
+func _poly(p: PackedVector2Array, col: Color) -> void:
+	var o := PackedVector2Array()
+	for v in p:
+		o.append(_px(v.x, v.y))
+	_base.draw_colored_polygon(o, col)
 
-## Rounded rectangle in world units (r = corner radius in metres).
-func _rrect(r: Rect2, rad: float, col: Color) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(int(rad * _scale()))
-	draw_style_box(sb, Rect2(_px(r.position.x, r.position.y), r.size * _scale()))
+func _line(p: PackedVector2Array, w: float, col: Color) -> void:
+	var o := PackedVector2Array()
+	for v in p:
+		o.append(_px(v.x, v.y))
+	_base.draw_polyline(o, col, w * zoom, true)
+	for v in o:
+		_base.draw_circle(v, w * zoom / 2.0, col)
+
+func _rect(r: Rect2, col: Color) -> void:
+	_base.draw_rect(Rect2(_px(r.position.x, r.position.y), r.size * zoom), col)
 
 func _draw() -> void:
 	if world == null or Game.session == null:
 		return
-	var s := _scale()
-	draw_rect(Rect2(Vector2.ZERO, size), SEA)
-	var coast := PackedVector2Array()
-	for c in COAST:
-		coast.append(_px(c.x, c.y))
-	draw_colored_polygon(coast, LAND)
-	_draw_ground(s)
-	_draw_buildings()
 	_draw_district_names()
 	_draw_icons()
 	_draw_live()
 	_draw_legend()
 
 # ------------------------------------------------------------------ ground
-func _draw_ground(s: float) -> void:
-	# canal and harbour basins
-	_rect(Rect2(57.2, -30, 5.6, 84), SEA)
-	_rrect(Rect2(95, 14, 14, 14), 2.0, SEA)
-	# pavements as light plazas, then the asphalt
-	_rect(Rect2(-57, -8.2, 165, 16.4), LOT)
-	_rect(Rect2(-57, 20.5, 75, 8.5), LOT)
-	_rect(Rect2(-57, -5, 165, 10), ROAD)
-	# park: grass, dirt paths down to the south road and to the barn
-	_rrect(Rect2(-55, 8, 13, 12), 1.5, PARK)
-	_rect(Rect2(-50, 8, 3, 13), DIRT)
-	_rect(Rect2(-41.2, 26, 2.4, 4), DIRT)
-	# pier planks
-	_rect(Rect2(24, 8, 20, 8.5), WOOD)
-	for t in TREES:
-		draw_circle(_px(t.x, t.y), 1.6 * s, TREE)
-	# world-built areas: roads, water, lots, green (buildings come later)
+func _draw_base() -> void:
+	if world == null or Game.session == null:
+		return
+	_base.draw_rect(Rect2(Vector2.ZERO, size), SEA)
+	for id in plan.lands:
+		var land: PackedVector2Array = plan.lands[id]
+		_poly(land, LAND)
+		var ring := land.duplicate()
+		ring.append(land[0])
+		_line(ring, 2.4, SAND)
+	for k in plan.parks:
+		_rect(k["rect"], PARK)
+	for path in plan.paths:
+		_line(path, 2.6, PATH)
+	for r in plan.keep.slice(0, 1):
+		_rect(r, LOT.darkened(0.25))
+	for r in plan.roads:
+		_line(plan.full_line(r, false), float(r["w"]) + 2.0 * float(r["sw"]), LOT)
+	for r in plan.roads:
+		_line(plan.full_line(r, false), float(r["w"]), ROAD)
 	for r in world.map_rects:
 		var kind := String(r[2]) if r.size() > 2 else "building"
 		var rect: Rect2 = r[0]
-		match kind:
-			"road":
-				_rect(rect, ROAD)
-			"water":
-				pass  # drawn above with the coast
-			"green":
-				pass  # the park is drawn above
-			"lot":
-				_rect(rect.grow(0.6), LOT)
-	# bridge deck over the canal
-	_rect(Rect2(56.5, -5, 7, 10), Color("5a5a5c"))
-	# lane markings
-	var dash := Color(0.85, 0.8, 0.45, 0.7)
-	for x in range(-54, 106, 6):
-		draw_line(_px(x, 0), _px(x + 2.5, 0), dash, maxf(1.0, s * 0.18))
-	for x in range(-54, 16, 6):
-		draw_line(_px(x, 24.5), _px(x + 2.5, 24.5), dash, maxf(1.0, s * 0.18))
+		if kind == "road":
+			_rect(rect, ROAD)
+		elif kind == "lot":
+			_rect(rect.grow(0.6), LOT)
+	_rect(Rect2(24, 8, 20, 8.5), WOOD)
+	if zoom > 2.0:
+		var dash := Color(0.85, 0.8, 0.45, 0.7)
+		for r in plan.roads:
+			var pts := CityPlan.resample(r["pts"], 3.0)
+			for i in range(0, pts.size() - 1, 2):
+				_base.draw_line(_px(pts[i].x, pts[i].y), _px(pts[i + 1].x, pts[i + 1].y), dash, maxf(1.0, zoom * 0.18))
+	var view := Rect2(centre - size / 2.0 / zoom, size / zoom).grow(4)
+	for t in world.city.greenery.trees:
+		var tp := Vector2(t.x, t.z) if t is Vector3 else t as Vector2
+		if view.has_point(tp):
+			_base.draw_circle(_px(tp.x, tp.y), 1.5 * zoom, TREE)
+	for l in plan.lots:
+		_poly((l as CityPlan.Lot).poly(0.25), BUILDING_EDGE)
+		_poly((l as CityPlan.Lot).poly(-0.2), LOT_COL.get((l as CityPlan.Lot).style, BUILDING))
+	_draw_buildings()
+	if zoom > 2.6:
+		_draw_road_names()
+
+func _draw_road_names() -> void:
+	var font := get_theme_default_font()
+	for r in plan.roads:
+		var pts: PackedVector2Array = r["pts"]
+		var best := 0
+		for i in pts.size() - 1:
+			if pts[i].distance_to(pts[i + 1]) > pts[best].distance_to(pts[best + 1]):
+				best = i
+		var a := pts[best]
+		var b := pts[best + 1]
+		var ang := (b - a).angle()
+		if absf(ang) > PI / 2.0 + 0.01:
+			ang += PI
+		var w := font.get_string_size(r["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var n := maxi(1, int(a.distance_to(b) / 70.0))
+		for k in n:
+			_base.draw_set_transform(_px(a.lerp(b, (k + 0.5) / n).x, a.lerp(b, (k + 0.5) / n).y), ang)
+			_base.draw_string_outline(font, Vector2(-w / 2.0, 4), r["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0.15, 0.15, 0.16))
+			_base.draw_string(font, Vector2(-w / 2.0, 4), r["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.95, 0.93, 0.8, 0.9))
+	_base.draw_set_transform(Vector2.ZERO)
 
 func _draw_buildings() -> void:
 	for r in world.map_rects:
@@ -143,8 +220,8 @@ func _draw_buildings() -> void:
 func _draw_district_names() -> void:
 	var font := get_theme_default_font()
 	var c := Color(1, 1, 1, 0.28)
-	_center_text(font, Loc.t("district.lantern").to_upper(), _px(-8, -25), 22, c)
-	_center_text(font, Loc.t("district.saltwick").to_upper(), _px(86, -25), 22, c)
+	for d in [["district.lantern", -8, -30], ["district.saltwick", 100, -36], ["district.beacon", -70, -100], ["district.cedar", -60, 76], ["city.heron", 218, -24]]:
+		_center_text(font, Loc.t(d[0]).to_upper(), _px(d[1], d[2]), 22, c)
 
 func _center_text(font: Font, t: String, p: Vector2, fs: int, col: Color) -> void:
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -170,6 +247,9 @@ func pois() -> Array:
 	out.append(["home", Vector2(World.ROOM.x, World.ROOM.z), "map.home", false])
 	out.append(["home", Vector2(Garage.CENTER.x, Garage.CENTER.z), "area.garage", not s.properties.has("garage")])
 	out.append(["home", Vector2(Barn.CENTER.x, Barn.CENTER.z), "area.barn", not s.properties.has("barn")])
+	for v in plan.venues:
+		var vr: Rect2 = plan.venues[v]["rect"]
+		out.append([v, vr.get_center(), String(plan.venues[v]["name_key"]), false])
 	for did in Game.db.dealers:
 		var sp: Array = Game.db.dealers[did].get("spot", [0, 0])
 		out.append(["dealer", Vector2(float(sp[0]), float(sp[1])), String(Game.db.dealers[did]["name"]).get_slice(" ", 0), not s.dealers.has(did)])
@@ -187,13 +267,14 @@ func _draw_icons() -> void:
 		var p := _to_px(nav.place_pos(pname))
 		draw_circle(p, 4.5, RIM)
 		draw_circle(p, 3.0, LABEL)
-		_center_text(font, Loc.t(SPOTS[pname]), p + Vector2(0, 15), 11, LABEL)
+		if zoom > 2.6:
+			_center_text(font, Loc.t(SPOTS[pname]), p + Vector2(0, 15), 11, LABEL)
 	for poi in pois():
 		var p := _px(poi[1].x, poi[1].y)
 		draw_icon(String(poi[0]), p, 8.0 if poi[0] == "atm" else 11.0, bool(poi[3]))
 		# shops and properties get a name above the icon; the rest is in the legend
 		var key := String(poi[2])
-		if key != "" and String(poi[0]) in ["shop", "home", "casino", "station"]:
+		if key != "" and String(poi[0]) in ["shop", "home", "casino", "station", "clothes", "pawn", "autos"] and zoom > 1.8:
 			_center_text(font, Loc.t(key), p + Vector2(0, -16), 11, LABEL if not poi[3] else LABEL.darkened(0.35))
 
 ## One round map icon; also used by the legend.
@@ -253,6 +334,22 @@ func draw_icon(kind: String, p: Vector2, r: float, dim: bool = false) -> void:
 			draw_rect(Rect2(p - Vector2(r, r) * 0.52, Vector2(r, r) * 1.04), Color(1, 1, 1, a))
 			for d in [Vector2(-0.27, -0.27), Vector2(0.27, 0.27), Vector2.ZERO, Vector2(0.27, -0.27), Vector2(-0.27, 0.27)]:
 				draw_circle(p + d * r, r * 0.12, Color(0.6, 0.1, 0.3, a))
+		"clothes":
+			draw_circle(p, r, Color(0.2, 0.62, 0.68, a))
+			var ts := PackedVector2Array()
+			for q in [Vector2(-0.24, -0.5), Vector2(0, -0.34), Vector2(0.24, -0.5), Vector2(0.68, -0.2), Vector2(0.48, 0.08), Vector2(0.32, -0.02), Vector2(0.32, 0.56), Vector2(-0.32, 0.56), Vector2(-0.32, -0.02), Vector2(-0.48, 0.08), Vector2(-0.68, -0.2)]:
+				ts.append(p + q * r)
+			draw_colored_polygon(ts, Color(1, 1, 1, a))
+		"pawn":
+			draw_circle(p, r, Color(0.42, 0.24, 0.1, a))
+			for q in [Vector2(-0.34, 0.2), Vector2(0.34, 0.2), Vector2(0, -0.3)]:
+				draw_circle(p + q * r, r * 0.27, Color(1.0, 0.78, 0.25, a))
+		"autos":
+			draw_circle(p, r, Color(0.85, 0.32, 0.12, a))
+			draw_rect(Rect2(p + Vector2(-0.66, -0.08) * r, Vector2(1.32, 0.38) * r), Color(1, 1, 1, a))
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-0.4, -0.06) * r, p + Vector2(-0.24, -0.42) * r, p + Vector2(0.2, -0.42) * r, p + Vector2(0.42, -0.06) * r]), Color(1, 1, 1, a))
+			for q in [-0.36, 0.36]:
+				draw_circle(p + Vector2(q, 0.32) * r, r * 0.17, Color(0.2, 0.1, 0.05, a))
 		"player":
 			draw_circle(p, r, Color(0.2, 0.5, 1.0))
 		_:
@@ -283,7 +380,7 @@ func _draw_live() -> void:
 
 func _draw_legend() -> void:
 	var font := get_theme_default_font()
-	var items := [["shop", "map.legend_shop"], ["atm", "map.atm"], ["station", "map.police_station"], ["police", "map.checkpoint"],
+	var items := [["shop", "map.legend_shop"], ["clothes", "map.clothes"], ["pawn", "map.pawn"], ["autos", "map.autos"], ["atm", "map.atm"], ["station", "map.police_station"], ["police", "map.checkpoint"],
 		["home", "map.legend_property"], ["dealer", "map.legend_dealer"], ["casino", "map.legend_casino"], ["player", "map.legend_you"]]
 	var x := 14.0
 	var y := size.y - 15.0
@@ -292,4 +389,6 @@ func _draw_legend() -> void:
 		draw_icon(String(it[0]), Vector2(x, y - 1), 7.0)
 		var t := Loc.t(String(it[1]))
 		draw_string(font, Vector2(x + 12, y + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, LABEL)
-		x += 26.0 + font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		x += 23.0 + font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	draw_rect(Rect2(size.x - 262, 4, 258, 20), Color(0.1, 0.12, 0.15, 0.6))
+	draw_string(font, Vector2(size.x - 256, 18), Loc.t("map.zoom_hint"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, LABEL)

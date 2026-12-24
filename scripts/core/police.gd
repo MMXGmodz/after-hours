@@ -41,6 +41,11 @@ func add_heat(amount: float) -> void:
 	heat = clampf(heat + amount, 0.0, float(cfg().get("max_heat", 400)))
 	_emit_if_changed()
 
+## Lose the trail (new clothes): keep only a part of the heat.
+func cool(factor: float) -> void:
+	heat *= factor
+	_emit_if_changed()
+
 ## Raise heat so the level is at least `stars`.
 func at_least(stars: int) -> void:
 	if level() < stars:
@@ -51,6 +56,8 @@ func at_least(stars: int) -> void:
 func on_sale(units: int, witness: String = "", mult: float = 1.0) -> void:
 	var c := cfg()
 	var h := (float(c.get("deal_heat", 3.0)) + float(c.get("deal_heat_per_unit", 0.5)) * units) * mult
+	if s.wardrobe.masked():
+		h *= 0.85   # hard to describe afterwards
 	if witness != "":
 		h *= float(c.get("witness_mult", 3.0))
 	add_heat(h)
@@ -107,6 +114,8 @@ func bust(force_trunk: bool = false) -> Dictionary:
 	var taken := _confiscate(s.player_inv)
 	if (force_trunk or stars >= int(cfg().get("trunk_search_from", 4))) and s.storages.has("car_trunk"):
 		taken += _confiscate(s.storages["car_trunk"]["inv"])
+	if (force_trunk or stars >= int(cfg().get("trunk_search_from", 4))) and s.fleet.active_trunk() != null:
+		taken += _confiscate(s.fleet.active_trunk())
 	var fine := int(cfg().get("fine_per_star", 60)) * maxi(1, stars)
 	var paid := mini(fine, s.wallet.cash + s.wallet.bank)
 	if paid > 0:
@@ -146,6 +155,8 @@ func contraband_count() -> int:
 	var n := _illegal(s.player_inv)
 	if s.storages.has("car_trunk"):
 		n += _illegal(s.storages["car_trunk"]["inv"])
+	if s.fleet.active_trunk() != null:
+		n += _illegal(s.fleet.active_trunk())
 	return n
 
 ## A checkpoint searches the car. Anything found: busted, trunk included.

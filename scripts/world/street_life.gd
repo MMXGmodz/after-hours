@@ -151,10 +151,10 @@ func _update_checkpoint(delta: float) -> void:
 			var r := pol.search_vehicle()
 			if bool(r.get("found", false)):
 				Character.say(cp_officer, Loc.t("say.checkpoint_arrest"), 3.0)
-				var p := player.global_position
-				Game.session.park_car(p.x, p.z, player.rotation.y)
+				world.park_driven()
 				player._set_ride("")
 				world._refresh_car()
+				world.fleet_view.refresh()
 				_after_bust(r)
 			else:
 				Game.session.toast.emit(Loc.t("toast.checkpoint_clean"))
@@ -205,6 +205,10 @@ func _build_party(pid: String) -> void:
 	parties[pid] = {"root": root, "lights": lights, "guests": guests}
 
 # ------------------------------------------------------------------ queries
+## Fog and rain shorten how far everybody sees.
+func sight_mult() -> float:
+	return Game.session.weather.fx(Game.session.clock.total_minutes, "sight")
+
 func active_party_at(pos: Vector3) -> String:
 	for pid in Game.session.street.active_parties():
 		var root: Node3D = parties[pid]["root"]
@@ -221,9 +225,9 @@ func in_gang_turf(pos: Vector3) -> bool:
 ## "civil" (business people or passers-by close by) or "".
 func witness_at(pos: Vector3) -> String:
 	var pol: Dictionary = Game.db.police
-	var wr := float(pol.get("witness_radius", 12.0))
+	var wr := float(pol.get("witness_radius", 12.0)) * sight_mult()
 	for o in officers:
-		if (o as PoliceOfficer).can_see(pos, wr):
+		if not Brawler.busy(o) and (o as PoliceOfficer).can_see(pos, wr):
 			return "police"
 	if PoliceStation.contains(pos) or (patrol_car.visible and patrol_car.global_position.distance_to(pos) < wr):
 		return "police"
@@ -268,9 +272,9 @@ func _process(delta: float) -> void:
 		_sight_t = 0.25
 		_seen = false
 		if not hidden:
-			var sight := float(Game.db.police.get("sight_radius", 16.0))
+			var sight := float(Game.db.police.get("sight_radius", 16.0)) * sight_mult()
 			for o in officers:
-				if (o as PoliceOfficer).can_see(player.global_position, sight):
+				if not Brawler.busy(o) and (o as PoliceOfficer).can_see(player.global_position, sight):
 					_seen = true
 					break
 			if patrol_car.visible and patrol_car.global_position.distance_to(player.global_position) < sight:
@@ -292,6 +296,8 @@ func _process(delta: float) -> void:
 	var catch_r := float(Game.db.police.get("catch_radius", 1.6))
 	for o in officers:
 		var po: PoliceOfficer = o
+		if Brawler.busy(po):
+			continue
 		po.step(delta, player.global_position, _seen, lv > 0, speed, hidden)
 		if lv > 0 and not hidden and player.ride != "car" and po.global_position.distance_to(player.global_position) < catch_r:
 			_bust()
@@ -371,6 +377,7 @@ func _bust() -> void:
 
 func _after_bust(r: Dictionary) -> void:
 	var s := Game.session
+	world.melee.calm_all()
 	world.station.lock_up(world.player)
 	for o in officers:
 		(o as PoliceOfficer).chasing = false

@@ -5,6 +5,7 @@ extends RefCounted
 ## so look_at() turns them toward where they walk. No external assets.
 ##
 ## look keys (all optional): skin, shirt, pants, shoes, hair (color),
+## stripe (color, striped shirt), hood (bool), long (long sleeves), chain (color),
 ## hair_style ("short" | "curly" | "long" | "bun" | "cap" | "beanie" | "bald" | "mohawk"),
 ## cap (color), lids (0 = wide awake .. 1 = sleepy), height (meters),
 ## glasses (bool), shades (bool, dark lenses), wrinkles (bool), mood (-1..1 mouth), brows (color),
@@ -136,6 +137,24 @@ static func build(parent: Node3D, look: Dictionary) -> Node3D:
 	_part(root, _box(Vector3(0.05, 0.036, 0.012)), Vector3(0, 0.965, -0.104), Color(0.78, 0.78, 0.74))
 	# torso and outer clothing
 	_part(root, CharMesh.torso(), Vector3.ZERO, shirt)
+	if look.has("stripe"):
+		for k in 4:
+			_part(root, CharMesh.torso_band(1.03 + k * 0.1, 1.07 + k * 0.1, 0.004), Vector3.ZERO, c(look["stripe"], Color.NAVY_BLUE))
+	if bool(look.get("hood", false)):
+		# rolled hood behind the neck, pouch and cords in front
+		_part(root, CharMesh.tube([[1.4, 0.12, 0.05, 0, 0.09], [1.44, 0.15, 0.075, 0, 0.085], [1.5, 0.15, 0.08, 0, 0.075], [1.55, 0.11, 0.05, 0, 0.07]], 14), Vector3.ZERO, shirt.darkened(0.12))
+		_part(root, _box(Vector3(0.18, 0.1, 0.016)), Vector3(0, 1.06, -0.104), shirt.darkened(0.12))
+		for sx in [-0.03, 0.03]:
+			_part(root, _box(Vector3(0.008, 0.13, 0.008)), Vector3(sx, 1.37, -0.102), Color(0.92, 0.92, 0.9))
+	if look.has("chain"):
+		var gold := c(look["chain"], Color.GOLD)
+		for k in 13:
+			var a := lerpf(-1.25, 1.25, k / 12.0)
+			var link := _part(root, _ball(0.0105), Vector3(sin(a) * 0.085, 1.44 - cos(a) * 0.115, -0.088 - cos(a) * 0.03), gold)
+			link.material_override = Geo.mat(gold, 0.12, 0.25)
+		var medal := _part(root, _cyl(0.03, 0.01), Vector3(0, 1.3, -0.124), gold)
+		medal.rotation.x = PI / 2
+		medal.material_override = Geo.mat(gold, 0.15, 0.25)
 	var sleeve := shirt
 	if look.has("jacket"):
 		sleeve = c(look["jacket"], Color(0.1, 0.08, 0.06))
@@ -147,15 +166,20 @@ static func build(parent: Node3D, look: Dictionary) -> Node3D:
 		_part(root, _box(Vector3(0.036, 0.4, 0.012)), Vector3(0, 1.26, -0.104), c(look["tie"], Color.RED))
 	if look.has("uniform"):
 		Uniform.dress(root, look)
+	var first_arm := root.get_child_count()
 	# arms: long sleeves under a jacket, else a T-shirt sleeve and bare arm
 	for side in [-1.0, 1.0]:
-		if look.has("jacket") or look.has("tie"):
+		if look.has("jacket") or look.has("tie") or bool(look.get("long", false)):
 			_part(root, CharMesh.arm(side, 0.0, 1.0, 0.008), Vector3.ZERO, sleeve)
 		else:
 			_part(root, CharMesh.arm(side, 0.01, 0.97, 0.0), Vector3.ZERO, skin, "skin")
 			_part(root, CharMesh.arm(side, 0.58, 1.001, 0.009), Vector3.ZERO, sleeve)
 		_part(root, CharMesh.hand(side), Vector3.ZERO, skin, "skin")
 		_part(root, CharMesh.thumb(side), Vector3.ZERO, skin, "skin")
+	# everything built since then hangs on an arm: remember the side for animate()
+	var per := (root.get_child_count() - first_arm) / 2
+	for i in range(first_arm, root.get_child_count()):
+		root.get_child(i).set_meta("arm", -1.0 if i - first_arm < per else 1.0)
 	_part(root, CharMesh.neck(), Vector3.ZERO, skin, "skin")
 	_build_head(root, look, skin)
 	return root
@@ -234,6 +258,32 @@ static func _build_hair(head: Node3D, look: Dictionary, hair: Color) -> void:
 			_part(head, CharMesh.hat(style), Vector3.ZERO, col)
 			if style == "cap":
 				_part(head, CharMesh.visor(), Vector3.ZERO, col.darkened(0.15))
+		"fedora", "cowboy":
+			var wide := String(look["hair_style"]) == "cowboy"
+			var hc := c(look.get("cap"), Color(0.3, 0.2, 0.15))
+			_part(head, CharMesh.hair("under"), Vector3.ZERO, hair)
+			var br := 0.36 if wide else 0.29
+			_part(head, CharMesh.tube([[0.135, 0.17, 0.18], [0.13, br, br + 0.02], [0.145, br, br + 0.02], [0.15, 0.17, 0.18]], 26), Vector3.ZERO, hc)
+			_part(head, CharMesh.tube([[0.13, 0.19, 0.2], [0.25, 0.175, 0.19], [0.33 if wide else 0.3, 0.15, 0.175], [0.3 if wide else 0.275, 0.07, 0.13], [0.295 if wide else 0.27, 0.01, 0.02]], 26), Vector3.ZERO, hc)
+			_part(head, CharMesh.tube([[0.15, 0.185, 0.195], [0.152, 0.196, 0.206], [0.185, 0.193, 0.203], [0.187, 0.18, 0.19]], 26), Vector3.ZERO, hc.darkened(0.5))
+			if wide:
+				for sx in [-1.0, 1.0]:
+					var curl := _part(head, _capsule(0.03, 0.42), Vector3(sx * 0.33, 0.16, 0), hc.lightened(0.06))
+					curl.rotation.x = PI / 2
+		"crown":
+			_part(head, CharMesh.hair("short"), Vector3.ZERO, hair)
+			var gc := c(look.get("cap"), Color.GOLD)
+			var cr := _part(head, CharMesh.tube([[0.18, 0.17, 0.18], [0.182, 0.196, 0.206], [0.25, 0.2, 0.21], [0.252, 0.175, 0.185]], 26), Vector3.ZERO, gc)
+			cr.material_override = Geo.mat(gc, 0.2, 0.25)
+			for k in 8:
+				var a := TAU * k / 8.0
+				var pk := CylinderMesh.new()
+				pk.top_radius = 0.0
+				pk.bottom_radius = 0.04
+				pk.height = 0.09
+				var pm := _part(head, pk, Vector3(cos(a) * 0.19, 0.29, sin(a) * 0.2), gc)
+				pm.material_override = cr.material_override
+				_part(head, _ball(0.014), Vector3(cos(a) * 0.2, 0.215, sin(a) * 0.21), [Color(0.9, 0.15, 0.25), Color(0.2, 0.5, 0.95)][k % 2])
 		"peaked", "helmet":
 			Uniform.headgear(head, look, hair)
 
@@ -243,15 +293,64 @@ static func _ball(r: float) -> SphereMesh:
 	m.rings = 14
 	return m
 
-## Tiny procedural idle/walk animation: bob + arm/leg swing is too costly
-## for primitives, so we sway the whole body slightly while moving.
-static func animate(body: Node3D, moving: bool, t: float) -> void:
-	if body == null:
+## [node, pivot, side, is_leg] of everything that swings while walking.
+static func _limbs(body: Node3D) -> Array:
+	if body.has_meta("limbs"):
+		return body.get_meta("limbs")
+	var out: Array = []
+	for n in body.get_children():
+		if n.has_meta("arm"):
+			var s := float(n.get_meta("arm"))
+			out.append([n, Vector3(s * 0.15, 1.42, 0), s, false, (n as Node3D).transform])
+		elif n.has_meta("leg") or n.has_meta("shoe"):
+			var sx := float(n.get_meta("leg") if n.has_meta("leg") else n.get_meta("shoe"))
+			out.append([n, Vector3(sx, 0.9, 0), signf(sx), true, (n as Node3D).transform])
+	body.set_meta("limbs", out)
+	return out
+
+## Swing arms and legs: legs / arms are angles in radians for the left side,
+## the right side mirrors them. arm_r lifts the right arm on its own.
+static func pose(body: Node3D, legs: float, arms: float, arm_r: float = 0.0, arm_l: float = 0.0) -> void:
+	for l in _limbs(body):
+		if not is_instance_valid(l[0]):
+			continue
+		var s: float = l[2]
+		var a: float = legs * -s if l[3] else arms * s + (arm_r if s > 0.0 else arm_l)
+		var piv: Vector3 = l[1]
+		var turn := Transform3D(Basis(Vector3.RIGHT, a), piv) * Transform3D(Basis(), -piv)
+		(l[0] as Node3D).transform = turn * (l[4] as Transform3D)
+	body.set_meta("posed", legs != 0.0 or arms != 0.0 or arm_r != 0.0 or arm_l != 0.0)
+
+## Put a weapon (or anything held) into the right hand.
+static func hold(body: Node3D, item_id: String) -> void:
+	var old := body.get_node_or_null("Held")
+	if old != null:
+		body.remove_child(old)
+		old.queue_free()
+	body.remove_meta("limbs")
+	if item_id == "":
+		return
+	var h := Node3D.new()
+	h.name = "Held"
+	h.set_meta("arm", 1.0)
+	h.position = Vector3(0.27, 0.79, -0.045)
+	h.rotation = Vector3(-1.35, 0, 0)
+	body.add_child(h)
+	WeaponModels.build(h, item_id)
+
+## Walk cycle: legs and arms swing, the body bobs a little. Standing people
+## look around. arm_r keeps the right arm raised (weapon ready).
+static func animate(body: Node3D, moving: bool, t: float, arm_r: float = 0.0) -> void:
+	if body == null or bool(body.get_meta("sitting", false)):
 		return
 	if moving:
-		body.rotation.z = sin(t * 9.0) * 0.04
-		body.position.y = absf(sin(t * 9.0)) * 0.03
+		var k := t * 8.0
+		pose(body, sin(k) * 0.52, sin(k) * 0.42, arm_r)
+		body.rotation.z = sin(k) * 0.018
+		body.position.y = absf(cos(k)) * 0.025
 	else:
+		if bool(body.get_meta("posed", false)) or arm_r != 0.0:
+			pose(body, 0.0, 0.0, arm_r)
 		body.rotation.z = lerpf(body.rotation.z, 0.0, 0.1)
 		body.position.y = 0.0
 		var head := body.get_node_or_null("Head") as Node3D
@@ -264,6 +363,7 @@ static func animate(body: Node3D, moving: bool, t: float) -> void:
 static func sit(body: Node3D, on: bool) -> void:
 	if body == null or bool(body.get_meta("sitting", false)) == on:
 		return
+	pose(body, 0.0, 0.0)
 	body.set_meta("sitting", on)
 	body.position.y = -0.4 if on else 0.0
 	body.rotation.z = 0.0

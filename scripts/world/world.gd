@@ -12,7 +12,7 @@ var sun: DirectionalLight3D
 ## readable when the sun is behind them.
 var face_light: DirectionalLight3D
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var skies: SkyWeather
 var street_lights: Array = []
 var npcs: Dictionary = {}
 var spots: Dictionary = {}
@@ -31,6 +31,7 @@ var vat_glow: MeshInstance3D
 var desk_light: OmniLight3D
 var _fx_t := 0.0
 var nav: NavGraph
+var city: City
 var garage: Garage
 var car_node: Interactable
 var van_shelves: Node3D
@@ -40,6 +41,11 @@ var staff_views: Dictionary = {}  # worker id -> [Node3D, station uid]
 var _staff_t := 0.0
 var passersby: Array = []
 var street_life: StreetLife
+var shops: TownShops
+var melee: Melee
+var traffic: Traffic
+var events: StreetEvents
+var fleet_view: FleetView
 var south: SouthSide
 var saltwick: Saltwick
 var station: PoliceStation
@@ -61,6 +67,9 @@ func _ready() -> void:
 	add_to_group("world")
 	nav = NavGraph.from_file()
 	_build_environment()
+	city = City.new()
+	add_child(city)
+	city.build(self)
 	_build_city()
 	_build_room()
 	_build_shop()
@@ -79,6 +88,13 @@ func _ready() -> void:
 	saltwick = Saltwick.new()
 	add_child(saltwick)
 	saltwick.build(self)
+	shops = TownShops.new()
+	add_child(shops)
+	shops.build(self)
+	var art := Graffiti.new()
+	add_child(art)
+	art.build(city.plan)
+	city.finish()
 	player = Player.new()
 	add_child(player)
 	player.global_position = ROOM + Vector3(0, 0.1, 1.5)
@@ -92,6 +108,16 @@ func _ready() -> void:
 	street_life = StreetLife.new()
 	add_child(street_life)
 	street_life.build(self)
+	melee = Melee.new()
+	add_child(melee)
+	melee.build(self)
+	player.attack_requested.connect(func() -> void: melee.swing())
+	traffic = Traffic.new()
+	add_child(traffic)
+	traffic.build(self)
+	events = StreetEvents.new()
+	add_child(events)
+	events.build(self)
 	ui = UIRoot.new()
 	add_child(ui)
 	ui.build(player, self)
@@ -104,6 +130,9 @@ func _ready() -> void:
 				car_node = null
 			_refresh_car())
 	player.car_exit_requested.connect(_exit_car)
+	fleet_view = FleetView.new()
+	add_child(fleet_view)
+	fleet_view.build(self)
 	_refresh_car()
 	Game.session.rank_up.connect(func(_r: int) -> void: Sfx.play(self, "done"))
 	_refresh_equipment()
@@ -113,13 +142,21 @@ func store_state() -> void:
 		if player.ride == "car":
 			# save as parked, with the player standing beside the driver door
 			var p := player.global_position
-			Game.session.park_car(p.x, p.z, player.rotation.y)
+			park_driven()
 			var st := player.save_state()
-			var side: Vector3 = player.transform.basis.x * -1.7
+			var side: Vector3 = player.transform.basis.x * (-2.1 if player.drive_id > 0 else -1.7)
 			st["pos"] = [p.x + side.x, p.y, p.z + side.z]
 			Game.session.flags["player_state"] = st
 			return
 		Game.session.flags["player_state"] = player.save_state()
+
+## Remember where the car you drive stands now.
+func park_driven() -> void:
+	var p := player.global_position
+	if player.drive_id > 0:
+		Game.session.fleet.park(player.drive_id, p.x, p.z, player.rotation.y)
+	else:
+		Game.session.park_car(p.x, p.z, player.rotation.y)
 
 func _process(delta: float) -> void:
 	var s := Game.session
@@ -127,7 +164,7 @@ func _process(delta: float) -> void:
 		return
 	if not get_tree().paused:
 		s.update(delta)
-	_update_lighting()
+	_update_lighting(delta)
 	_update_station_fx(delta)
 	_update_markers()
 	_update_staff_views(delta)
@@ -142,10 +179,7 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	sky_mat = ProceduralSkyMaterial.new()
-	sky.sky_material = sky_mat
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.9
@@ -162,7 +196,7 @@ func _build_environment() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 60.0
+	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 	face_light = DirectionalLight3D.new()
 	face_light.shadow_enabled = false
@@ -170,39 +204,29 @@ func _build_environment() -> void:
 	face_light.light_cull_mask = Character.LIGHT_LAYER
 	face_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(face_light)
+	skies = SkyWeather.new()
+	add_child(skies)
+	skies.build(self)
 
-func _update_lighting() -> void:
-	var f := Game.session.clock.day_fraction()
-	var hours := f * 24.0
-	var angle := (hours - 6.0) / 12.0 * PI  # 0 sunrise, PI sunset
-	var day := clampf(sin(angle), 0.0, 1.0)
-	sun.rotation = Vector3(-maxf(angle, 0.15) if angle < PI else -0.6, deg_to_rad(-35.0), 0.0)
-	sun.light_energy = 0.08 + day * 1.1
-	face_light.light_energy = 0.12 + day * 0.5
+func _update_lighting(delta: float) -> void:
+	skies.update(delta)
 	if player != null:
 		face_light.rotation = Vector3(deg_to_rad(-20.0), player.rotation.y, 0.0)
-	sun.light_color = Color(0.55, 0.6, 1.0).lerp(Color(1.0, 0.92, 0.8), day)
-	sky_mat.sky_top_color = Color(0.02, 0.02, 0.07).lerp(Color(0.25, 0.45, 0.8), day)
-	sky_mat.sky_horizon_color = Color(0.12, 0.05, 0.18).lerp(Color(0.7, 0.75, 0.85), day)
-	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-	env.ambient_light_energy = 0.18 + day * 0.55
-	env.fog_light_color = sky_mat.sky_horizon_color
-	var night := Game.session.clock.hour() >= 19 or Game.session.clock.hour() < 7
+	var dark := skies.night > 0.45 or float(skies.cur["cloud"]) > 0.95 and float(skies.cur["rain"]) > 0.8
 	for l in street_lights:
-		(l as OmniLight3D).visible = night
+		(l as OmniLight3D).visible = dark
+	var cam := get_viewport().get_camera_3d()
+	city.update(delta, cam.global_position if cam != null else Vector3.ZERO, dark)
 
 # ------------------------------------------------------------------ city
 func _build_city() -> void:
-	Geo.box(self, Vector3(160, 0.1, 160), Vector3(0, -0.05, 0), Color(0.12, 0.13, 0.12))
-	Geo.box(self, Vector3(60, 0.1, 160), Vector3(110, -0.05, 0), Color(0.12, 0.13, 0.12))
-	Geo.box(self, Vector3(110, 0.02, 10), Vector3(0, 0.01, 0), Color(0.08, 0.08, 0.09), false)
+	street_slab(self, Vector3(112, 0.02, 10), Vector3(1, 0.015, 0), "asphalt")
+	# Kessler Cut and Gull Street meet the core pavements
+	street_slab(self, Vector3(4, 0.02, 3.2), Vector3(24.5, 0.066, -6.5), "asphalt")
 	for x in range(-50, 52, 6):
 		Geo.box(self, Vector3(2.5, 0.03, 0.18), Vector3(x, 0.03, 0), Color(0.8, 0.75, 0.4), false, 0.2)
-	Geo.box(self, Vector3(110, 0.06, 3), Vector3(0, 0.03, -6.5), Color(0.3, 0.3, 0.32))
-	Geo.box(self, Vector3(110, 0.06, 3), Vector3(0, 0.03, 6.5), Color(0.3, 0.3, 0.32))
-	# city edge so the block feels enclosed
-	Geo.box(self, Vector3(2, 6, 60), Vector3(-56, 3, 0), Color(0.15, 0.15, 0.2))
-	Geo.label(self, Loc.t("world.city_edge"), Vector3(-54.9, 3.5, 0), 96, UIKit.ACCENT2).rotation.y = PI / 2
+	street_slab(self, Vector3(112, 0.07, 3), Vector3(1, 0.035, -6.5), "pave")
+	street_slab(self, Vector3(112, 0.07, 3), Vector3(1, 0.035, 6.5), "pave")
 	# north row (behind room and shop)
 	var north := [[-42, 14, 10, Color(0.22, 0.2, 0.26)], [36, 16, 12, Color(0.24, 0.2, 0.2)]]
 	for b in north:
@@ -232,7 +256,6 @@ func _build_city() -> void:
 	_build_park()
 	# pier + water
 	Geo.box(self, Vector3(20, 0.06, 6), Vector3(34, 0.03, 11), Color(0.35, 0.28, 0.2))
-	Geo.box(self, Vector3(30, 0.05, 20), Vector3(34, -0.02, 24), Color(0.05, 0.12, 0.2), false, 0.15)
 	for x in [26, 30, 34, 38, 42]:
 		Geo.box(self, Vector3(0.3, 1.1, 0.3), Vector3(x, 0.85, 13.9), Color(0.3, 0.25, 0.2))
 	# street lamps
@@ -243,23 +266,43 @@ func _build_city() -> void:
 			var l := OmniLight3D.new()
 			l.position = Vector3(x, 4.3, z)
 			l.light_color = Color(1.0, 0.75, 0.45)
-			l.light_energy = 1.6
-			l.omni_range = 11.0
+			l.light_energy = 3.2
+			l.omni_range = 12.0
 			add_child(l)
 			street_lights.append(l)
 	# neon identity
 	Geo.label(self, "PORT VESPER", Vector3(-1, 10.5, -7.9), 220, UIKit.ACCENT)
 	Geo.label(self, "LANTERN ROW", Vector3(-1, 9.2, -7.9), 110, UIKit.ACCENT2)
 
+## Flat slab with the shared asphalt or paving shader (gets wet in the rain).
+static func street_slab(parent: Node, size: Vector3, pos: Vector3, kind: String) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.position = pos
+	mi.material_override = CityMats.get_mat(kind)
+	parent.add_child(mi)
+
 func _bld(size: Vector3, pos: Vector3, color: Color) -> void:
+	# old flat greys get the brick tones, cornice and roof of the new town
+	color = (CityBuildings.BRICK[int(absf(pos.x) + size.x) % 8] as Color).lerp(color, 0.25)
 	Geo.box(self, size, pos, color)
-	_facade_windows(size, pos)
+	var o := Transform3D(Basis(), Vector3(pos.x, 0, pos.z))
+	city.batch.box(o, Vector3(size.x + 0.3, 0.35, size.z + 0.3), Vector3(0, size.y - 0.1, 0), color.lightened(0.25))
+	city.batch.box(o, Vector3(size.x + 0.12, 0.5, size.z + 0.12), Vector3(0, 0.25, 0), color.darkened(0.35))
+	city.buildings.f = o
+	city.buildings.rng.seed = int(absf(pos.x) * 10)
+	city.buildings._roof_stuff(size.x, size.z, size.y)
+	_facade_windows(size, pos, 1.0)
+	_facade_windows(size, pos, -1.0)
 	map_rects.append([Rect2(pos.x - size.x / 2, pos.z - size.z / 2, size.x, size.z), color.lightened(0.15)])
 
 ## Window grid on the street-facing side; some windows are lit warm, some cool.
-func _facade_windows(size: Vector3, pos: Vector3) -> void:
-	var face_z := pos.z - size.z / 2 - 0.03 if pos.z > 0 else pos.z + size.z / 2 + 0.03
-	var seed_v := int(absf(pos.x) * 13 + absf(pos.z) * 7)
+func _facade_windows(size: Vector3, pos: Vector3, side: float) -> void:
+	var face_z := pos.z - signf(pos.z) * side * (size.z / 2 + 0.03)
+	var seed_v := int(absf(pos.x) * 13 + absf(pos.z) * 7 + side * 2)
+	var o := Transform3D()
 	var cols := int((size.x - 1.0) / 2.4)
 	var rows := int((size.y - 3.0) / 2.8)
 	for r in rows:
@@ -268,20 +311,16 @@ func _facade_windows(size: Vector3, pos: Vector3) -> void:
 			var y := 3.6 + r * 2.8
 			var h := (seed_v + r * 5 + c * 3) % 7
 			var col := Color(1.0, 0.75, 0.45) if h < 2 else (Color(0.5, 0.8, 1.0) if h == 2 else Color(0.08, 0.09, 0.12))
-			Geo.box(self, Vector3(1.1, 1.4, 0.04), Vector3(x, y, face_z), col, false, 1.4 if h <= 2 else 0.0)
-			Geo.box(self, Vector3(1.3, 0.08, 0.14), Vector3(x, y - 0.74, face_z), color_sill(), false)
+			city.batch.box(o, Vector3(1.1, 1.4, 0.04), Vector3(x, y, face_z), col, "lit" if h <= 2 else "gloss")
+			city.batch.box(o, Vector3(1.3, 0.08, 0.14), Vector3(x, y - 0.74, face_z), color_sill())
 
 func color_sill() -> Color:
 	return Color(0.55, 0.53, 0.5)
 
 func _build_park() -> void:
 	var c := Vector3(-48.5, 0, 14)
-	Geo.box(self, Vector3(13, 0.05, 12), c + Vector3(0, 0.03, 0), Color(0.12, 0.25, 0.12), false)
+	Geo.box(self, Vector3(13, 0.05, 12), c + Vector3(0, 0.0, 0), Color(0.17, 0.29, 0.11), false)
 	map_rects.append([Rect2(c.x - 6.5, c.z - 6, 13, 12), Color(0.15, 0.35, 0.15), "green"])
-	for p in [Vector3(-52, 0, 17), Vector3(-45, 0, 18.5), Vector3(-50.5, 0, 10.5), Vector3(-43.5, 0, 13)]:
-		Geo.cylinder(self, 0.18, 2.4, p + Vector3(0, 1.2, 0), Color(0.3, 0.22, 0.15))
-		var crown := Geo.cylinder(self, 1.3, 1.8, p + Vector3(0, 3.1, 0), Color(0.15, 0.4, 0.2))
-		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	Geo.box(self, Vector3(2.0, 0.45, 0.6), Vector3(-47, 0.23, 13.2), Color(0.4, 0.3, 0.2))
 	Geo.label(self, Loc.t("spot.park"), Vector3(-48.5, 2.2, 8.3), 80, Color(0.7, 1, 0.7)).rotation.y = PI
 
@@ -501,6 +540,7 @@ func _sleep() -> void:
 	s.sleep_until_morning()
 	for n in npcs.values():
 		(n as CustomerNPC).snap_to_schedule()
+	skies.snap()
 	Game.save_game()
 	s.toast.emit(Loc.t("toast.slept"))
 
@@ -559,7 +599,7 @@ func _build_dealer() -> void:
 ## Show the parked car (with a trunk you can open) where it was left.
 func _refresh_car() -> void:
 	var s := Game.session
-	if not s.vehicles.has("car") or player.ride == "car":
+	if not s.vehicles.has("car") or (player.ride == "car" and player.drive_id == 0):
 		if car_node != null:
 			car_node.queue_free()
 			car_node = null
@@ -627,17 +667,18 @@ func _enter_car() -> void:
 	var yaw := car_node.rotation.y
 	car_node.queue_free()
 	car_node = null
+	player.drive_id = 0
+	Game.session.fleet.active = 0
 	player.enter_car(pos, yaw)
 	Sfx.play(self, "door")
 
 func _exit_car() -> void:
-	var p := player.global_position
-	var yaw := player.rotation.y
+	park_driven()
 	if not player.exit_car():
 		Game.session.toast.emit(Loc.t("toast.car_exit_blocked"))
 		return
-	Game.session.park_car(p.x, p.z, yaw)
 	_refresh_car()
+	fleet_view.refresh()
 	Sfx.play(self, "door")
 
 # ------------------------------------------------------------------ meeting spots
@@ -701,7 +742,7 @@ func _build_npcs() -> void:
 
 func _build_passersby() -> void:
 	var cols := [Color(0.35, 0.35, 0.4), Color(0.45, 0.3, 0.3), Color(0.3, 0.4, 0.35), Color(0.5, 0.45, 0.35), Color(0.25, 0.3, 0.45)]
-	for i in 8:
+	for i in 24:
 		var p := Passerby.new()
 		p.nav = nav
 		add_child(p)
@@ -830,7 +871,7 @@ func _update_district(delta: float) -> void:
 		return
 	_district_t = 0.0
 	var s := Game.session
-	var d := s.district_at(player.global_position.x)
+	var d := s.district_at(player.global_position.x, player.global_position.z)
 	if d == s.player_district:
 		return
 	s.player_district = d

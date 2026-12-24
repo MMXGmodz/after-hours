@@ -180,6 +180,18 @@ Referenz: Systemtiefe von *Schedule I* (TVGS, Early Access). Wir übernehmen **k
 | MDMA, Ecstasy, 2C-B, Ketamin | Leons Wunsch | – | Eigene Ketten, 2 neue Kunden | M3 | `test_pills.gd` | fertig |
 | Eigene Tabletten | Leons Wunsch | – | Designer (Form, Farbe, Muster, Prägung, Inhalt, Effekt, Name), Presse, Bekanntheit | M3 | `test_pills.gd`, Screenshots `t_01`–`t_08` | fertig |
 
+## Q. Große Stadt, Läden, Nahkampf
+
+| System | Quelle | Ref-Status | Unser Gegenstück | Prio | Abnahmetest | Status |
+|---|---|---|---|---|---|---|
+| Größere Karte, Vegetation | Leons Wunsch | – | Eigene Stadt aus `data/city.json`, Karte mit Zoom | M3 | `test_city.gd`, Tour `--city-shots` | fertig |
+| Tag, Nacht, Wetter | Leons Wunsch | – | 5 Wetterlagen mit Spielwirkung | M3 | `test_weather.gd` | fertig |
+| Klamottenladen | Leons Wunsch | – | 36 Teile, Vorschau, Stil und Tarnung | M3 | `test_town_shops.gd`, Tour `--town-shots` | fertig |
+| Pfandhaus | Leons Wunsch | – | Verkauf, Pfandscheine, Gebrauchtware | M3 | `test_town_shops.gd` | fertig |
+| Autohaus | Leons Wunsch | – | 9 Modelle, Kauf und Leasing | M3 | `test_town_shops.gd`, E2E | fertig |
+| Nahkampf | Leons Wunsch | – | 8 Waffen, Gegenwehr, K. o. im Comicstil | M3 | E2E `_e2e_melee` | fertig |
+| Verkehr und Straßenereignisse | Leons Wunsch | – | 11 Autos, 4 Ereignisse, Fundsachen, Graffiti | M3 | E2E `_e2e_town` | fertig |
+
 ## Bewusste Abweichungen
 
 - Pilze, Kokain und Meth tragen echte Namen (Leons Wunsch), werden aber wie alles andere abstrakt hergestellt (Station + Zutaten). Der „Farbwechsel“-Effekt färbt Figuren in Fantasiefarben (Regenbogen, Kosmos-Violett), nicht in andere Hautfarben.
