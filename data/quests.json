@@ -196,6 +196,20 @@
         "cash": 30,
         "xp": 20
       }
+    },
+    {
+      "id": "side_flavors",
+      "text_key": "quest.side_flavors",
+      "min_rank": 0,
+      "goal": {
+        "type": "discovered_in",
+        "family": "vape",
+        "qty": 3
+      },
+      "reward": {
+        "cash": 40,
+        "xp": 30
+      }
     }
   ]
 }

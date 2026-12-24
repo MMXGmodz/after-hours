@@ -18,6 +18,8 @@ var markers: Dictionary = {}
 var vat_mesh: Node3D
 var shelf_mesh: Node3D
 var desk_node: Interactable
+var mixer_node: Interactable
+var mixer_mesh: Node3D
 var vat_light: OmniLight3D
 var vat_glow: MeshInstance3D
 var desk_light: OmniLight3D
@@ -28,6 +30,7 @@ var car_node: Interactable
 var staff_views: Dictionary = {}  # worker id -> [Node3D, station uid]
 var _staff_t := 0.0
 var passersby: Array = []
+var street_life: StreetLife
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
 var map_rects: Array = []
 
@@ -55,6 +58,9 @@ func _ready() -> void:
 		player.load_state(ps)
 	_build_npcs()
 	_build_passersby()
+	street_life = StreetLife.new()
+	add_child(street_life)
+	street_life.build(self)
 	ui = UIRoot.new()
 	add_child(ui)
 	ui.build(player, self)
@@ -271,6 +277,15 @@ func _build_room() -> void:
 	desk_node.action_cb = func(_p: Node) -> void:
 		if Game.session.stations.has("room_desk"):
 			ui.open_station(Game.session.stations["room_desk"])
+	# Liquid mixer between bench and shelf (only present once bought)
+	mixer_node = _interactable(ROOM + Vector3(2.3, 0, -2.9), Vector3(1.0, 1.1, 0.7), "prompt.use_station", {"name": ""})
+	Geo.box(mixer_node, Vector3(1.0, 0.8, 0.6), Vector3(0, 0.4, 0), Color(0.3, 0.3, 0.34), false)
+	mixer_mesh = Node3D.new()
+	mixer_mesh.position = Vector3(0, 0.8, 0)
+	mixer_node.add_child(mixer_mesh)
+	mixer_node.action_cb = func(_p: Node) -> void:
+		if Game.session.stations.has("room_mixer"):
+			ui.open_station(Game.session.stations["room_mixer"])
 	# Drop locker outside, next to the laundromat entrance (supplier deliveries)
 	var locker := _interactable(Vector3(-14.4, 0, -8.15), Vector3(1.0, 1.9, 0.5), "prompt.open", {"name": Loc.t("station.drop_locker")})
 	Geo.box(locker, Vector3(1.0, 1.9, 0.5), Vector3(0, 0.95, 0), Color(0.35, 0.4, 0.45), false)
@@ -373,6 +388,13 @@ func _refresh_equipment() -> void:
 		for j in 3:
 			Decor.crate(shelf_mesh, Vector3(0, y + 0.02, -0.55 + j * 0.55), Vector3(0.4, 0.18 + 0.06 * ((i + j) % 2), 0.38), Color(0.72, 0.52, 0.28).darkened(0.08 * ((i * 3 + j) % 3)))
 	(shelf_mesh.get_parent() as Interactable).prompt_args = {"name": Loc.t("station." + String(Game.session.equipment.get("shelf", "shelf_small")))}
+	var mixer_id := String(Game.session.equipment.get("mixer", ""))
+	mixer_node.visible = mixer_id != ""
+	mixer_node.collision_layer = (1 | 2) if mixer_id != "" else 0
+	UIKit.clear(mixer_mesh)
+	if mixer_id != "":
+		ItemModels.build(mixer_mesh, mixer_id).scale = Vector3.ONE * 2.2
+		mixer_node.prompt_args = {"name": Loc.t("station." + mixer_id)}
 	var has_desk: bool = Game.session.stations.has("room_desk")
 	desk_node.visible = has_desk
 	desk_node.collision_layer = (1 | 2) if has_desk else 0
@@ -578,6 +600,7 @@ func station_stand_pos(uid: String) -> Vector3:
 		"room_vat": return ROOM + Vector3(-3.0, 0, -1.3)
 		"room_bench": return ROOM + Vector3(0.6, 0, -2.0)
 		"room_desk": return ROOM + Vector3(3.3, 0, 1.0)
+		"room_mixer": return ROOM + Vector3(2.3, 0, -2.0)
 		"garage_sieve": return Garage.CENTER + Vector3(-3.0, 0, -2.0)
 		"garage_freezer": return Garage.CENTER + Vector3(0, 0, -2.4)
 		"garage_press": return Garage.CENTER + Vector3(3.0, 0, -2.0)

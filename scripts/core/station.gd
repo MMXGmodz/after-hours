@@ -46,20 +46,22 @@ func possible_batches(recipe_id: String) -> int:
 	var n: int = int(definition().get("max_batches", 1))
 	var ins: Dictionary = r["inputs"]
 	for item_id in ins:
-		var have := _additive_count() if item_id == "@additive" else input.count(item_id)
+		var have := _additive_count(r) if item_id == "@additive" else input.count(item_id)
 		n = mini(n, have / int(ins[item_id]))
 	return maxi(n, 0)
 
 ## The additive used by "@additive" recipes: the first additive in the input.
-func _chosen_additive() -> String:
+## Flavour concentrates only go into "additive_kind": "flavor" recipes,
+## the other additives only into the rest.
+func _chosen_additive(r: Dictionary) -> String:
 	for i in input.size():
 		var st := input.get_slot(i)
-		if st != null and db.is_additive(st.id):
+		if st != null and db.additive_fits(st.id, r):
 			return st.id
 	return ""
 
-func _additive_count() -> int:
-	var a := _chosen_additive()
+func _additive_count(r: Dictionary) -> int:
+	var a := _chosen_additive(r)
 	return 0 if a == "" else input.count(a)
 
 ## What one batch of the recipe would use and make with the current input,
@@ -77,7 +79,7 @@ func preview(recipe_id: String) -> Dictionary:
 		if st != null and st.id == src and st.quality < lowest:
 			lowest = st.quality
 			src_variant = st.variant
-	var additive := _chosen_additive()
+	var additive := _chosen_additive(r)
 	var effect := ""
 	var ins: Array = []
 	for item_id in r["inputs"]:
@@ -101,7 +103,7 @@ func missing_for(recipe_id: String) -> Dictionary:
 	var miss: Dictionary = {}
 	for item_id in r.get("inputs", {}):
 		var need := int(r["inputs"][item_id])
-		var have := _additive_count() if item_id == "@additive" else input.count(item_id)
+		var have := _additive_count(r) if item_id == "@additive" else input.count(item_id)
 		if have < need:
 			miss[item_id] = need - have
 	return miss
@@ -131,7 +133,7 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 	var src: String = String(r.get("quality_from", ""))
 	var consumed: Array = []  # [quality, variant] per consumed source unit
 	var effect := ""
-	var additive := _chosen_additive()
+	var additive := _chosen_additive(r)
 	for item_id in r["inputs"]:
 		var real_id: String = additive if item_id == "@additive" else item_id
 		if item_id == "@additive":

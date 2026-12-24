@@ -88,6 +88,38 @@
         "item": "ember_pepper",
         "price": 7,
         "min_rank": 3
+      },
+      {
+        "item": "liquid_base",
+        "price": 5
+      },
+      {
+        "item": "vape_pen_empty",
+        "price": 3
+      },
+      {
+        "item": "aroma_mango",
+        "price": 4
+      },
+      {
+        "item": "aroma_berry",
+        "price": 4
+      },
+      {
+        "item": "aroma_menthol",
+        "price": 4
+      },
+      {
+        "item": "aroma_vanilla",
+        "price": 4
+      },
+      {
+        "item": "aroma_citrus",
+        "price": 4
+      },
+      {
+        "item": "aroma_cola",
+        "price": 4
       }
     ],
     "equipment": [
@@ -154,6 +186,17 @@
         "price": 380,
         "slot": "press",
         "min_rank": 3
+      },
+      {
+        "id": "mixer_basic",
+        "price": 180,
+        "slot": "mixer"
+      },
+      {
+        "id": "mixer_pro",
+        "price": 420,
+        "slot": "mixer",
+        "min_rank": 2
       }
     ]
   },

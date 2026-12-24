@@ -1,0 +1,224 @@
+{
+  "business": {
+    "name_key": "group.business",
+    "count": 4,
+    "hours": [
+      7,
+      19
+    ],
+    "zone": [
+      0.0,
+      -6.5
+    ],
+    "radius": 40.0,
+    "street": true,
+    "speed": [
+      1.8,
+      2.3
+    ],
+    "buys": [
+      "haze_premium",
+      "haze_wax",
+      "thc_vape",
+      "vape_pen",
+      "static_sift",
+      "lumen_vial_branded"
+    ],
+    "price_mult": 1.35,
+    "accept": 0.45,
+    "report_chance": 0.3,
+    "looks": {
+      "shirt": [
+        "#2b2f3a",
+        "#3a3f4a",
+        "#1f2a3a",
+        "#4a4a50"
+      ],
+      "pants": [
+        "#22252c",
+        "#2a2a30"
+      ],
+      "tie": [
+        "#a3262a",
+        "#2a5aa3",
+        "#c8a030"
+      ],
+      "hair_style": [
+        "short",
+        "bun",
+        "short"
+      ],
+      "glasses": 0.4
+    }
+  },
+  "gang": {
+    "name_key": "group.gang",
+    "count": 4,
+    "hours": [
+      17,
+      4
+    ],
+    "zone": [
+      -14.0,
+      9.2
+    ],
+    "radius": 2.6,
+    "turf": 9.0,
+    "turf_cut": 0.25,
+    "speed": [
+      1.0,
+      1.4
+    ],
+    "buys": [
+      "haze_block",
+      "haze_sift",
+      "raw_lumen",
+      "lumen_vial",
+      "raw_pulse"
+    ],
+    "price_mult": 0.85,
+    "accept": 0.7,
+    "report_chance": 0.0,
+    "looks": {
+      "shirt": [
+        "#2a2a2a",
+        "#3a1a4a",
+        "#1a1a1a"
+      ],
+      "pants": [
+        "#1a1a22",
+        "#2a2a2a"
+      ],
+      "bandana": [
+        "#8a2be2",
+        "#8a2be2",
+        "#6a1bc2"
+      ],
+      "hair_style": [
+        "cap",
+        "short",
+        "mohawk"
+      ],
+      "cap": [
+        "#1a1a1a",
+        "#3a1a4a"
+      ]
+    }
+  },
+  "bikers": {
+    "name_key": "group.bikers",
+    "count": 4,
+    "hours": [
+      16,
+      3
+    ],
+    "zone": [
+      26.0,
+      9.2
+    ],
+    "radius": 3.0,
+    "speed": [
+      0.9,
+      1.2
+    ],
+    "buys": [
+      "haze_block",
+      "haze_wax",
+      "haze_oil",
+      "thc_vape",
+      "frost_sift"
+    ],
+    "price_mult": 1.1,
+    "accept": 0.55,
+    "report_chance": 0.0,
+    "looks": {
+      "shirt": [
+        "#3a3a3a",
+        "#5a2a2a",
+        "#2a2a2a"
+      ],
+      "pants": [
+        "#1f2a44",
+        "#22252c"
+      ],
+      "jacket": [
+        "#1a1612",
+        "#2a1f18"
+      ],
+      "hair_style": [
+        "bald",
+        "long",
+        "short"
+      ],
+      "beard": 0.8,
+      "hair": [
+        "#5a5a5a",
+        "#3a2a1a",
+        "#8a8a8a"
+      ],
+      "height": [
+        1.8,
+        1.95
+      ]
+    }
+  },
+  "hippies": {
+    "name_key": "group.hippies",
+    "count": 4,
+    "hours": [
+      10,
+      21
+    ],
+    "zone": [
+      -48.5,
+      14.0
+    ],
+    "radius": 5.0,
+    "speed": [
+      0.8,
+      1.1
+    ],
+    "buys": [
+      "haze_sift",
+      "fresh_frost",
+      "vape_pen",
+      "vape_liquid",
+      "lumen_vial",
+      "haze_mousse"
+    ],
+    "price_mult": 1.0,
+    "accept": 0.65,
+    "report_chance": 0.0,
+    "likes_flavor": true,
+    "looks": {
+      "shirt": [
+        "#e8a030",
+        "#40b070",
+        "#d050a0",
+        "#30a0d0",
+        "#e0d040"
+      ],
+      "pants": [
+        "#6a8ab0",
+        "#8a6a4a",
+        "#5a7a3a"
+      ],
+      "headband": [
+        "#e04040",
+        "#40c0a0",
+        "#f0d040"
+      ],
+      "hair_style": [
+        "long",
+        "long",
+        "bun"
+      ],
+      "hair": [
+        "#c89a50",
+        "#6a3a1a",
+        "#e0c080"
+      ],
+      "beard": 0.3
+    }
+  }
+}

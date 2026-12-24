@@ -316,10 +316,41 @@ func _refresh_recipes() -> void:
 	UIKit.label(recipes_box, Loc.t("phone.additives"), 17, UIKit.ACCENT2)
 	for id in Game.db.items:
 		var it: Dictionary = Game.db.items[id]
-		if String(it.get("category", "")) == "additive":
+		if String(it.get("category", "")) == "additive" and not bool(it.get("flavor", false)):
 			UIKit.label(recipes_box, "%s → %s" % [Game.db.item_name(id), Effects.display(Game.db, String(it["effect"]))], 15, UIKit.TEXT)
 	UIKit.label(recipes_box, Loc.t("phone.recipes_hint"), 14, UIKit.DIM, 880)
-	for fam in ["lumen", "pulse"]:
+	# flavours: which ones you have tasted so far (in any liquid or vape)
+	var tasted: Array = []
+	for fam in ["vape", "haze"]:
+		for v in s.discovered.get(fam, []):
+			for tag in Effects.tags(String(v)):
+				if tag in Game.db.flavor_tags() and not (tag in tasted):
+					tasted.append(tag)
+	var all_flavors: Array = Game.db.flavor_tags()
+	UIKit.label(recipes_box, Loc.t("phone.flavors", {"n": tasted.size(), "total": all_flavors.size()}), 17, UIKit.ACCENT2)
+	UIKit.label(recipes_box, Loc.t("phone.flavors_hint"), 14, UIKit.DIM, 880)
+	var fl := HFlowContainer.new()
+	fl.add_theme_constant_override("h_separation", 8)
+	fl.add_theme_constant_override("v_separation", 6)
+	recipes_box.add_child(fl)
+	for tag in all_flavors:
+		var known: bool = tag in tasted
+		var fx: Dictionary = Game.db.effects[tag]
+		var chip := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(String(fx["color"])).darkened(0.55) if known else Color(0.12, 0.12, 0.15)
+		sb.border_color = Color(String(fx["color"])) if known else Color(0.3, 0.3, 0.35)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(6)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
+		chip.add_theme_stylebox_override("panel", sb)
+		fl.add_child(chip)
+		var txt := "%s ×%.2f" % [Loc.t(String(fx["name_key"])), float(fx["mult"])] if known else "? ? ?"
+		UIKit.label(chip, txt, 15, UIKit.TEXT if known else UIKit.DIM)
+	for fam in ["lumen", "pulse", "haze", "vape"]:
 		UIKit.label(recipes_box, Loc.t("family." + fam), 17, UIKit.ACCENT2)
 		var found: Array = s.discovered.get(fam, [])
 		if found.is_empty():

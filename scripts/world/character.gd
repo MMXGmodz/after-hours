@@ -7,7 +7,9 @@ extends RefCounted
 ## look keys (all optional): skin, shirt, pants, shoes, hair (color),
 ## hair_style ("short" | "long" | "bun" | "cap" | "bald" | "mohawk"),
 ## cap (color), lids (0 = wide awake .. 1 = sleepy), height (meters),
-## glasses (bool), vest (color), beard (bool)
+## glasses (bool), vest (color), beard (bool), tie (color), jacket (color,
+## open long jacket), bandana (color, over mouth and nose), headband (color),
+## badge (bool, gold badge on chest and cap: Curfew Warden uniform)
 
 const SKINS := [Color(0.96, 0.78, 0.6), Color(0.86, 0.63, 0.43), Color(0.66, 0.45, 0.3), Color(0.45, 0.3, 0.2), Color(0.98, 0.85, 0.7)]
 
@@ -61,6 +63,14 @@ static func _sphere(r: float, h: float = -1.0, hemi: bool = false) -> SphereMesh
 	m.rings = 8
 	return m
 
+static func _cyl(r: float, h: float) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = r
+	m.bottom_radius = r
+	m.height = h
+	m.radial_segments = 16
+	return m
+
 static func _box(s: Vector3) -> BoxMesh:
 	var m := BoxMesh.new()
 	m.size = s
@@ -93,6 +103,15 @@ static func build(parent: Node3D, look: Dictionary) -> Node3D:
 	_mesh(root, torso, Vector3(0, 1.2, 0), shirt, Vector3.ZERO, Vector3(1, 1, 0.7))
 	if look.has("vest"):
 		_mesh(root, _box(Vector3(0.38, 0.42, 0.3)), Vector3(0, 1.2, 0), c(look["vest"], Color.ORANGE))
+	if look.has("jacket"):
+		var jc := c(look["jacket"], Color(0.1, 0.08, 0.06))
+		for side in [-1.0, 1.0]:
+			_mesh(root, _box(Vector3(0.17, 0.62, 0.3)), Vector3(side * 0.12, 1.15, 0.01), jc)
+	if look.has("tie"):
+		_mesh(root, _box(Vector3(0.1, 0.05, 0.02)), Vector3(0, 1.43, -0.15), Color(0.95, 0.95, 0.95))
+		_mesh(root, _box(Vector3(0.05, 0.36, 0.02)), Vector3(0, 1.24, -0.15), c(look["tie"], Color.RED), Vector3(-0.1, 0, 0))
+	if bool(look.get("badge", false)):
+		_mesh(root, _box(Vector3(0.06, 0.07, 0.02)), Vector3(-0.09, 1.33, -0.145), Color(1.0, 0.82, 0.3), Vector3.ZERO, Vector3.ONE, 0.6)
 	# shoulders/sleeves, arms, hands
 	for side in [-1.0, 1.0]:
 		_mesh(root, _sphere(0.085), Vector3(side * 0.22, 1.42, 0), shirt)
@@ -120,6 +139,10 @@ static func build(parent: Node3D, look: Dictionary) -> Node3D:
 	_mesh(head, _box(Vector3(0.07, 0.01, 0.01)), Vector3(0, -0.12, -0.175), Color(0.3, 0.12, 0.1), Vector3(-0.2, 0, 0))
 	if bool(look.get("glasses", false)):
 		_mesh(head, _box(Vector3(0.26, 0.06, 0.02)), Vector3(0, 0.05, -0.21), Color(0.08, 0.08, 0.1), Vector3.ZERO, Vector3.ONE, 0.0)
+	if look.has("bandana"):
+		_mesh(head, _sphere(0.205, 0.3, true), Vector3(0, -0.09, -0.03), c(look["bandana"], Color.PURPLE), Vector3(PI, 0, 0), Vector3(1.02, 1.0, 1.05))
+	if look.has("headband"):
+		_mesh(head, _cyl(0.205, 0.035), Vector3(0, 0.1, 0.0), c(look["headband"], Color.RED))
 	if bool(look.get("beard", false)):
 		_mesh(head, _sphere(0.12, 0.16, true), Vector3(0, -0.13, -0.09), hair, Vector3(PI, 0, 0))
 	# hair styles
@@ -140,6 +163,8 @@ static func build(parent: Node3D, look: Dictionary) -> Node3D:
 			var cap := c(look.get("cap"), Color(0.2, 0.6, 0.3))
 			_mesh(head, _sphere(0.21, 0.36, true), Vector3(0, 0.12, 0.0), cap)
 			_mesh(head, _box(Vector3(0.3, 0.025, 0.2)), Vector3(0, 0.13, -0.24), cap, Vector3(0.12, 0, 0))
+			if bool(look.get("badge", false)):
+				_mesh(head, _box(Vector3(0.07, 0.06, 0.02)), Vector3(0, 0.22, -0.2), Color(1.0, 0.82, 0.3), Vector3(-0.3, 0, 0), Vector3.ONE, 0.6)
 		_:
 			pass
 	return root
@@ -158,3 +183,66 @@ static func animate(body: Node3D, moving: bool, t: float) -> void:
 		var head := body.get_node_or_null("Head") as Node3D
 		if head != null:
 			head.rotation.y = sin(t * 0.7) * 0.15
+
+## Dance on the spot (parties): bounce and sway with a per-person offset.
+static func dance(body: Node3D, t: float, offset: float) -> void:
+	if body == null:
+		return
+	var k := t * 7.0 + offset
+	body.position.y = absf(sin(k)) * 0.12
+	body.rotation.z = sin(k * 0.5) * 0.12
+	body.rotation.y = sin(k * 0.25) * 0.5
+
+## Speech bubble over a person's head for a few seconds.
+static func say(parent: Node3D, text: String, seconds: float = 3.0, color: Color = Color.WHITE) -> void:
+	var old := parent.get_node_or_null("SayBubble")
+	if old != null:
+		old.free()
+	var l := Label3D.new()
+	l.name = "SayBubble"
+	l.text = text
+	l.font_size = 40
+	l.outline_size = 10
+	l.modulate = color
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.position = Vector3(0, 2.35, 0)
+	parent.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(seconds)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
+
+## Brief "takes a hit" moment after a sale: the item at the mouth, then a
+## small cloud. Purely visual.
+static func consume(parent: Node3D, item_id: String) -> void:
+	var holder := Node3D.new()
+	holder.position = Vector3(0.12, 1.62, -0.28)
+	parent.add_child(holder)
+	var m := ItemModels.build(holder, item_id)
+	m.scale = Vector3.ONE * 0.7
+	m.rotation.x = -0.8
+	var tw := holder.create_tween()
+	tw.tween_interval(1.2)
+	tw.tween_callback(func() -> void:
+		for i in 6:
+			var puff := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.06
+			sm.height = 0.12
+			puff.mesh = sm
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.92, 0.92, 0.95, 0.7)
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			puff.material_override = mat
+			puff.position = Vector3(0.0, 1.72, -0.3)
+			parent.add_child(puff)
+			var pt := puff.create_tween().set_parallel(true)
+			var dir := Vector3(randf_range(-0.25, 0.25), randf_range(0.3, 0.7), randf_range(-0.4, -0.1))
+			pt.tween_property(puff, "position", puff.position + dir, 1.6)
+			pt.tween_property(puff, "scale", Vector3.ONE * 3.0, 1.6)
+			pt.tween_property(mat, "albedo_color:a", 0.0, 1.6)
+			pt.chain().tween_callback(puff.queue_free))
+	tw.tween_interval(0.4)
+	tw.tween_callback(holder.queue_free)

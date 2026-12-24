@@ -9,6 +9,7 @@ var smoke_seconds: float = -1.0
 var screenshot_path: String = ""
 var shots_dir: String = ""
 var content_only := false
+var street_only := false
 var ui_only := false
 var _t: float = 0.0
 
@@ -23,11 +24,16 @@ func _ready() -> void:
 		elif a.begins_with("--ui-shots="):
 			shots_dir = a.split("=")[1]
 			ui_only = true
+		elif a.begins_with("--street-shots="):
+			shots_dir = a.split("=")[1]
+			street_only = true
 		elif a.begins_with("--content-shots="):
 			shots_dir = a.split("=")[1]
 			content_only = true
 	if shots_dir != "":
-		if content_only:
+		if street_only:
+			_run_street_shots()
+		elif content_only:
 			_run_content_shots()
 		elif ui_only:
 			_run_ui_shots()
@@ -398,6 +404,136 @@ func _run_content_shots() -> void:
 	get_tree().paused = false
 	get_tree().quit()
 
+## Tour of vapes, street groups, parties, the deal window and the Wardens.
+func _run_street_shots() -> void:
+	Game.new_session("ci_street_shots", 780)
+	_start_world()
+	var s := Game.session
+	var p := world.player
+	s.add_xp(900)
+	s.wallet.earn(4000, "debug", "shots")
+	while not s.shop_open():
+		s.advance_minutes(30)
+	await _wait(2.5)
+	var f := IconFactory.instance()
+	var tries := 0
+	while f != null and (not f._queue.is_empty() or f._busy != "") and tries < 300:
+		await _wait(0.2)
+		tries += 1
+	s.buy_equipment("mixer_basic")
+	var mx: Station = s.stations["room_mixer"]
+	mx.input.add("vape_liquid", 2, 66, "berry")
+	mx.input.add("aroma_menthol", 1)
+	s.discovered["vape"] = ["berry", "mango", "frost_berry", "tropic"]
+	p.global_position = World.ROOM + Vector3(0.6, 0.1, -0.6)
+	p.look_at(World.ROOM + Vector3(2.3, 1.0, -2.9), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	await _wait(0.8)
+	await _shot("s_01_mixer_room")
+	world.ui.open_station(mx)
+	await _shot("s_02_mixer_panel")
+	world.ui.current.close()
+	world.ui.open_phone()
+	(world.ui.current as PhonePanel).tabs.current_tab = 5
+	await _shot("s_03_flavours")
+	world.ui.current.close()
+	# groups by day and evening
+	s.clock.total_minutes = s.clock.day() * 1440 + 12 * 60
+	await _wait(0.6)
+	p.global_position = Vector3(-46.0, 0.1, 6.5)
+	p.look_at(Vector3(-48.5, 1.0, 14.0), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	await _wait(1.2)
+	await _shot("s_04_hippies_park")
+	s.clock.total_minutes = s.clock.day() * 1440 + 18 * 60
+	await _wait(0.6)
+	p.global_position = Vector3(30.0, 0.1, 6.0)
+	p.look_at(Vector3(25.5, 1.0, 9.0), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	await _wait(1.2)
+	await _shot("s_05_bikers_pier")
+	p.global_position = Vector3(-8.0, 0.1, 6.0)
+	p.look_at(Vector3(-14.0, 1.0, 9.5), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	await _wait(1.2)
+	await _shot("s_06_static_choir")
+	# offer window to a biker
+	var biker: GroupNPC = null
+	for n in world.street_life.groups:
+		if (n as GroupNPC).gid == "bikers":
+			biker = n
+			break
+	s.player_inv.add("haze_block", 4, 72)
+	s.player_inv.add("haze_wax", 2, 88, "ember")
+	s.player_inv.add("vape_pen", 3, 60, "frost_berry")
+	p.global_position = biker.global_position + Vector3(0, 0.1, -1.8)
+	p.look_at(biker.global_position + Vector3(0, 1.4, 0), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	await _wait(0.5)
+	world.ui.open_offer(biker)
+	var dp := world.ui.current as DealPanel
+	for i in s.player_inv.size():
+		var st := s.player_inv.get_slot(i)
+		if st != null and st.id == "haze_block":
+			s.transfer(s.player_inv, i, dp.offer, 2)
+	dp._changed()
+	dp._nudge(10)
+	await _shot("s_07_offer_deal")
+	dp._nudge(-30)
+	var hb: Button = dp.find_children("*", "InvGrid", true, false)[0].get_child(0)
+	dp._show_tip(hb, dp.offer, 0)
+	await _shot("s_08_offer_cheaper_tooltip")
+	dp.price = 1
+	dp._confirm()
+	await _wait(1.5)
+	await _shot("s_09_consume_thanks")
+	# phone deal handover window
+	var x := s.create_offer("otto", 2)
+	s.accept_deal(x.id)
+	s.player_inv.add("lumen_vial", 3, 70, "aurora")
+	world.ui.open_complete_deal(world.npcs["otto"], x)
+	var cp := world.ui.current as DealPanel
+	for i in s.player_inv.size():
+		var st := s.player_inv.get_slot(i)
+		if st != null and st.id == "lumen_vial":
+			s.transfer(s.player_inv, i, cp.offer, 2)
+	cp._changed()
+	var cb: Button = cp.find_children("*", "InvGrid", true, false)[0].get_child(0)
+	cp._show_tip(cb, cp.offer, 0)
+	await _shot("s_10_complete_deal")
+	cp.close()
+	# party: Saturday 23:00
+	while not (s.clock.weekday() == 5 and s.clock.hour() == 23):
+		s.clock.total_minutes += 60
+	await _wait(1.0)
+	p.global_position = Vector3(-22.0, 0.1, 3.0)
+	p.look_at(Vector3(-28.0, 1.2, 8.6), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	await _wait(1.5)
+	await _shot("s_11_club_night")
+	# wanted: 3 badges, officers and the patrol car
+	s.police.at_least(3)
+	p.global_position = Vector3(2.0, 0.1, -3.0)
+	p.rotation.y = PI / 2
+	await _wait(0.5)
+	for o in world.street_life.officers:
+		(o as PoliceOfficer).global_position = p.global_position + Vector3(-9.0 + randf() * 3.0, 0, randf_range(-3.0, -1.5))
+	await _wait(1.0)
+	await _shot("s_12_wanted_3")
+	for o in world.street_life.officers:
+		(o as PoliceOfficer).global_position = p.global_position + Vector3(-25.0, 0, -1.0)
+	s.police.at_least(6)
+	await _wait(0.6)
+	await _shot("s_13_wanted_6")
+	get_tree().paused = false
+	get_tree().quit()
+
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
@@ -525,6 +661,20 @@ func _run_e2e() -> void:
 		await _wait(0.5)
 		var cash := s.wallet.cash
 		npc.interact(world.player)
+		# the handover window: put the products in the slots, press Done
+		var dp := world.ui.current as DealPanel
+		if dp == null:
+			fails.append("deal window did not open")
+		else:
+			for i in s.player_inv.size():
+				var st := s.player_inv.get_slot(i)
+				if st != null and String(Game.db.item(st.id).get("category", "")) == "product":
+					s.transfer(s.player_inv, i, dp.offer)
+			dp._changed()
+			if dp.done_btn.disabled:
+				fails.append("deal window: Done stays disabled")
+			dp._confirm()
+			await _wait(0.2)
 		if s.wallet.cash <= cash:
 			fails.append("delivery via NPC failed (npc at spot: %s)" % npc.at_spot())
 	s.wallet.earn(300, "debug", "e2e")

@@ -43,6 +43,8 @@ var properties: Dictionary = {}  # property id -> {"since": day}
 var staff: Dictionary = {}
 ## Owned vehicles: id -> {} (rides) or {"pos": [x, z], "yaw": float} (car)
 var vehicles: Dictionary = {}
+var police: Police
+var street: Street
 var last_favor_day: int = -10
 
 func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
@@ -50,6 +52,8 @@ func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	seed_value = p_seed
 	rng.seed = p_seed
 	player_inv = Inventory.new(9, db)
+	police = Police.new(self)
+	street = Street.new(self)
 	clock.minute_passed.connect(_on_minute)
 
 ## Fresh game: small room, little cash, one contact.
@@ -96,6 +100,7 @@ func _on_minute(_t: int) -> void:
 	_update_customers()
 	_update_deals()
 	_update_orders()
+	police.minute()
 	if clock.minute_of_day() == 7 * 60:
 		_morning_tick()
 	_check_quests()
@@ -105,6 +110,7 @@ func _morning_tick() -> void:
 	for pid in properties:
 		rent += int(db.properties.get(pid, {}).get("rent_per_day", 0))
 	_pay_wages()
+	street.morning()
 	var unpaid := wallet.charge(rent, "rent", "rent", clock.day(), clock.minute_of_day())
 	if unpaid > 0:
 		debt += unpaid
@@ -129,6 +135,8 @@ func shop_open(shop_id: String = "kessler") -> bool:
 func buy(item_id: String, qty: int, shop_id: String = "kessler") -> Dictionary:
 	if not shop_open(shop_id):
 		return _err("err.shop_closed")
+	if police.shop_refuses() and shop_id == "kessler":
+		return _err("err.shop_too_hot")
 	var entry := _shop_entry(shop_id, "items", "item", item_id)
 	if entry.is_empty():
 		return _err("err.not_sold")
@@ -160,6 +168,8 @@ func buy_cart(lines: Array, shop_id: String = "kessler") -> Dictionary:
 		return _err("err.cart_empty")
 	if not shop_open(shop_id):
 		return _err("err.shop_closed")
+	if police.shop_refuses() and shop_id == "kessler":
+		return _err("err.shop_too_hot")
 	var scratch := Inventory.new(player_inv.size(), db)
 	scratch.load_array(player_inv.to_array())
 	var units := 0
@@ -224,7 +234,7 @@ func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 ## Station uid for an equipment slot: the desk sits in the room, the
 ## hash stations in the garage.
 func station_uid_for_slot(slot: String) -> String:
-	if slot in ["desk", "vat", "bench"]:
+	if slot in ["desk", "vat", "bench", "mixer"]:
 		return "room_" + slot
 	return "garage_" + slot
 
@@ -334,7 +344,7 @@ func _work_step(wid: String, w: Dictionary) -> String:
 		var need := int(r["inputs"][item_id])
 		var have := 0
 		if item_id == "@additive":
-			additive = _first_additive(inv, st)
+			additive = _first_additive(inv, st, r)
 			have = inv.count(additive) + st.input.count(additive) if additive != "" else 0
 		else:
 			have = inv.count(item_id) + st.input.count(item_id)
@@ -355,11 +365,11 @@ func _work_step(wid: String, w: Dictionary) -> String:
 	_check_quests()
 	return "worker.working"
 
-func _first_additive(inv: Inventory, st: Station) -> String:
+func _first_additive(inv: Inventory, st: Station, r: Dictionary) -> String:
 	for source in [st.input, inv]:
 		for i in (source as Inventory).size():
 			var x := (source as Inventory).get_slot(i)
-			if x != null and db.is_additive(x.id):
+			if x != null and db.additive_fits(x.id, r):
 				return x.id
 	return ""
 
@@ -741,20 +751,26 @@ func deliverable_units(x: Deal) -> int:
 	return player_inv.count_family(deal_ids(x), x.min_quality, x.req_effect)
 
 ## Hand over goods at the meeting point. Caller checks the player is there.
-func deliver(deal_id: int) -> Dictionary:
+## witness: "" / "civil" / "police" (who saw the handover, from the world).
+## source: where the goods come from (the deal window's slots), default
+## your inventory.
+func deliver(deal_id: int, witness: String = "", source: Inventory = null) -> Dictionary:
+	var src := source if source != null else player_inv
 	var x := get_deal(deal_id)
 	if x == null or x.status != Deal.Status.ACCEPTED:
 		return _err("err.deal_invalid")
+	if police.deals_blocked():
+		return _err("err.too_hot")
 	if clock.total_minutes < x.window_start:
 		return _err("err.too_early")
-	if deliverable_units(x) < x.qty:
+	if src.count_family(deal_ids(x), x.min_quality, x.req_effect) < x.qty:
 		return _err("err.not_enough_product")
 	var d := customer_def(x.customer)
 	var c: CustomerState = customers[x.customer]
 	var order := family_products(x.family) if x.product == "" else [x.product]
 	if bool(d.get("likes_branded", false)):
 		order.reverse()
-	var given := player_inv.remove_any(order, x.qty, x.min_quality, x.req_effect)
+	var given := src.remove_any(order, x.qty, x.min_quality, x.req_effect)
 	assert(not given.is_empty())
 	var q_sum := 0
 	var bonus := 0.0
@@ -795,6 +811,7 @@ func deliver(deal_id: int) -> Dictionary:
 		send_message(x.customer, "msg.cust.complaint", {"refund": x.refund}, x.id)
 	else:
 		send_message(x.customer, "msg.cust.thanks", {"tip": tip}, x.id)
+	police.on_sale(x.qty, witness)
 	stats["deals_done"] = int(stats["deals_done"]) + 1
 	stats["sold_units"] = int(stats["sold_units"]) + x.qty
 	add_xp(10 + x.qty * 4 + int(satisfaction * 10))
@@ -962,6 +979,8 @@ func _goal_met(g: Dictionary) -> bool:
 			return wallet.total_earned >= int(g["qty"])
 		"variants_discovered":
 			return variants_discovered_count() >= int(g["qty"])
+		"discovered_in":
+			return (discovered.get(String(g["family"]), []) as Array).size() >= int(g["qty"])
 		"variant_found":
 			for fam in discovered:
 				for v in discovered[fam]:
@@ -1126,6 +1145,7 @@ func to_dict() -> Dictionary:
 		"orders": orders, "next_order_id": next_order_id,
 		"xp": xp, "rank": rank, "debt": debt, "stats": stats, "flags": flags,
 		"last_favor_day": last_favor_day, "properties": properties, "staff": staff, "vehicles": vehicles,
+		"police": police.to_dict(), "street": street.to_dict(),
 	}
 
 func load_dict(d: Dictionary) -> void:
@@ -1188,3 +1208,5 @@ func load_dict(d: Dictionary) -> void:
 	properties = Dictionary(d.get("properties", {}))
 	staff = Dictionary(d.get("staff", {}))
 	vehicles = Dictionary(d.get("vehicles", {}))
+	police.load_dict(Dictionary(d.get("police", {})))
+	street.load_dict(Dictionary(d.get("street", {})))
