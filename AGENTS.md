@@ -27,7 +27,7 @@ gh api 'repos/mmxgmodz/after-hours/pulls?state=open&per_page=100' \
 
 Das ist eine Momentaufnahme. Wenn die Befehle oben etwas anderes zeigen, gelten die Befehle.
 
-**Neuester fertiger Stand:** PR #12, Branch `claude/project-thread-o741qn`. Am 24.12. geprüft: 190 Einzeltests, 136 Effekt-Looks, kompletter Spieldurchlauf und Weltlauf sind OK.
+**Neuester fertiger Stand:** PR #14, Branch `claude/project-thread-m2ug8s`. Am 24.12. geprüft: 197 Einzeltests, 138 Effekt-Looks, kompletter Spieldurchlauf und Weltlauf sind OK.
 
 | PR | Branch | Inhalt |
 |---|---|---|
@@ -43,8 +43,11 @@ Das ist eine Momentaufnahme. Wenn die Befehle oben etwas anderes zeigen, gelten 
 | #10 | `claude/project-thread-qszmo9` | Grafik, Figuren, 3D-Porträts |
 | #11 | `claude/project-thread-iesg2b` | 28 Waren, Weed-Laden, Shisha-Lounge, Immobilien |
 | #12 | `claude/project-thread-o741qn` | 75 Mix-Effekte |
+| #14 | `claude/project-thread-m2ug8s` | Anbau, Möbel, Ausrüstung, Motel, Bungalow, Lagerhalle, Villa |
 
-**Gerade in Arbeit, nicht anfassen oder doppelt bauen:** Grow-Ausrüstung (Zelt, Erde, Samen, Lampen, Sprinkler), neue Stationen und Zutaten, Möbel, Lager und Deko, BMX, Taschenlampe, Pumpgun, Bombe, dazu Motel, Bungalow, Lagerhalle und Villa. Der Branch war am 24.12. um 02:05 UTC noch nicht auf GitHub. Warte auf diesen PR, bevor du an denselben Themen baust, und setze danach darauf auf.
+PR #13 ist nur diese Datei. Er geht direkt auf `main` und gehört nicht zum Stapel.
+
+**Gerade in Arbeit:** nichts bekannt. Neue Arbeit erkennst du an offenen PRs mit `[In Arbeit]` im Titel.
 
 **Offen:**
 - Der Windows-Build lief noch nie nachweislich auf einem echten Windows-PC. Bildrate auf einer Grafikkarte, Ton und Controller sind ebenfalls ungetestet.
