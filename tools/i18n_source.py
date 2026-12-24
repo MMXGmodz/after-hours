@@ -129,7 +129,7 @@ T = {
 "build.stored": ("{name} liegt jetzt im Lager.", "{name} is in your store now."),
 "item.g_heron": ("Heron, Revolver", "Heron revolver"),
 "item.g_pelican": ("Pelican, Pistole", "Pelican pistol"),
-"item.g_marsh": ("Marsh 2, Flinte", "Marsh 2 shotgun"),
+"item.g_marsh": ("Marsh 2, Pumpgun", "Marsh 2 pump shotgun"),
 "item.g_kite": ("Kite, Jagdgewehr", "Kite hunting rifle"),
 "item.g_stub": ("Stub, Taschenpistole", "Stub pocket pistol"),
 "item.g_sawney": ("Sawney, kurze Flinte", "Sawney short shotgun"),
@@ -801,7 +801,7 @@ T = {
 "item.spore_syringe": ("Sporenspritze", "Spore syringe"), "item.substrate": ("Pilzsubstrat", "Mushroom substrate"),
 "item.fresh_shrooms": ("Frische Pilze", "Fresh mushrooms"), "item.shrooms": ("Getrocknete Pilze", "Dried mushrooms"),
 "item.coca_leaf": ("Kokablätter", "Coca leaves"), "item.lab_reagent": ("Laborreagenz", "Lab reagent"),
-"item.coca_paste": ("Kokapaste", "Coca paste"), "item.cocaine": ("Kokain", "Cocaine"), "item.coke_brick": ("Kokain-Brick (10)", "Cocaine brick (10)"),
+"item.coca_paste": ("Kokainbasis", "Cocaine base"), "item.cocaine": ("Kokain", "Cocaine"), "item.coke_brick": ("Kokain-Brick (10)", "Cocaine brick (10)"),
 "item.crystal_base": ("Kristallbasis", "Crystal base"), "item.catalyst": ("Katalysator", "Catalyst"),
 "item.meth": ("Meth", "Meth"), "item.meth_brick": ("Meth-Brick (10)", "Meth brick (10)"),
 "item.glow_gel": ("Leuchtgel", "Glow gel"), "item.grave_moss": ("Grabmoos", "Grave moss"),
@@ -856,7 +856,7 @@ T = {
 "cat.furniture": ("Einrichtung", "Furniture"),
 "action.build": ("Einrichten (Bau-Modus)", "Arrange (build mode)"),
 "build.on": ("Bau-Modus an", "Build mode on"), "build.off": ("Bau-Modus aus", "Build mode off"),
-"build.not_here": ("Einrichten geht nur in deinen eigenen Räumen (Zimmer, gemietete Halle oder Scheune).", "You can only arrange things in your own places (room, rented workshop or barn)."),
+"build.not_here": ("Einrichten geht nur in deinen eigenen Räumen (Zimmer oder ein gemieteter Ort).", "You can only arrange things in your own places (your room or a place you rent)."),
 "build.title": ("BAU-MODUS · {area}", "BUILD MODE · {area}"),
 "build.hint_idle": ("[E] Gerät oder Möbel aufnehmen   [T] Möbel kaufen   [B] fertig", "[E] pick up device or furniture   [T] buy furniture   [B] done"),
 "build.hint_hold": ("[E] abstellen   [R] drehen   [X] einlagern   [Q] verkaufen (nur Möbel)   [B]/[Esc] zurück", "[E] put down   [R] rotate   [X] store   [Q] sell (furniture only)   [B]/[Esc] put back"),
@@ -1200,6 +1200,9 @@ T = {
 "phone.effects_hint": ("Ein Mix trägt bis zu {max} Effekte. Jede Zutat bringt ihren eigenen Effekt mit und verwandelt manche, die schon drin sind. Gefundene Wege stehen hier.", "A mix holds up to {max} effects. Every ingredient brings its own effect and changes some that are already in. Ways you have found are listed here."),
 "phone.effect_way": ("{from} + {item}", "{from} + {item}"),
 }
+import i18n_goods
+
+T.update(i18n_goods.T)
 base = os.path.join(os.path.dirname(__file__), "..", "i18n")
 for idx, code in enumerate(["de", "en"]):
     with open(os.path.join(base, code + ".json"), "w", encoding="utf-8") as f:

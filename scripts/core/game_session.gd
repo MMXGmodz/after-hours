@@ -66,6 +66,7 @@ var night_market: BlackMarket
 var mail: MailOrder
 var vitals: Vitals
 var shisha: Shisha
+var grow: Grow
 var last_favor_day: int = -10
 ## Cash in the barn safe: Wardens never take it.
 var safe_cash: int = 0
@@ -104,6 +105,8 @@ func _init(p_db: DataDB = null, p_seed: int = 1337) -> void:
 	mail = MailOrder.new(self)
 	vitals = Vitals.new(self)
 	shisha = Shisha.new(self)
+	grow = Grow.new(self)
+	furniture_changed.connect(grow.forget_surroundings)
 	police.busted.connect(func(_r: Dictionary) -> void: rep_add(player_district, -8.0))
 	clock.minute_passed.connect(_on_minute)
 
@@ -157,6 +160,7 @@ func _on_minute(_t: int) -> void:
 	combat.minute()
 	mail.minute()
 	vitals.minute()
+	grow.minute()
 	if clock.minute_of_day() == 7 * 60:
 		_morning_tick()
 	_check_quests()
@@ -714,7 +718,9 @@ func give_sample(cid: String, inv: Inventory) -> Dictionary:
 ## The barn safe keeps cash out of the Wardens' reach (fines only take cash
 ## on you and the account).
 func has_safe() -> bool:
-	return properties.keys().any(func(pid: String) -> bool: return bool(db.properties.get(pid, {}).get("safe", false)))
+	if properties.keys().any(func(pid: String) -> bool: return bool(db.properties.get(pid, {}).get("safe", false))):
+		return true
+	return furniture.values().any(func(f: Dictionary) -> bool: return bool(db.furniture.get(String(f["id"]), {}).get("safe", false)))
 
 func safe_put(amount: int) -> Dictionary:
 	if not has_safe():
@@ -1939,6 +1945,9 @@ func buy_furniture(fid: String, area: String, x: float, z: float, yaw: float = 0
 	if fd.has("storage"):
 		var t := String(fd["storage"])
 		storages[key] = {"type": t, "inv": Inventory.new(int(db.stations[t].get("slots", 16)), db)}
+	if fd.has("station"):
+		stations[key] = Station.new(key, String(fd["station"]), db)
+		_connect_stations()
 	furniture_changed.emit()
 	return {"ok": true, "key": key}
 
@@ -1949,7 +1958,21 @@ func sell_furniture(key: String, undo: bool = false) -> Dictionary:
 		return _err("err.deal_invalid")
 	if storages.has(key) and not (storages[key]["inv"] as Inventory).is_empty():
 		return _err("err.storage_not_empty")
+	var st: Station = stations.get(key)
+	if st != null and st.is_busy():
+		return _err("err.station_busy")
+	if st != null and not (st.input.is_empty() and st.output.is_empty()):
+		return _err("err.storage_not_empty")
+	if grow.has_seed(key):
+		return _err("err.grow_has_seed")
 	var fd: Dictionary = db.furniture.get(String(furniture[key]["id"]), {})
+	if bool(fd.get("safe", false)) and safe_cash > 0:
+		var f: Dictionary = furniture[key]
+		furniture.erase(key)
+		var other := has_safe()
+		furniture[key] = f
+		if not other:
+			return _err("err.storage_not_empty")
 	var back := int(fd.get("price", 0)) if undo else int(fd.get("price", 0)) / 2
 	wallet.earn(back, "furniture", String(furniture[key]["id"]), clock.day(), clock.minute_of_day())
 	storages.erase(key)
@@ -1957,9 +1980,34 @@ func sell_furniture(key: String, undo: bool = false) -> Dictionary:
 		for f in ["storage", "from", "to"]:
 			if String(staff[wid].get(f, "")) == key:
 				staff[wid][f] = "room_shelf" if f == "storage" else ""
+		if String(staff[wid].get("station", "")) == key:
+			staff[wid]["station"] = ""
+			staff[wid]["recipe"] = ""
+	stations.erase(key)
+	grow.plants.erase(key)
 	furniture.erase(key)
 	furniture_changed.emit()
 	return {"ok": true, "refund": back}
+
+## Lamps on and off, TV channels, sign texts: one small state per piece.
+const TV_CHANNELS := 4
+const SIGN_TEXTS := 6
+
+func toggle_furniture(key: String) -> Dictionary:
+	if not furniture.has(key):
+		return _err("err.deal_invalid")
+	var f: Dictionary = furniture[key]
+	match String(db.furniture.get(String(f["id"]), {}).get("act", "")):
+		"lamp":
+			f["on"] = not bool(f.get("on", true))
+		"tv":
+			f["mode"] = posmod(int(f.get("mode", 1)) + 1, TV_CHANNELS)
+		"sign":
+			f["mode"] = posmod(int(f.get("mode", 0)) + 1, SIGN_TEXTS)
+		_:
+			return _err("err.not_usable")
+	grow.forget_surroundings()
+	return {"ok": true, "on": bool(f.get("on", true)), "mode": int(f.get("mode", 0))}
 
 ## Open sealed goods again: the content becomes loose, reusable packaging
 ## comes back. id -> [content, amount, packaging, "bag" | "jar"].
@@ -2027,6 +2075,7 @@ func set_placement(key: String, x: float, z: float, yaw: float) -> void:
 		furniture[key]["x"] = x
 		furniture[key]["z"] = z
 		furniture[key]["yaw"] = yaw
+		grow.forget_surroundings()
 	else:
 		placements[key] = {"x": x, "z": z, "yaw": yaw}
 
@@ -2096,7 +2145,7 @@ func to_dict() -> Dictionary:
 		"police": police.to_dict(), "street": street.to_dict(),
 		"wardrobe": wardrobe.to_dict(), "fleet": fleet.to_dict(), "pawn": pawn.to_dict(), "combat": combat.to_dict(), "finds": finds.to_dict(),
 		"market": market.to_dict(), "guns": guns.to_dict(), "night_market": night_market.to_dict(), "mail": mail.to_dict(),
-		"vitals": vitals.to_dict(), "shisha": shisha.to_dict(),
+		"vitals": vitals.to_dict(), "shisha": shisha.to_dict(), "grow": grow.to_dict(),
 	}
 
 func load_dict(d: Dictionary) -> void:
@@ -2194,3 +2243,4 @@ func load_dict(d: Dictionary) -> void:
 	mail.load_dict(Dictionary(d.get("mail", {})))
 	vitals.load_dict(Dictionary(d.get("vitals", {})))
 	shisha.load_dict(Dictionary(d.get("shisha", {})))
+	grow.load_dict(Dictionary(d.get("grow", {})))

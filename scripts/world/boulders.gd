@@ -74,17 +74,22 @@ func strike(from: Vector3, fwd: Vector3, reach: float) -> bool:
 		if hits[i] < HITS:
 			n.create_tween().tween_property(n, "scale", Vector3.ONE * (1.0 - 0.1 * hits[i]), 0.08)
 			return true
-		var r := Game.session.finds.break_rock(i, spots.size())
-		if not r["ok"]:
-			hits[i] = HITS - 1
-			Game.session.toast.emit(Loc.t(String(r["err"])))
-			return true
-		Sfx.play(self, "done")
-		world.melee.pop_word(n.global_position + Vector3(0, 1.4, 0), "KRACK!", true)
-		nodes.erase(i)
-		n.queue_free()
+		crack(i)
 		return true
 	return false
+
+## The rock breaks open (last blow, or a blast right beside it).
+func crack(i: int) -> void:
+	var n: Node3D = nodes[i]
+	var r := Game.session.finds.break_rock(i, spots.size())
+	if not r["ok"]:
+		hits[i] = HITS - 1
+		Game.session.toast.emit(Loc.t(String(r["err"])))
+		return
+	Sfx.play(self, "done")
+	world.melee.pop_word(n.global_position + Vector3(0, 1.4, 0), "KRACK!", true)
+	nodes.erase(i)
+	n.queue_free()
 
 func _chips(pos: Vector3) -> void:
 	for k in 9:

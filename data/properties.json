@@ -94,5 +94,70 @@
       "house_store1": "garage_rack",
       "house_store2": "furn_cabinet"
     }
+  },
+  "motel": {
+    "name_key": "property.motel",
+    "deposit": 120,
+    "rent_per_day": 15,
+    "price": 2800,
+    "min_rank": 0,
+    "bed": true,
+    "storages": {
+      "motel_store": "furn_cabinet"
+    }
+  },
+  "bungalow": {
+    "name_key": "property.bungalow",
+    "deposit": 1100,
+    "rent_per_day": 95,
+    "price": 19000,
+    "min_rank": 2,
+    "bed": true,
+    "stations": {
+      "bungalow_pack": "pack_table",
+      "bungalow_dry": "drying_rack"
+    },
+    "storages": {
+      "bungalow_store1": "garage_rack",
+      "bungalow_store2": "furn_cabinet"
+    }
+  },
+  "warehouse": {
+    "name_key": "property.warehouse",
+    "deposit": 2400,
+    "rent_per_day": 180,
+    "price": 36000,
+    "min_rank": 3,
+    "stations": {
+      "warehouse_mix": "mix_station",
+      "warehouse_pack": "pack_pro",
+      "warehouse_chem": "chem_station",
+      "warehouse_press": "brick_press"
+    },
+    "storages": {
+      "warehouse_store1": "garage_rack",
+      "warehouse_store2": "garage_rack",
+      "warehouse_store3": "garage_rack",
+      "warehouse_store4": "garage_rack"
+    }
+  },
+  "mansion": {
+    "name_key": "property.mansion",
+    "deposit": 8000,
+    "rent_per_day": 480,
+    "price": 120000,
+    "min_rank": 4,
+    "bed": true,
+    "safe": true,
+    "stations": {
+      "mansion_mix": "mix_station",
+      "mansion_pack": "pack_pro",
+      "mansion_oven": "lab_oven"
+    },
+    "storages": {
+      "mansion_store1": "garage_rack",
+      "mansion_store2": "garage_rack",
+      "mansion_store3": "furn_cabinet"
+    }
   }
 }

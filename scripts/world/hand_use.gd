@@ -102,7 +102,7 @@ func _show(id: String) -> void:
 		SmokeModels.stick(h, "cigarette" if id == "cigarette" else "joint", Vector3(0, 0.06, -0.05), 0.12, PI / 2, 0.25)
 	else:
 		var m := ItemModels.build(h, id)
-		m.scale = Vector3.ONE * (0.75 if String(Vitals.use_of(Game.db, id)["kind"]) == "tune" else 0.42)
+		m.scale = Vector3.ONE * (0.75 if String(Vitals.use_of(Game.db, id).get("kind", "")) == "tune" or id in ["trash_grabber", "flashlight"] else 0.42)
 		m.position = Vector3(0, -0.03, 0.0)
 		m.rotation.y = 0.35
 	Character.fist(hand, Game.session.wardrobe.look())
@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 	var p := world.player
 	var st := s.player_inv.get_slot(p.hotbar_index)
 	var id := ""
-	if st != null and p.ride != "car" and s.combat.weapon(st.id).is_empty() and usable():
+	if st != null and p.ride != "car" and s.combat.weapon(st.id).is_empty() and (usable() or Gadgets.verb(st.id) != ""):
 		id = st.id
 	if id != item_id and not busy():
 		_show(id)

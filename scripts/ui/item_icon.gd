@@ -16,6 +16,9 @@ const CAT_COLORS := {
 	"gun": Color(0.55, 0.35, 0.3),
 	"tool": Color(0.7, 0.55, 0.3),
 	"smokable": Color(0.4, 0.7, 0.35),
+	"grow": Color(0.35, 0.65, 0.3),
+	"drink": Color(0.7, 0.45, 0.2),
+	"explosive": Color(0.85, 0.35, 0.15),
 	"ammo": Color(0.6, 0.5, 0.25),
 }
 

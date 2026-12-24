@@ -337,5 +337,25 @@
   "look": {
    "chain": "#f0bc3a"
   }
+ },
+ "beer_hat": {
+  "slot": "head",
+  "name_key": "cloth.beer_hat",
+  "price": 85,
+  "style": 3,
+  "look": {
+   "hair_style": "beerhat",
+   "cap": "#d8332a"
+  }
+ },
+ "mushroom_hat": {
+  "slot": "head",
+  "name_key": "cloth.mushroom_hat",
+  "price": 95,
+  "style": 3,
+  "look": {
+   "hair_style": "mushroom",
+   "cap": "#c8261c"
+  }
  }
 }

@@ -1073,6 +1073,28 @@
         "above:hole:#7a5aff",
         "orbit:planet:#a08aff:4"
       ]
+    },
+    "stiff": {
+      "name_key": "fx.stiff",
+      "mult": 1.22,
+      "color": "#4a8aff",
+      "visuals": [
+        "size:0.92:1.14:0.92",
+        "rise:heart:#4a8aff"
+      ]
+    },
+    "galloping": {
+      "name_key": "fx.galloping",
+      "mult": 1.32,
+      "color": "#a8703c",
+      "visuals": [
+        "tail:#5a3418",
+        "hop:0.35",
+        "trail:#c89a60"
+      ],
+      "perk": {
+        "speed": 1.25
+      }
     }
   },
   "reactions": [

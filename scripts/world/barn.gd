@@ -455,7 +455,7 @@ func _show_bed(show: Node3D, st: Station) -> void:
 		return
 	var grown := 0.0
 	var cap := BarnModels.CAP
-	if st.is_busy() and String(st.job.get("recipe", "")) == "grow_shrooms":
+	if st.is_busy() and String(st.job.get("recipe", "")).begins_with("grow_"):
 		grown = st.progress()
 	elif st.output.count("fresh_shrooms") > 0:
 		_show_harvest(show, st)

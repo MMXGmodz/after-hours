@@ -53,6 +53,26 @@ func wear_out(slot: int) -> bool:
 		return true
 	return false
 
+## Light the fuse of whatever explosive lies in this slot: {"ok", "id", "blast"}.
+func light_fuse(slot: int) -> Dictionary:
+	var st := s.player_inv.get_slot(slot)
+	if st == null or not s.db.item(st.id).has("blast"):
+		return s._err("err.not_usable")
+	var id := st.id
+	s.player_inv.take_from_slot(slot, 1)
+	return {"ok": true, "id": id, "blast": s.db.item(id)["blast"]}
+
+## Everybody hears a blast. witness as in on_attack.
+func on_blast(id: String, witness: String) -> void:
+	var big := float(s.db.item(id)["blast"]["radius"]) > 5.0
+	if witness == "police":
+		s.police.at_least(4 if big else 3)
+	elif witness == "civil":
+		s.police.at_least(3 if big else 2)
+	else:
+		s.police.add_heat(30.0 if big else 15.0)
+	s.rep_add(s.player_district, -3.0 if big else -1.0)
+
 ## You hit someone. witness: "" | "civil" | "police" (who saw it).
 func on_attack(kind: String, ko: bool, witness: String, victim: String = "") -> void:
 	if kind == "warden":
@@ -83,7 +103,7 @@ func gang_angry() -> bool:
 func loot(kind: String) -> Dictionary:
 	if not bool(foe(kind)["brave"]) or kind == "warden":
 		return {"cash": 0, "item": ""}
-	var items := ["v_lighter", "v_oldphone", "v_ring", "v_watch", "w_knuckles", ""]
+	var items := ["v_lighter", "v_oldphone", "v_ring", "v_watch", "v_watch_silver", "v_chain_silver", "v_chain_gold", "w_knuckles", ""]
 	return {"cash": _rng.randi_range(8, 45), "item": items[_rng.randi_range(0, items.size() - 1)]}
 
 func hurt(dmg: float) -> bool:

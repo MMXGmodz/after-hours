@@ -4,7 +4,7 @@ extends ModalPanel
 ## on the right. Supplies go through the cart (one checkout, all or nothing),
 ## equipment is bought straight from its card.
 
-const CATS := ["all", "ingredient", "additive", "packaging", "smokable", "tool", "equipment"]
+const CATS := ["all", "grow", "ingredient", "additive", "packaging", "smokable", "drink", "tool", "equipment"]
 const CARD := Vector2(148, 172)
 
 var shop_id := "kessler"

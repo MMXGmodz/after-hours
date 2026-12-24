@@ -162,6 +162,43 @@
         "item": "car_battery",
         "price": 15,
         "min_rank": 1
+      },
+      {
+        "item": "jar",
+        "price": 3
+      },
+      {
+        "item": "baggie",
+        "price": 1
+      },
+      {
+        "item": "soil",
+        "price": 8
+      },
+      {
+        "item": "watering_can",
+        "price": 20
+      },
+      {
+        "item": "spray_bottle",
+        "price": 10
+      },
+      {
+        "item": "trash_bag",
+        "price": 2
+      },
+      {
+        "item": "trash_grabber",
+        "price": 25
+      },
+      {
+        "item": "flashlight",
+        "price": 30
+      },
+      {
+        "item": "acid",
+        "price": 9,
+        "min_rank": 2
       }
     ],
     "equipment": [
@@ -361,6 +398,49 @@
         "item": "press_powder",
         "price": 1,
         "min_rank": 3
+      },
+      {
+        "item": "seed_coca",
+        "price": 28,
+        "min_rank": 2
+      },
+      {
+        "item": "pseudo_low",
+        "price": 6
+      },
+      {
+        "item": "pseudo",
+        "price": 10,
+        "min_rank": 2
+      },
+      {
+        "item": "pseudo_high",
+        "price": 16,
+        "min_rank": 3
+      },
+      {
+        "item": "acid",
+        "price": 8
+      },
+      {
+        "item": "phosphorus",
+        "price": 9
+      },
+      {
+        "item": "grain_bag",
+        "price": 6
+      },
+      {
+        "item": "horse_canister",
+        "price": 15
+      },
+      {
+        "item": "iodine",
+        "price": 6
+      },
+      {
+        "item": "jar",
+        "price": 3
       }
     ]
   },
@@ -500,6 +580,26 @@
       {
         "item": "scissors",
         "price": 12
+      },
+      {
+        "item": "viagra",
+        "price": 10
+      },
+      {
+        "item": "iodine",
+        "price": 7
+      },
+      {
+        "item": "haribo_whisky",
+        "price": 30
+      },
+      {
+        "item": "flashlight",
+        "price": 32
+      },
+      {
+        "item": "trash_bag",
+        "price": 2
       }
     ],
     "equipment": []
@@ -544,6 +644,75 @@
       {
         "item": "scissors",
         "price": 13
+      },
+      {
+        "item": "seed_og",
+        "price": 25
+      },
+      {
+        "item": "seed_sour",
+        "price": 30
+      },
+      {
+        "item": "seed_crack",
+        "price": 36,
+        "min_rank": 1
+      },
+      {
+        "item": "seed_purple",
+        "price": 44,
+        "min_rank": 1
+      },
+      {
+        "item": "seed_cake",
+        "price": 52,
+        "min_rank": 2
+      },
+      {
+        "item": "seed_ape",
+        "price": 60,
+        "min_rank": 2
+      },
+      {
+        "item": "soil",
+        "price": 8
+      },
+      {
+        "item": "soil_long",
+        "price": 18
+      },
+      {
+        "item": "soil_xl",
+        "price": 30,
+        "min_rank": 1
+      },
+      {
+        "item": "fertilizer",
+        "price": 12
+      },
+      {
+        "item": "pgr",
+        "price": 16
+      },
+      {
+        "item": "speed_grow",
+        "price": 24
+      },
+      {
+        "item": "watering_can",
+        "price": 20
+      },
+      {
+        "item": "spray_bottle",
+        "price": 10
+      },
+      {
+        "item": "jar",
+        "price": 3
+      },
+      {
+        "item": "baggie",
+        "price": 1
       }
     ],
     "equipment": [

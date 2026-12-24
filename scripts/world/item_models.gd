@@ -438,6 +438,8 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				var fs: Array = Game.db.furniture[id].get("size", [1, 1])
 				fm.scale = Vector3.ONE * (0.4 / maxf(FurnitureModels.height(id), maxf(float(fs[0]), float(fs[1]))))
 				fm.rotation.y = PI
+			elif GearItems.build(n, id):
+				pass
 			elif ValuableModels.has(id):
 				ValuableModels.build(n, id)
 			elif GroceryModels.has(id):

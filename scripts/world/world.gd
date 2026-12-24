@@ -46,6 +46,7 @@ var melee: Melee
 var gunplay: Gunplay
 var shady: ShadyPlaces
 var hand_use: HandUse
+var gadgets: Gadgets
 var lounges: LoungeShops
 var rentals: RentalPlaces
 var boulders: Boulders
@@ -137,11 +138,14 @@ func _ready() -> void:
 			gunplay.trigger()
 		elif melee.weapon_id != "":
 			melee.swing()
-		else:
+		elif not gadgets.trigger():
 			hand_use.trigger())
 	hand_use = HandUse.new()
 	add_child(hand_use)
 	hand_use.build(self)
+	gadgets = Gadgets.new()
+	add_child(gadgets)
+	gadgets.build(self)
 	boulders = Boulders.new()
 	add_child(boulders)
 	boulders.build(self)

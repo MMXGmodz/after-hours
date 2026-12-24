@@ -10,7 +10,8 @@ const SHIP_COST := 5
 const EXPRESS_MIN := 45
 const SHIP_MIN := 180
 const MAX_OPEN := 6
-const CATS := ["furniture", "storage", "packaging", "supplies"]
+const FURN_CATS := ["furniture", "storage", "grow", "stations", "decor"]
+const CATS := ["furniture", "storage", "grow", "stations", "decor", "packaging", "supplies"]
 const SUPPLIES := ["tobacco", "rolling_papers", "filter_tip", "liquid_base", "press_powder", "aroma_mango", "aroma_berry", "aroma_menthol", "aroma_vanilla", "aroma_citrus", "aroma_cola"]
 
 signal changed
@@ -26,10 +27,10 @@ func _init(p_session: GameSession) -> void:
 ## [{"id", "furn": bool, "price", "min_rank"}] of one category.
 func catalog(cat: String) -> Array:
 	var out: Array = []
-	if cat in ["furniture", "storage"]:
+	if cat in FURN_CATS:
 		for fid in s.db.furniture:
 			var fd: Dictionary = s.db.furniture[fid]
-			if fd.has("storage") == (cat == "storage"):
+			if String(fd.get("cat", "furniture")) == cat:
 				out.append({"id": fid, "furn": true, "price": int(fd["price"]), "min_rank": int(fd.get("min_rank", 0))})
 		return out
 	for id in s.db.items:

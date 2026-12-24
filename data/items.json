@@ -1173,5 +1173,387 @@
     "max_stack": 50,
     "base_value": 45,
     "category": "valuable"
+  },
+  "soil": {
+    "name_key": "item.soil",
+    "max_stack": 50,
+    "base_value": 8,
+    "category": "grow",
+    "soil": 1
+  },
+  "soil_long": {
+    "name_key": "item.soil_long",
+    "max_stack": 50,
+    "base_value": 18,
+    "category": "grow",
+    "soil": 2
+  },
+  "soil_xl": {
+    "name_key": "item.soil_xl",
+    "max_stack": 50,
+    "base_value": 30,
+    "category": "grow",
+    "soil": 3
+  },
+  "fertilizer": {
+    "name_key": "item.fertilizer",
+    "max_stack": 50,
+    "base_value": 12,
+    "category": "grow",
+    "boost": "fert"
+  },
+  "pgr": {
+    "name_key": "item.pgr",
+    "max_stack": 50,
+    "base_value": 16,
+    "category": "grow",
+    "boost": "pgr"
+  },
+  "speed_grow": {
+    "name_key": "item.speed_grow",
+    "max_stack": 50,
+    "base_value": 24,
+    "category": "grow",
+    "boost": "speed"
+  },
+  "seed_og": {
+    "name_key": "item.seed_og",
+    "max_stack": 50,
+    "base_value": 25,
+    "category": "grow",
+    "seed": {
+      "out": "bud_og",
+      "n": 8,
+      "hours": 8,
+      "q": 50,
+      "color": "#8fae4a"
+    }
+  },
+  "bud_og": {
+    "name_key": "item.bud_og",
+    "max_stack": 50,
+    "base_value": 28,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.3,
+    "strain": "#8fae4a"
+  },
+  "seed_sour": {
+    "name_key": "item.seed_sour",
+    "max_stack": 50,
+    "base_value": 30,
+    "category": "grow",
+    "seed": {
+      "out": "bud_sour",
+      "n": 8,
+      "hours": 8,
+      "q": 50,
+      "color": "#b5c93f"
+    }
+  },
+  "bud_sour": {
+    "name_key": "item.bud_sour",
+    "max_stack": 50,
+    "base_value": 30,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.4,
+    "strain": "#b5c93f"
+  },
+  "seed_crack": {
+    "name_key": "item.seed_crack",
+    "max_stack": 50,
+    "base_value": 36,
+    "category": "grow",
+    "seed": {
+      "out": "bud_crack",
+      "n": 8,
+      "hours": 7,
+      "q": 50,
+      "color": "#4fc24a"
+    }
+  },
+  "bud_crack": {
+    "name_key": "item.bud_crack",
+    "max_stack": 50,
+    "base_value": 33,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.55,
+    "strain": "#4fc24a"
+  },
+  "seed_purple": {
+    "name_key": "item.seed_purple",
+    "max_stack": 50,
+    "base_value": 44,
+    "category": "grow",
+    "seed": {
+      "out": "bud_purple",
+      "n": 8,
+      "hours": 10,
+      "q": 50,
+      "color": "#7a4aa8"
+    }
+  },
+  "bud_purple": {
+    "name_key": "item.bud_purple",
+    "max_stack": 50,
+    "base_value": 36,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.7,
+    "strain": "#7a4aa8"
+  },
+  "seed_cake": {
+    "name_key": "item.seed_cake",
+    "max_stack": 50,
+    "base_value": 52,
+    "category": "grow",
+    "seed": {
+      "out": "bud_cake",
+      "n": 8,
+      "hours": 11,
+      "q": 50,
+      "color": "#d9c3a0"
+    }
+  },
+  "bud_cake": {
+    "name_key": "item.bud_cake",
+    "max_stack": 50,
+    "base_value": 40,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 1.85,
+    "strain": "#d9c3a0"
+  },
+  "seed_ape": {
+    "name_key": "item.seed_ape",
+    "max_stack": 50,
+    "base_value": 60,
+    "category": "grow",
+    "seed": {
+      "out": "bud_ape",
+      "n": 8,
+      "hours": 12,
+      "q": 50,
+      "color": "#9a3f9e"
+    }
+  },
+  "bud_ape": {
+    "name_key": "item.bud_ape",
+    "max_stack": 50,
+    "base_value": 44,
+    "category": "product",
+    "has_quality": true,
+    "family": "haze",
+    "deal_mult": 2.0,
+    "strain": "#9a3f9e"
+  },
+  "seed_coca": {
+    "name_key": "item.seed_coca",
+    "max_stack": 50,
+    "base_value": 28,
+    "category": "grow",
+    "seed": {
+      "out": "coca_leaf",
+      "n": 12,
+      "hours": 10,
+      "q": 50,
+      "color": "#5fae3c"
+    }
+  },
+  "watering_can": {
+    "name_key": "item.watering_can",
+    "max_stack": 1,
+    "base_value": 20,
+    "category": "tool"
+  },
+  "spray_bottle": {
+    "name_key": "item.spray_bottle",
+    "max_stack": 1,
+    "base_value": 10,
+    "category": "tool"
+  },
+  "jar": {
+    "name_key": "item.jar",
+    "max_stack": 50,
+    "base_value": 3,
+    "category": "packaging"
+  },
+  "pseudo_low": {
+    "name_key": "item.pseudo_low",
+    "max_stack": 50,
+    "base_value": 6,
+    "category": "ingredient"
+  },
+  "pseudo": {
+    "name_key": "item.pseudo",
+    "max_stack": 50,
+    "base_value": 10,
+    "category": "ingredient"
+  },
+  "pseudo_high": {
+    "name_key": "item.pseudo_high",
+    "max_stack": 50,
+    "base_value": 16,
+    "category": "ingredient"
+  },
+  "acid": {
+    "name_key": "item.acid",
+    "max_stack": 50,
+    "base_value": 8,
+    "category": "ingredient"
+  },
+  "phosphorus": {
+    "name_key": "item.phosphorus",
+    "max_stack": 50,
+    "base_value": 9,
+    "category": "ingredient"
+  },
+  "liquid_meth": {
+    "name_key": "item.liquid_meth",
+    "max_stack": 50,
+    "base_value": 24,
+    "category": "intermediate",
+    "has_quality": true
+  },
+  "grain_bag": {
+    "name_key": "item.grain_bag",
+    "max_stack": 50,
+    "base_value": 6,
+    "category": "ingredient"
+  },
+  "shroom_spawn": {
+    "name_key": "item.shroom_spawn",
+    "max_stack": 50,
+    "base_value": 20,
+    "category": "ingredient"
+  },
+  "shroom_caps": {
+    "name_key": "item.shroom_caps",
+    "max_stack": 50,
+    "base_value": 40,
+    "category": "product",
+    "has_quality": true,
+    "family": "shroom",
+    "deal_mult": 1.6
+  },
+  "viagra": {
+    "name_key": "item.viagra",
+    "max_stack": 50,
+    "base_value": 9,
+    "category": "additive",
+    "effect": "stiff",
+    "use": {
+      "kind": "pill",
+      "charm": 0.12,
+      "speed": 1.1,
+      "minutes": 180,
+      "wait": 240
+    }
+  },
+  "iodine": {
+    "name_key": "item.iodine",
+    "max_stack": 50,
+    "base_value": 6,
+    "category": "additive",
+    "effect": "violet"
+  },
+  "horse_canister": {
+    "name_key": "item.horse_canister",
+    "max_stack": 50,
+    "base_value": 14,
+    "category": "additive",
+    "effect": "galloping"
+  },
+  "trash_bag": {
+    "name_key": "item.trash_bag",
+    "max_stack": 50,
+    "base_value": 2,
+    "category": "tool"
+  },
+  "trash_grabber": {
+    "name_key": "item.trash_grabber",
+    "max_stack": 1,
+    "base_value": 25,
+    "category": "tool"
+  },
+  "flashlight": {
+    "name_key": "item.flashlight",
+    "max_stack": 1,
+    "base_value": 30,
+    "category": "tool"
+  },
+  "haribo_whisky": {
+    "name_key": "item.haribo_whisky",
+    "max_stack": 50,
+    "base_value": 28,
+    "category": "drink",
+    "use": {
+      "kind": "drink",
+      "hp": 12,
+      "charm": 0.08,
+      "speed": 0.9,
+      "high": 45,
+      "minutes": 90
+    },
+    "legal": true
+  },
+  "rdx": {
+    "name_key": "item.rdx",
+    "max_stack": 10,
+    "base_value": 160,
+    "category": "explosive",
+    "blast": {
+      "radius": 3.0,
+      "damage": 60,
+      "fuse": 3.0
+    }
+  },
+  "bomb": {
+    "name_key": "item.bomb",
+    "max_stack": 5,
+    "base_value": 320,
+    "category": "explosive",
+    "blast": {
+      "radius": 6.5,
+      "damage": 140,
+      "fuse": 5.0
+    }
+  },
+  "v_watch_silver": {
+    "name_key": "item.v_watch_silver",
+    "max_stack": 50,
+    "base_value": 70,
+    "category": "valuable"
+  },
+  "v_chain_silver": {
+    "name_key": "item.v_chain_silver",
+    "max_stack": 50,
+    "base_value": 85,
+    "category": "valuable"
+  },
+  "v_chain_gold": {
+    "name_key": "item.v_chain_gold",
+    "max_stack": 50,
+    "base_value": 190,
+    "category": "valuable"
+  },
+  "v_bar_silver": {
+    "name_key": "item.v_bar_silver",
+    "max_stack": 50,
+    "base_value": 240,
+    "category": "valuable"
+  },
+  "v_bar_gold": {
+    "name_key": "item.v_bar_gold",
+    "max_stack": 50,
+    "base_value": 900,
+    "category": "valuable"
   }
 }

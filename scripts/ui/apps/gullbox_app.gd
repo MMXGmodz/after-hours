@@ -27,7 +27,8 @@ func refresh() -> void:
 	UIKit.clear(_left)
 	UIKit.clear(_right)
 	var s := Game.session
-	var tabs := UIKit.hbox(_left, 6)
+	var tabs := HFlowContainer.new()
+	_left.add_child(tabs)
 	for c: String in MailOrder.CATS:
 		var b := UIKit.button(tabs, Loc.t("cat." + c), func() -> void:
 			cat = c
@@ -72,9 +73,9 @@ func _tile(parent: Node, e: Dictionary) -> void:
 	var info := ""
 	if e["furn"] and Game.db.furniture[id].has("storage"):
 		info = Loc.t("gull.slots", {"n": int(Game.db.stations.get(String(Game.db.furniture[id]["storage"]), {}).get("slots", 0))})
-	elif e["furn"] and bool(Game.db.furniture[id].get("uv", false)):
-		info = Loc.t("gull.uv")
-	UIKit.label(v, info, 13, Color(0.35, 0.38, 0.42))
+	elif e["furn"]:
+		info = Placement.note(Game.db.furniture[id])
+	UIKit.label(v, info, 13, Color(0.35, 0.38, 0.42), 172)
 	var row := UIKit.hbox(v, 4)
 	if Game.session.rank < int(e["min_rank"]):
 		UIKit.label(row, Loc.t("ui.rank_needed", {"rank": Loc.t(String(Game.db.ranks[int(e["min_rank"])]["name_key"]))}), 13, Color(0.5, 0.3, 0.3))
@@ -101,7 +102,9 @@ func _cart() -> void:
 		l.clip_text = true
 		UIKit.button(row, "−", func() -> void: add(id, -(1 if m.entry(id)["furn"] else mini(10, int(cart[id])))), 34)
 	UIKit.label(_right, Loc.t("gull.addr"), 14, UIKit.DIM)
-	var ar := UIKit.hbox(_right, 6)
+	var ar := HFlowContainer.new()
+	ar.custom_minimum_size.x = 310
+	_right.add_child(ar)
 	for a: String in m.addresses():
 		var b := UIKit.button(ar, Loc.t("area." + a), func() -> void:
 			addr = a

@@ -60,6 +60,10 @@ static func build(parent: Node3D, id: String) -> Node3D:
 				Geo.box(n, Vector3(1.6, 0.03, 0.48), Vector3(0, 0.2 + i * 0.52, 0), Decor.METAL, false)
 			var show := Node3D.new()
 			show.name = "Show"
+			var spots: Array = []
+			for i in 16:
+				spots.append(Vector3(-0.57 + (i % 4) * 0.38, 0.216 + (i / 4) * 0.52, 0))
+			show.set_meta("spots", spots)
 			n.add_child(show)
 		"arcade":
 			Geo.box(n, Vector3(0.75, 1.75, 0.7), Vector3(0, 0.875, 0.05), Color(0.15, 0.1, 0.3), false)
@@ -132,8 +136,7 @@ static func build(parent: Node3D, id: String) -> Node3D:
 			for sx in [-0.35, 0.35]:
 				Geo.box(n, Vector3(0.64, 0.3, 0.02), Vector3(sx, 0.23, -0.215), Color(0.44, 0.31, 0.21), false)
 			Geo.box(n, Vector3(1.25, 0.72, 0.06), Vector3(0, 0.86, 0), Color(0.05, 0.05, 0.06), false)
-			Geo.box(n, Vector3(1.17, 0.64, 0.01), Vector3(0, 0.86, -0.035), Color(0.25, 0.5, 0.85), false, 1.3)
-			Geo.box(n, Vector3(0.5, 0.2, 0.012), Vector3(0.15, 0.8, -0.037), Color(1.0, 0.6, 0.3), false, 1.3)
+			GearModels._screen(n, Vector3(0, 0.86, -0.034), Vector2(1.17, 0.64))
 		"grow_tent":
 			for sx in [-0.6, 0.6]:
 				for sz in [-0.6, 0.6]:
@@ -145,8 +148,16 @@ static func build(parent: Node3D, id: String) -> Node3D:
 			roll.rotation.z = PI / 2
 			Geo.box(n, Vector3(1.16, 1.8, 0.01), Vector3(0, 0.95, 0.58), Color(0.75, 0.76, 0.82), false)
 			_uv_lamp(n, 1.6)
+			# stand-in crop for icons; a tent you own shows its real plant
+			var crop := Node3D.new()
+			crop.name = "Crop"
+			n.add_child(crop)
 			for px in [-0.3, 0.3]:
-				_pot(n, Vector3(px, 0.06, 0.1))
+				_pot(crop, Vector3(px, 0.06, 0.1))
+			var live := Node3D.new()
+			live.name = "Show"
+			live.set_meta("spots", [Vector3(-0.27, 0.06, 0.08), Vector3(0.27, 0.06, 0.08)])
+			n.add_child(live)
 		"uv_frame":
 			for sx in [-0.7, 0.7]:
 				for sz in [-0.45, 0.45]:
@@ -159,7 +170,8 @@ static func build(parent: Node3D, id: String) -> Node3D:
 			for px in [-0.42, 0.0, 0.42]:
 				_pot(n, Vector3(px, 0.47, 0))
 		_:
-			Geo.box(n, Vector3(0.5, 0.5, 0.5), Vector3(0, 0.25, 0), Color(0.6, 0.6, 0.6), false)
+			if not GearModels.build(n, id):
+				Geo.box(n, Vector3(0.5, 0.5, 0.5), Vector3(0, 0.25, 0), Color(0.6, 0.6, 0.6), false)
 	return n
 
 const UV := Color(0.62, 0.25, 1.0)
@@ -242,4 +254,4 @@ static func height(id: String) -> float:
 		"tv_stand": return 1.25
 		"grow_tent": return 1.96
 		"uv_frame": return 1.82
-	return 0.9
+	return GearModels.height(id)

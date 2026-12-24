@@ -253,7 +253,7 @@ func player_hidden() -> bool:
 		var b := Barn.CENTER
 		if absf(p.x - b.x) < Barn.W / 2.0 - 0.1 and absf(p.z - b.z) < Barn.D / 2.0 - 0.1:
 			return true
-	for pid in ["lockup", "garage_west", "loft", "house"]:
+	for pid in ["lockup", "garage_west", "loft", "house", "motel", "bungalow", "warehouse", "mansion"]:
 		if Game.session.properties.has(pid) and (Layout.AREAS[pid]["rect"] as Rect2).has_point(Vector2(p.x, p.z)):
 			return true
 	return false

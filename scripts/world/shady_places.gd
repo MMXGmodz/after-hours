@@ -6,7 +6,8 @@ extends TownShops
 
 ## Doorstep of each address and the way the parcel faces.
 const STEPS := {"room": Vector3(-16.2, 0, -8.0), "garage": Vector3(47.2, 0, -7.8), "barn": Vector3(-36.6, 0, 43.9),
-	"lockup": Vector3(125.9, 0, 44.5), "garage_west": Vector3(-79.6, 0, -7.7), "loft": Vector3(26.3, 0, -68.9), "house": Vector3(-6.4, 0, 77.1)}
+	"lockup": Vector3(125.9, 0, 44.5), "garage_west": Vector3(-79.6, 0, -7.7), "loft": Vector3(26.3, 0, -68.9), "house": Vector3(-6.4, 0, 77.1),
+	"motel": Vector3(-109.6, 0, -7.6), "bungalow": Vector3(-97.2, 0, 78.0), "warehouse": Vector3(-105.6, 0, -69.0), "mansion": Vector3(131.6, 0, -68.8)}
 const HOLLOW := Color(0.95, 0.75, 0.35)
 const RED := Color(1.0, 0.2, 0.15)
 

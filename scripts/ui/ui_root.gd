@@ -63,6 +63,11 @@ func open_pill_designer(st: Station, recipe: String = "") -> void:
 	open(p)
 	p.setup(st, recipe.trim_prefix("press."))
 
+func open_grow(key: String) -> void:
+	var p := GrowPanel.new()
+	open(p)
+	p.setup(key)
+
 func open_container(inv: Inventory, title_text: String) -> void:
 	var p := ContainerPanel.new()
 	open(p)
