@@ -41,7 +41,18 @@
     ],
     "likes_effects": [
       "smoky"
-    ]
+    ],
+    "look": {
+      "skin": "#c99a6e",
+      "shirt": "#2b2b30",
+      "pants": "#1d1d22",
+      "hair_style": "bald",
+      "height": 1.92,
+      "lids": 0.35,
+      "vest": "#5a4a3a",
+      "beard": true,
+      "hair": "#2a1a10"
+    }
   },
   "juno": {
     "name": "Juno Reyes",
@@ -88,7 +99,16 @@
       "violet",
       "crisp"
     ],
-    "effect_request_chance": 0.25
+    "effect_request_chance": 0.25,
+    "look": {
+      "skin": "#f2c9a0",
+      "shirt": "#d0507a",
+      "pants": "#2e3a66",
+      "hair": "#3fb8c9",
+      "hair_style": "long",
+      "height": 1.68,
+      "lids": 0.15
+    }
   },
   "sable": {
     "name": "Sable",
@@ -132,7 +152,17 @@
       "prism",
       "flicker"
     ],
-    "effect_request_chance": 0.4
+    "effect_request_chance": 0.4,
+    "look": {
+      "skin": "#7a5236",
+      "shirt": "#6c3fa0",
+      "pants": "#202028",
+      "hair": "#101010",
+      "hair_style": "bun",
+      "height": 1.74,
+      "lids": 0.5,
+      "glasses": true
+    }
   },
   "pike": {
     "name": "Pike Malloy",
@@ -177,7 +207,17 @@
         15,
         "pike_home"
       ]
-    ]
+    ],
+    "look": {
+      "skin": "#e0b48a",
+      "shirt": "#7d8a3a",
+      "pants": "#3a3a40",
+      "hair_style": "cap",
+      "cap": "#c84a2a",
+      "hair": "#3a2a1a",
+      "height": 1.8,
+      "lids": 0.6
+    }
   },
   "ines": {
     "name": "Ines Okafor",
@@ -220,7 +260,16 @@
         20,
         "ines_home"
       ]
-    ]
+    ],
+    "look": {
+      "skin": "#b5835a",
+      "shirt": "#e0b040",
+      "pants": "#4a2e2e",
+      "hair": "#5a1e14",
+      "hair_style": "bun",
+      "height": 1.64,
+      "lids": 0.1
+    }
   },
   "wren": {
     "name": "Wren",
@@ -267,6 +316,16 @@
         21,
         "club_door"
       ]
-    ]
+    ],
+    "look": {
+      "skin": "#f6d6b8",
+      "shirt": "#3a6ad0",
+      "pants": "#2a2a2a",
+      "hair": "#e8e8e0",
+      "hair_style": "mohawk",
+      "height": 1.7,
+      "lids": 0.25,
+      "glasses": true
+    }
   }
 }

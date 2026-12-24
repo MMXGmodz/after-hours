@@ -10,6 +10,7 @@ var progress: ProgressBar
 var start_btn: Button
 var collect_btn: Button
 var recipe_ids: Array = []
+var user_picked := false
 var game_box: VBoxContainer
 var minigame: StirMinigame
 
@@ -41,7 +42,9 @@ func setup(p_station: Station) -> void:
 	recipe_ids = station.recipes()
 	for rid in recipe_ids:
 		recipe_pick.add_item(Loc.t(String(Game.db.recipes[rid]["name_key"])))
-	recipe_pick.item_selected.connect(func(_i: int) -> void: refresh())
+	recipe_pick.item_selected.connect(func(_i: int) -> void:
+		user_picked = true
+		refresh())
 	c3.add_child(recipe_pick)
 	info = UIKit.label(c3, "", 15, UIKit.TEXT, 320)
 	start_btn = UIKit.button(c3, Loc.t("ui.start"), _on_start)
@@ -67,9 +70,19 @@ func _selected_recipe() -> String:
 		return ""
 	return String(recipe_ids[maxi(0, recipe_pick.selected)])
 
+## Until the player chooses, preselect the first recipe the input can make.
+func _auto_pick() -> void:
+	if user_picked or recipe_ids.is_empty() or station.possible_batches(_selected_recipe()) > 0:
+		return
+	for i in recipe_ids.size():
+		if station.possible_batches(String(recipe_ids[i])) > 0:
+			recipe_pick.select(i)
+			return
+
 func refresh() -> void:
 	if station == null or info == null:
 		return
+	_auto_pick()
 	var rid := _selected_recipe()
 	var r: Dictionary = Game.db.recipes.get(rid, {})
 	var lines: Array = []

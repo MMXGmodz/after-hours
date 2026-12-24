@@ -132,8 +132,10 @@ func _run_shots() -> void:
 	_start_world()
 	var s := Game.session
 	var p := world.player
+	p.rotation.y = 0.35
 	await _wait(1.5)
 	await _shot("01_room")
+	p.rotation.y = PI
 	p.global_position = Vector3(-18, 0.1, -3)
 	p.rotation.y = -PI / 2
 	await _wait(0.5)
@@ -200,6 +202,33 @@ func _run_shots() -> void:
 	p.rotation.y = PI * 0.8
 	await _wait(1.5)
 	await _shot("15_park_people")
+	# close-ups of characters for the visual pass
+	p.global_position = World.SHOP + Vector3(0, 0.1, 0.3)
+	p.rotation.y = 0.0
+	await _wait(0.4)
+	await _shot("16_kessler")
+	var lineup := ["otto", "juno", "sable", "pike", "ines", "wren"]
+	for i in lineup.size():
+		var n: CustomerNPC = world.npcs[lineup[i]]
+		n.set_physics_process(false)
+		n.visible = true
+		n.global_position = Vector3(-6 + i * 1.2, 0, -6.5)
+		n.rotation.y = PI
+	p.global_position = Vector3(-3, 0.1, -2.2)
+	p.rotation.y = 0.0
+	await _wait(0.4)
+	await _shot("17_lineup")
+	var v2: Station = s.stations["room_vat"]
+	v2.input.add("glowspore", 2)
+	v2.input.add("resin", 1)
+	s.station_start("room_vat", "mix_lumen", 10)
+	p.global_position = World.ROOM + Vector3(-0.8, 0.1, 0.2)
+	p.look_at(World.ROOM + Vector3(-3.0, 1.2, -2.4), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	s.clock.total_minutes = s.clock.day() * 1440 + 22 * 60
+	await _wait(1.0)
+	await _shot("18_vat_night")
 	get_tree().paused = false
 	get_tree().quit()
 

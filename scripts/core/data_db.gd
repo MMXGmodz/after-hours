@@ -77,8 +77,7 @@ func recipes_for_kind(kind: String) -> Array:
 	for rid in recipes:
 		if String(recipes[rid].get("station_kind", "")) == kind:
 			out.append(rid)
-	out.sort()
-	return out
+	return out  # file order: the basic recipe of a station comes first
 
 static func quality_grade(q: int) -> String:
 	if q >= 85:
