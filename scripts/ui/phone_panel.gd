@@ -11,6 +11,7 @@ var graph: ContactsGraph
 var contact_detail: VBoxContainer
 var quests_box: VBoxContainer
 var finance_box: VBoxContainer
+var staff_box: VBoxContainer
 var map_box: VBoxContainer
 var recipes_box: VBoxContainer
 var supplier_box: VBoxContainer
@@ -31,6 +32,7 @@ func setup() -> void:
 	recipes_box = _tab(Loc.t("phone.recipes"))
 	supplier_box = _tab(Loc.t("phone.supplier"))
 	finance_box = _tab(Loc.t("phone.finance"))
+	staff_box = _tab(Loc.t("phone.staff"))
 	var mv := MapView.new()
 	mv.world = root_ui.world if root_ui != null else null
 	map_box.add_child(mv)
@@ -78,11 +80,11 @@ func refresh() -> void:
 	for x in open:
 		var p := UIKit.panel(deals_box)
 		var v := UIKit.vbox(p, 4)
-		var what := Loc.t("family." + x.family)
+		var what := s.deal_product_name(x)
 		if x.req_effect != "":
 			what += " · " + Effects.display(Game.db, x.req_effect)
 		UIKit.label(v, "%s — %d× %s @ $%d = $%d" % [s.contact_name(x.customer), x.qty, what, x.price, x.total()], 18, UIKit.ACCENT, 880)
-		UIKit.label(v, Loc.t("phone.deal_detail", {"grade": Loc.t(DataDB.quality_grade(x.min_quality)), "q": x.min_quality,
+		UIKit.label(v, Loc.t("phone.deal_detail", {"grade": Game.db.grade_text(x.product if x.product != "" else x.family, x.min_quality), "q": x.min_quality,
 			"spot": Loc.t("spot." + x.spot), "from": s._fmt_time(x.window_start), "to": s._fmt_time(x.window_end),
 			"have": s.deliverable_units(x)}), 15, UIKit.TEXT, 860)
 		var row := UIKit.hbox(v)
@@ -132,10 +134,12 @@ func refresh() -> void:
 	UIKit.label(quests_box, Loc.t("phone.rank", {"rank": Loc.t(String(Game.db.ranks[s.rank]["name_key"])), "xp": s.xp}), 16, UIKit.ACCENT2)
 	_refresh_recipes()
 	_refresh_supplier()
+	_refresh_staff()
 	# --- finance
 	UIKit.clear(finance_box)
 	var w := s.wallet
 	UIKit.label(finance_box, Loc.t("phone.fin_summary", {"cash": w.cash, "earned": w.total_earned, "spent": w.total_spent, "debt": s.debt}), 17, UIKit.TEXT, 880)
+	UIKit.label(finance_box, Loc.t("phone.bank_line", {"bank": w.bank, "left": maxi(0, s.deposit_limit() - s.deposited_today())}), 17, UIKit.ACCENT, 880)
 	UIKit.label(finance_box, Loc.t("phone.fin_today"), 17, UIKit.ACCENT)
 	var today := w.summary_by_category(s.clock.day())
 	if today.is_empty():
@@ -194,7 +198,7 @@ func _show_contact() -> void:
 			var chip := UIKit.label(lr, Loc.t(String(fx.get("name_key", e))), 14, Color(String(fx.get("color", "#ffffff"))))
 			chip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 			chip.add_theme_constant_override("outline_size", 4)
-	UIKit.label(contact_detail, Loc.t("phone.contact_stats", {"trust": int(cs.trust * 100), "grade": Loc.t(DataDB.quality_grade(int(d["min_quality"]))),
+	UIKit.label(contact_detail, Loc.t("phone.contact_stats", {"trust": int(cs.trust * 100), "grade": Game.db.grade_text(String((d.get("families", ["lumen"]) as Array)[0]), int(d["min_quality"])),
 		"from": int(d["active_from"]), "to": int(d["active_to"]), "done": cs.deals_done, "missed": cs.deals_missed,
 		"branded": Loc.t("ui.yes") if bool(d.get("likes_branded", false)) else Loc.t("ui.no")}), 14, UIKit.DIM, w)
 
@@ -210,6 +214,101 @@ func _unlock_hint(id: String) -> String:
 		var nm := Loc.t(String(Game.db.stations[sid]["name_key"])) if Game.db.stations.has(sid) else u.substr(6)
 		return Loc.t("phone.unlock.equip", {"name": nm})
 	return Loc.t("phone.unlock.quest", {"quest": Loc.t("quest." + u)})
+
+func _refresh_staff() -> void:
+	UIKit.clear(staff_box)
+	var s := Game.session
+	UIKit.label(staff_box, Loc.t("phone.staff_help"), 14, UIKit.DIM, 900)
+	UIKit.label(staff_box, Loc.t("phone.staff_team"), 18, UIKit.ACCENT2)
+	for wid in s.staff:
+		var wd: Dictionary = Game.db.workers[wid]
+		var w: Dictionary = s.staff[wid]
+		var p := UIKit.panel(staff_box)
+		var row := UIKit.hbox(p, 10)
+		var face := Control.new()
+		face.custom_minimum_size = Vector2(70, 70)
+		row.add_child(face)
+		face.draw.connect(func() -> void: _draw_face(face, wd.get("look", {})))
+		var v := UIKit.vbox(row, 4)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIKit.label(v, "%s — %s" % [String(wd["name"]), Loc.t(String(w["status"]))], 17, UIKit.ACCENT)
+		var sel := UIKit.hbox(v, 6)
+		var id := String(wid)
+		var st_pick := _pick(sel, Loc.t("phone.staff_station"), _station_options(), String(w["station"]))
+		var rc_opts := _recipe_options(String(w["station"]))
+		var rc_pick := _pick(sel, Loc.t("phone.staff_recipe"), rc_opts, String(w["recipe"]))
+		var so_opts: Array = []
+		for sid in s.storages:
+			so_opts.append([String(sid), Loc.t("storage." + String(sid))])
+		var so_pick := _pick(sel, Loc.t("phone.staff_storage"), so_opts, String(w["storage"]))
+		var apply := func() -> void:
+			var st_id := String(st_pick.get_item_metadata(st_pick.selected)) if st_pick.selected >= 0 else ""
+			var rc_id := String(rc_pick.get_item_metadata(rc_pick.selected)) if rc_pick.selected >= 0 else ""
+			if st_id != String(s.staff[id]["station"]):
+				rc_id = ""
+			var so_id := String(so_pick.get_item_metadata(so_pick.selected)) if so_pick.selected >= 0 else "room_shelf"
+			_res(s.assign(id, st_id, rc_id, so_id))
+			refresh()
+		st_pick.item_selected.connect(func(_i: int) -> void: apply.call())
+		rc_pick.item_selected.connect(func(_i: int) -> void: apply.call())
+		so_pick.item_selected.connect(func(_i: int) -> void: apply.call())
+		UIKit.button(v, Loc.t("phone.staff_fire"), func() -> void:
+			_res(s.fire(id))
+			refresh(), 140).size_flags_horizontal = Control.SIZE_SHRINK_END
+	UIKit.label(staff_box, Loc.t("phone.staff_candidates"), 18, UIKit.ACCENT2)
+	for wid in Game.db.workers:
+		if s.staff.has(wid):
+			continue
+		var wd: Dictionary = Game.db.workers[wid]
+		var row := UIKit.hbox(staff_box, 10)
+		var face := Control.new()
+		face.custom_minimum_size = Vector2(56, 56)
+		row.add_child(face)
+		face.draw.connect(func() -> void: _draw_face(face, wd.get("look", {})))
+		var v := UIKit.vbox(row, 2)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIKit.label(v, String(wd["name"]) + " — " + Loc.t(String(wd["bio_key"])), 16, UIKit.TEXT, 560)
+		UIKit.label(v, Loc.t("phone.staff_line", {"wage": int(wd["wage"]), "q": int(wd["quality_bonus"]), "i": int(wd["interval"])}), 14, UIKit.DIM)
+		var id := String(wid)
+		if s.rank < int(wd.get("min_rank", 0)):
+			UIKit.label(row, Loc.t("ui.rank_needed", {"rank": Loc.t(String(Game.db.ranks[int(wd["min_rank"])]["name_key"]))}), 15, UIKit.DIM)
+		else:
+			UIKit.button(row, Loc.t("phone.staff_hire", {"wage": int(wd["wage"])}), func() -> void:
+				_res(s.hire(id))
+				refresh(), 200)
+
+func _pick(parent: Node, caption: String, options: Array, current: String) -> OptionButton:
+	UIKit.label(parent, caption, 14, UIKit.DIM)
+	var ob := OptionButton.new()
+	ob.custom_minimum_size = Vector2(160, 0)
+	ob.clip_text = true
+	ob.add_theme_font_size_override("font_size", 14)
+	for i in options.size():
+		ob.add_item(String(options[i][1]))
+		ob.set_item_metadata(i, String(options[i][0]))
+		if String(options[i][0]) == current:
+			ob.select(i)
+	parent.add_child(ob)
+	return ob
+
+func _station_options() -> Array:
+	var out: Array = [["", Loc.t("phone.staff_none")]]
+	for uid in Game.session.stations:
+		var st: Station = Game.session.stations[uid]
+		out.append([String(uid), Loc.t(String(st.definition().get("name_key", uid)))])
+	return out
+
+func _recipe_options(station_uid: String) -> Array:
+	var out: Array = [["", Loc.t("phone.staff_none")]]
+	var st: Station = Game.session.stations.get(station_uid)
+	if st != null:
+		for rid in st.recipes():
+			out.append([String(rid), Loc.t(String(Game.db.recipes[rid]["name_key"]))])
+	return out
+
+## Same flat portrait as the contacts network.
+func _draw_face(c: Control, look: Dictionary) -> void:
+	ContactsGraph.portrait(c, c.size / 2.0, c.size.x * 0.42, look)
 
 func _refresh_recipes() -> void:
 	var s := Game.session

@@ -8,6 +8,7 @@ enum Complaint { NONE, OPEN, REFUNDED, IGNORED }
 var id: int = 0
 var customer: String = ""
 var family: String = "lumen"
+var product: String = ""     # optional: one specific product of the family
 var qty: int = 1
 var price: int = 10          # per unit
 var min_quality: int = 0
@@ -30,7 +31,7 @@ func is_open() -> bool:
 	return status == Status.OFFERED or status == Status.ACCEPTED
 
 func to_dict() -> Dictionary:
-	return {"id": id, "c": customer, "fam": family, "qty": qty, "price": price, "minq": min_quality, "fx": req_effect,
+	return {"id": id, "c": customer, "fam": family, "prod": product, "qty": qty, "price": price, "minq": min_quality, "fx": req_effect,
 		"spot": spot, "at": offered_at, "by": respond_by, "ws": window_start, "we": window_end, "st": status,
 		"ctr": countered, "cmp": complaint, "ref": refund, "cmpu": complaint_until}
 
@@ -39,6 +40,7 @@ static func from_dict(d: Dictionary) -> Deal:
 	x.id = int(d.get("id", 0))
 	x.customer = String(d.get("c", ""))
 	x.family = String(d.get("fam", "lumen"))
+	x.product = String(d.get("prod", ""))
 	x.qty = int(d.get("qty", 1))
 	x.price = int(d.get("price", 10))
 	x.min_quality = int(d.get("minq", 0))

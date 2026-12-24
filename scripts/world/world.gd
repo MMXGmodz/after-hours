@@ -23,6 +23,10 @@ var vat_glow: MeshInstance3D
 var desk_light: OmniLight3D
 var _fx_t := 0.0
 var nav: NavGraph
+var garage: Garage
+var car_node: Interactable
+var staff_views: Dictionary = {}  # worker id -> [Node3D, station uid]
+var _staff_t := 0.0
 var passersby: Array = []
 ## Building footprints for the phone map: [Rect2 (x,z), Color, label].
 var map_rects: Array = []
@@ -37,7 +41,11 @@ func _ready() -> void:
 	_build_city()
 	_build_room()
 	_build_shop()
+	garage = Garage.new()
+	add_child(garage)
+	garage.build(self)
 	_build_spots()
+	_build_dealer()
 	player = Player.new()
 	add_child(player)
 	player.global_position = ROOM + Vector3(0, 0.1, 1.5)
@@ -51,12 +59,26 @@ func _ready() -> void:
 	add_child(ui)
 	ui.build(player, self)
 	player.set_input_enabled(true)
-	Game.session.equipment_changed.connect(func(_slot: String) -> void: _refresh_equipment())
+	Game.session.equipment_changed.connect(func(slot: String) -> void:
+		_refresh_equipment()
+		if slot == "vehicle":
+			_refresh_car())
+	player.car_exit_requested.connect(_exit_car)
+	_refresh_car()
 	Game.session.rank_up.connect(func(_r: int) -> void: Sfx.play(self, "done"))
 	_refresh_equipment()
 
 func store_state() -> void:
 	if player != null and Game.session != null:
+		if player.ride == "car":
+			# save as parked, with the player standing beside the driver door
+			var p := player.global_position
+			Game.session.park_car(p.x, p.z, player.rotation.y)
+			var st := player.save_state()
+			var side: Vector3 = player.transform.basis.x * -1.7
+			st["pos"] = [p.x + side.x, p.y, p.z + side.z]
+			Game.session.flags["player_state"] = st
+			return
 		Game.session.flags["player_state"] = player.save_state()
 
 func _process(delta: float) -> void:
@@ -68,6 +90,7 @@ func _process(delta: float) -> void:
 	_update_lighting()
 	_update_station_fx(delta)
 	_update_markers()
+	_update_staff_views(delta)
 
 # ------------------------------------------------------------------ environment
 func _build_environment() -> void:
@@ -143,6 +166,10 @@ func _build_city() -> void:
 	_bld(Vector3(20, 10, 10), Vector3(-31, 5, 16), Color(0.14, 0.12, 0.2))
 	_bld(Vector3(22, 7, 6), Vector3(4, 3.5, 15), Color(0.2, 0.2, 0.22))
 	_bld(Vector3(6, 12, 6), Vector3(18, 6, 15), Color(0.18, 0.2, 0.25))
+	# Dima's flat beside the mural block
+	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(13.6, 1.15, 11.95), Color(0.3, 0.6, 0.4), false, 0.6)
+	# Noor's door in the north-east block
+	Geo.box(self, Vector3(1.4, 2.3, 0.1), Vector3(32, 1.15, -7.95), Color(0.85, 0.85, 0.95), false, 0.6)
 	# crosswalks
 	for cx in [-44, -20, 8, 28]:
 		for i in 6:
@@ -250,6 +277,13 @@ func _build_room() -> void:
 	for i in 3:
 		Geo.box(locker, Vector3(0.9, 0.55, 0.04), Vector3(0, 0.35 + i * 0.6, 0.26), Color(0.45, 0.5, 0.55), false)
 	Geo.box(locker, Vector3(0.12, 0.12, 0.05), Vector3(0.35, 1.75, 0.27), UIKit.ACCENT, false, 2.0)
+	# cash machine on the laundromat wall
+	var atm := _interactable(Vector3(-11.9, 0, -8.2), Vector3(0.8, 1.8, 0.5), "prompt.atm", {})
+	Geo.box(atm, Vector3(0.8, 1.8, 0.45), Vector3(0, 0.9, 0), Color(0.22, 0.24, 0.28), false)
+	Geo.box(atm, Vector3(0.5, 0.35, 0.04), Vector3(0, 1.35, 0.24), Color(0.3, 0.75, 1.0), false, 1.4)
+	Geo.box(atm, Vector3(0.5, 0.2, 0.1), Vector3(0, 1.0, 0.27), Color(0.15, 0.15, 0.17), false)
+	Geo.label(atm, "ATM", Vector3(0, 1.95, 0.24), 56, UIKit.ACCENT)
+	atm.action_cb = func(_p: Node) -> void: ui.open_bank()
 	locker.action_cb = func(_p: Node) -> void:
 		var st: Dictionary = Game.session.storages["laundry_drop"]
 		ui.open_container(st["inv"], Loc.t("station.drop_locker"))
@@ -384,6 +418,81 @@ func _build_shop() -> void:
 	var counter_use := _interactable(SHOP + Vector3(0, 0, -1.0), Vector3(5.0, 1.2, 0.3), "prompt.shop", {})
 	counter_use.action_cb = keeper.action_cb
 
+# ------------------------------------------------------------------ vehicles
+const DEALER := Vector3(41.5, 0, 9.6)
+
+## "Pier Motors": a kiosk on the pier with a board and scooter on display.
+func _build_dealer() -> void:
+	Geo.box(self, Vector3(3.0, 0.12, 2.0), DEALER + Vector3(0, 0.06, -0.2), Color(0.25, 0.25, 0.28), false)
+	Geo.box(self, Vector3(3.0, 2.6, 0.12), DEALER + Vector3(0, 1.3, 0.9), Color(0.2, 0.2, 0.24))
+	Geo.box(self, Vector3(3.2, 0.12, 2.2), DEALER + Vector3(0, 2.66, -0.2), Color(0.85, 0.35, 0.2), false, 0.4)
+	Geo.label(self, "PIER MOTORS", DEALER + Vector3(0, 3.05, -1.25), 72, Color(1.0, 0.6, 0.3)).rotation.y = PI
+	var board := ItemModels.build(self, "skateboard")
+	board.position = DEALER + Vector3(-0.9, 0.14, -0.4)
+	board.scale = Vector3.ONE * 2.0
+	board.rotation.y = 0.4
+	var sc := ItemModels.build(self, "escooter")
+	sc.position = DEALER + Vector3(0.9, 0.12, -0.3)
+	sc.scale = Vector3.ONE * 3.0
+	sc.rotation.y = -0.5
+	var keeper := _interactable(DEALER + Vector3(0, 0.12, 0.3), Vector3(1.0, 1.8, 0.8), "prompt.dealer", {})
+	Character.build(keeper, {"skin": "#a8774f", "shirt": "#c85a2a", "pants": "#2a2a34", "hair": "#1a1a1a", "hair_style": "short", "height": 1.8, "lids": 0.2})
+	keeper.rotation.y = PI
+	Geo.label(keeper, "Pier Motors", Vector3(0, 2.3, 0), 44, Color(1.0, 0.75, 0.5), true)
+	keeper.action_cb = func(_p: Node) -> void: ui.open_vehicles()
+
+## Show the parked car (with a trunk you can open) where it was left.
+func _refresh_car() -> void:
+	var s := Game.session
+	if not s.vehicles.has("car") or player.ride == "car":
+		if car_node != null:
+			car_node.queue_free()
+			car_node = null
+		return
+	var st: Dictionary = s.vehicles["car"]
+	var pos: Array = st.get("pos", [44.0, -3.6])
+	if car_node == null:
+		car_node = Interactable.new()
+		car_node.prompt_key = "prompt.car"
+		add_child(car_node)
+		car_node.setup_shape(Vector3(1.8, 1.4, 3.9))
+		(car_node.get_child(0) as CollisionShape3D).position.y = 0.7
+		ItemModels.build(car_node, "car").scale = Vector3.ONE * 10.0
+		var trunk := Interactable.new()
+		trunk.prompt_key = "prompt.trunk"
+		trunk.position = Vector3(0, 0, 2.05)
+		car_node.add_child(trunk)
+		trunk.setup_shape(Vector3(1.5, 0.9, 0.3))
+		(trunk.get_child(0) as CollisionShape3D).position.y = 0.6
+		trunk.action_cb = func(_p: Node) -> void:
+			var inv: Inventory = Game.session.storages["car_trunk"]["inv"]
+			ui.open_container(inv, Loc.t("station.car_trunk"))
+		car_node.action_cb = func(_p: Node) -> void: _enter_car()
+	car_node.global_position = Vector3(float(pos[0]), 0.0, float(pos[1]))
+	car_node.rotation.y = float(st.get("yaw", 0.0))
+
+func _enter_car() -> void:
+	if car_node == null:
+		return
+	if player.ride != "":
+		player._set_ride("")
+	var pos := car_node.global_position
+	var yaw := car_node.rotation.y
+	car_node.queue_free()
+	car_node = null
+	player.enter_car(pos, yaw)
+	Sfx.play(self, "door")
+
+func _exit_car() -> void:
+	var p := player.global_position
+	var yaw := player.rotation.y
+	if not player.exit_car():
+		Game.session.toast.emit(Loc.t("toast.car_exit_blocked"))
+		return
+	Game.session.park_car(p.x, p.z, yaw)
+	_refresh_car()
+	Sfx.play(self, "door")
+
 # ------------------------------------------------------------------ meeting spots
 func _build_spots() -> void:
 	for pname in ["club_door", "mural_wall", "pier"]:
@@ -461,6 +570,45 @@ func _interactable(pos: Vector3, size: Vector3, key: String, args: Dictionary) -
 	it.setup_shape(size)
 	(it.get_child(0) as CollisionShape3D).position.y = size.y / 2.0
 	return it
+
+# ------------------------------------------------------------------ staff
+## Where a worker stands for each station (in front of it, facing it).
+func station_stand_pos(uid: String) -> Vector3:
+	match uid:
+		"room_vat": return ROOM + Vector3(-3.0, 0, -1.3)
+		"room_bench": return ROOM + Vector3(0.6, 0, -2.0)
+		"room_desk": return ROOM + Vector3(3.3, 0, 1.0)
+		"garage_sieve": return Garage.CENTER + Vector3(-3.0, 0, -2.0)
+		"garage_freezer": return Garage.CENTER + Vector3(0, 0, -2.4)
+		"garage_press": return Garage.CENTER + Vector3(3.0, 0, -2.0)
+	return Vector3.INF
+
+func _update_staff_views(delta: float) -> void:
+	_staff_t += delta
+	if _staff_t < 0.5:
+		return
+	_staff_t = 0.0
+	var s := Game.session
+	for wid in staff_views.keys():
+		var v: Array = staff_views[wid]
+		if not s.staff.has(wid) or String(s.staff[wid]["station"]) != String(v[1]):
+			(v[0] as Node3D).queue_free()
+			staff_views.erase(wid)
+	for wid in s.staff:
+		var uid := String(s.staff[wid]["station"])
+		if uid == "" or staff_views.has(wid):
+			continue
+		var pos := station_stand_pos(uid)
+		if pos == Vector3.INF:
+			continue
+		var holder := Node3D.new()
+		add_child(holder)
+		holder.position = pos
+		Character.build(holder, Game.db.workers[wid].get("look", {}))
+		# characters face -Z; stations are further in -Z, except the desk
+		if uid == "room_desk":
+			holder.rotation.y = PI
+		staff_views[wid] = [holder, uid]
 
 # ------------------------------------------------------------------ flow
 func back_to_menu() -> void:

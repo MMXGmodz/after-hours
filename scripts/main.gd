@@ -8,6 +8,7 @@ var world: World
 var smoke_seconds: float = -1.0
 var screenshot_path: String = ""
 var shots_dir: String = ""
+var content_only := false
 var ui_only := false
 var _t: float = 0.0
 
@@ -22,8 +23,13 @@ func _ready() -> void:
 		elif a.begins_with("--ui-shots="):
 			shots_dir = a.split("=")[1]
 			ui_only = true
+		elif a.begins_with("--content-shots="):
+			shots_dir = a.split("=")[1]
+			content_only = true
 	if shots_dir != "":
-		if ui_only:
+		if content_only:
+			_run_content_shots()
+		elif ui_only:
 			_run_ui_shots()
 		else:
 			_run_shots()
@@ -295,6 +301,103 @@ func _run_ui_shots() -> void:
 	get_tree().paused = false
 	get_tree().quit()
 
+## Tour of the content wave: workshop, hash line, bank, bag, staff,
+## Pier Motors, riding and the car with its trunk.
+func _run_content_shots() -> void:
+	Game.new_session("ci_content_shots", 779)
+	_start_world()
+	var s := Game.session
+	var p := world.player
+	s.add_xp(900)
+	s.wallet.earn(6000, "debug", "shots")
+	while not s.shop_open():
+		s.advance_minutes(30)
+	await _wait(2.5)
+	var f := IconFactory.instance()
+	var tries := 0
+	while f != null and (not f._queue.is_empty() or f._busy != "") and tries < 300:
+		await _wait(0.2)
+		tries += 1
+	for r in [s.rent_property("garage"), s.buy_equipment("sieve_basic"), s.buy_equipment("freezer_basic"), s.buy_equipment("press_basic"), s.buy_equipment("bag_large")]:
+		if not r["ok"]:
+			print("content shots: ", r["err"])
+	await _wait(0.5)
+	p.global_position = Garage.CENTER + Vector3(0, 0.1, 3.4)
+	p.rotation.y = 0.0
+	p.head.rotation.x = -0.15
+	await _wait(0.8)
+	await _shot("c_01_workshop")
+	var sieve: Station = s.stations["garage_sieve"]
+	sieve.input.add("haze_herb", 4, 70)
+	world.ui.open_station(sieve)
+	await _shot("c_02_sieve")
+	world.ui.current.close()
+	s.player_inv.add("haze_sift", 3, 62)
+	s.player_inv.add("frost_sift", 2, 84)
+	s.player_inv.add("static_sift", 2, 92)
+	s.player_inv.add("haze_mousse", 1, 98)
+	s.player_inv.add("haze_block", 4, 40)
+	s.player_inv.add("haze_oil", 3, 70, "amber")
+	world.ui.open_bag()
+	await _shot("c_03_bag_hash")
+	world.ui.current.close()
+	world.ui.open_bank()
+	await _shot("c_04_bank")
+	world.ui.current.close()
+	s.hire("lena")
+	s.assign("lena", "garage_sieve", "sift_haze", "garage_rack")
+	s.advance_minutes(2)
+	world.ui.open_phone()
+	(world.ui.current as PhonePanel).tabs.current_tab = 8
+	await _shot("c_05_phone_staff")
+	world.ui.current.close()
+	p.global_position = Garage.CENTER + Vector3(-1.0, 0.1, 0.0)
+	p.look_at(Garage.CENTER + Vector3(-3.0, 1.0, -3.0), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	await _wait(1.0)
+	await _shot("c_06_worker_at_sieve")
+	p.global_position = World.DEALER + Vector3(-1.5, 0.1, -5.0)
+	p.look_at(World.DEALER + Vector3(0, 1.2, 0), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	p.head.rotation.x = 0.0
+	await _wait(0.8)
+	await _shot("c_07_pier_motors")
+	world.ui.open_vehicles()
+	await _shot("c_08_dealer_panel")
+	for vid in ["skateboard", "escooter", "car"]:
+		(world.ui.current as VehiclePanel)._buy(vid)
+	await _shot("c_09_dealer_bought")
+	world.ui.current.close()
+	p.global_position = Vector3(20, 0.1, -2.0)
+	p.rotation.y = -PI / 2
+	p.toggle_ride()
+	p.head.rotation.x = -0.55
+	await _wait(1.0)
+	await _shot("c_10_escooter")
+	p.toggle_ride()
+	p.head.rotation.x = 0.0
+	(s.storages["car_trunk"]["inv"] as Inventory).add("haze_herb", 10, 60)
+	(s.storages["car_trunk"]["inv"] as Inventory).add("frost_pack", 4)
+	p.global_position = Vector3(39.5, 0.1, -1.5)
+	p.look_at(Vector3(44, 0.5, -3.6), Vector3.UP)
+	p.rotation.x = 0.0
+	p.rotation.z = 0.0
+	await _wait(0.8)
+	await _shot("c_11_car_parked")
+	for c in world.car_node.get_children():
+		if c is Interactable:
+			(c as Interactable).interact(p)
+	await _shot("c_12_trunk")
+	world.ui.current.close()
+	world._enter_car()
+	p.rotation.y = PI / 2
+	await _wait(1.0)
+	await _shot("c_13_driving")
+	get_tree().paused = false
+	get_tree().quit()
+
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
@@ -318,7 +421,7 @@ func _e2e_m2(s: GameSession) -> Array:
 		fails.append("desk purchase / desk visible")
 	world.ui.open_phone()
 	var ph := world.ui.current as PhonePanel
-	if ph.tabs.get_tab_count() != 8:
+	if ph.tabs.get_tab_count() != 9:
 		fails.append("phone tabs: %d" % ph.tabs.get_tab_count())
 	for i in ph.tabs.get_tab_count():
 		ph.tabs.current_tab = i

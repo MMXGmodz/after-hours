@@ -32,8 +32,11 @@ func kind() -> String:
 func is_busy() -> bool:
 	return not job.is_empty()
 
+## Recipes this station can run: same kind, and the station's tier is at
+## least the recipe's min_tier (e.g. the static sieve needs the pro sieve).
 func recipes() -> Array:
-	return db.recipes_for_kind(kind())
+	var tier := int(definition().get("tier", 1))
+	return db.recipes_for_kind(kind()).filter(func(rid): return int(db.recipes[rid].get("min_tier", 0)) <= tier)
 
 ## How many batches of recipe could start with the current input.
 func possible_batches(recipe_id: String) -> int:
@@ -113,6 +116,9 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 	if r.is_empty() or String(r.get("station_kind", "")) != kind():
 		last_error = "err.recipe_invalid"
 		return false
+	if not (recipe_id in recipes()):
+		last_error = "err.station_tier"
+		return false
 	var possible := possible_batches(recipe_id)
 	if batches < 0:
 		batches = possible
@@ -142,15 +148,25 @@ func start(recipe_id: String, batches: int = -1, quality_bonus: int = 0) -> bool
 		if src != "":
 			# Each output unit inherits quality + variant of the unit it came
 			# from; "@additive" recipes add the additive's effect on top.
+			# Recipes that turn several source units into fewer outputs
+			# (pressing) average the quality of each batch instead.
 			var groups: Dictionary = {}
-			var units_per_src := float(per) / float(int(r["inputs"][src]))
-			for cv in consumed:
-				var v := Effects.combine(db, String(cv[1]), effect)
-				var key := "%d|%s" % [int(cv[0]), v]
-				groups[key] = float(groups.get(key, 0.0)) + units_per_src
+			var n_src := int(r["inputs"][src])
+			if per % n_src == 0:
+				for cv in consumed:
+					var key := "%d|%s" % [int(cv[0]), Effects.combine(db, String(cv[1]), effect)]
+					groups[key] = int(groups.get(key, 0)) + per / n_src
+			else:
+				for b in batches:
+					var qs := 0
+					for k in n_src:
+						qs += int(consumed[b * n_src + k][0])
+					var v0 := String(consumed[b * n_src][1])
+					var key := "%d|%s" % [int(round(float(qs) / float(n_src))), Effects.combine(db, v0, effect)]
+					groups[key] = int(groups.get(key, 0)) + per
 			for key in groups:
 				var parts: PackedStringArray = String(key).split("|")
-				outputs.append({"id": out_id, "qty": int(round(float(groups[key]))), "q": int(parts[0]), "v": parts[1]})
+				outputs.append({"id": out_id, "qty": int(groups[key]), "q": int(parts[0]), "v": parts[1]})
 		else:
 			var q: int = clampi(int(r.get("base_quality", 50)) + int(def.get("quality_bonus", 0)) + quality_bonus, 0, 100)
 			outputs.append({"id": out_id, "qty": per * batches, "q": q})

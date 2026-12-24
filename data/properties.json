@@ -1,0 +1,9 @@
+{
+  "garage": {
+    "name_key": "property.garage",
+    "deposit": 350,
+    "rent_per_day": 40,
+    "min_rank": 2,
+    "storage": "garage_rack"
+  }
+}

@@ -142,43 +142,46 @@ func _draw() -> void:
 			draw_arc(p, R_NODE + 4.0, 0, TAU, 40, UIKit.ACCENT2.darkened(0.2), 3.0, true)
 		_text(font, p + Vector2(0, R_NODE + 16.0), Game.session.contact_name(String(id)).split(" ")[0], 15, UIKit.TEXT)
 
-## Small flat portrait from the same look data the 3D characters use.
 func _portrait(p: Vector2, look: Dictionary) -> void:
+	ContactsGraph.portrait(self, p, R_NODE, look)
+
+## Small flat portrait from the same look data the 3D characters use.
+static func portrait(ci: CanvasItem, p: Vector2, rn: float, look: Dictionary) -> void:
 	var shirt := Color(String(look.get("shirt", "#444455")))
 	var skin := Color(String(look.get("skin", "#d8a878")))
 	var hair := Color(String(look.get("hair", "#2a2020")))
-	draw_circle(p, R_NODE, Color(0.1, 0.12, 0.18))
+	ci.draw_circle(p, rn, Color(0.1, 0.12, 0.18))
 	# shoulders: the lower segment of the round frame
 	var sh := PackedVector2Array()
 	var a0 := asin(0.42)
 	for i in 17:
 		var a := lerpf(a0, PI - a0, float(i) / 16.0)
-		sh.append(p + Vector2(cos(a), sin(a)) * (R_NODE - 1.0))
-	draw_colored_polygon(sh, shirt)
+		sh.append(p + Vector2(cos(a), sin(a)) * (rn - 1.0))
+	ci.draw_colored_polygon(sh, shirt)
 	# head
-	var hc := p + Vector2(0, -R_NODE * 0.12)
-	draw_circle(hc, R_NODE * 0.5, skin)
+	var hc := p + Vector2(0, -rn * 0.12)
+	ci.draw_circle(hc, rn * 0.5, skin)
 	var style := String(look.get("hair_style", "short"))
 	if style != "bald":
 		var pts := PackedVector2Array()
 		for i in 13:
 			var a := PI + PI * float(i) / 12.0
-			pts.append(hc + Vector2(cos(a), sin(a) * 0.8) * R_NODE * 0.54)
-		pts.append(hc + Vector2(R_NODE * 0.54, R_NODE * 0.02))
-		draw_colored_polygon(pts, hair)
+			pts.append(hc + Vector2(cos(a), sin(a) * 0.8) * rn * 0.54)
+		pts.append(hc + Vector2(rn * 0.54, rn * 0.02))
+		ci.draw_colored_polygon(pts, hair)
 		if style == "long":
-			draw_rect(Rect2(hc + Vector2(-R_NODE * 0.56, -R_NODE * 0.05), Vector2(R_NODE * 0.18, R_NODE * 0.55)), hair)
-			draw_rect(Rect2(hc + Vector2(R_NODE * 0.38, -R_NODE * 0.05), Vector2(R_NODE * 0.18, R_NODE * 0.55)), hair)
+			ci.draw_rect(Rect2(hc + Vector2(-rn * 0.56, -rn * 0.05), Vector2(rn * 0.18, rn * 0.55)), hair)
+			ci.draw_rect(Rect2(hc + Vector2(rn * 0.38, -rn * 0.05), Vector2(rn * 0.18, rn * 0.55)), hair)
 	if look.has("cap"):
-		draw_rect(Rect2(hc + Vector2(-R_NODE * 0.55, -R_NODE * 0.5), Vector2(R_NODE * 1.1, R_NODE * 0.22)), Color(String(look["cap"])))
+		ci.draw_rect(Rect2(hc + Vector2(-rn * 0.55, -rn * 0.5), Vector2(rn * 1.1, rn * 0.22)), Color(String(look["cap"])))
 	var eye := Color(0.08, 0.08, 0.1)
-	draw_circle(hc + Vector2(-R_NODE * 0.18, R_NODE * 0.05), R_NODE * 0.07, eye)
-	draw_circle(hc + Vector2(R_NODE * 0.18, R_NODE * 0.05), R_NODE * 0.07, eye)
+	ci.draw_circle(hc + Vector2(-rn * 0.18, rn * 0.05), rn * 0.07, eye)
+	ci.draw_circle(hc + Vector2(rn * 0.18, rn * 0.05), rn * 0.07, eye)
 	if bool(look.get("beard", false)):
-		draw_circle(hc + Vector2(0, R_NODE * 0.3), R_NODE * 0.25, hair)
+		ci.draw_circle(hc + Vector2(0, rn * 0.3), rn * 0.25, hair)
 	if bool(look.get("glasses", false)):
-		draw_arc(hc + Vector2(-R_NODE * 0.18, R_NODE * 0.05), R_NODE * 0.13, 0, TAU, 12, Color(0.9, 0.9, 0.95), 1.5)
-		draw_arc(hc + Vector2(R_NODE * 0.18, R_NODE * 0.05), R_NODE * 0.13, 0, TAU, 12, Color(0.9, 0.9, 0.95), 1.5)
+		ci.draw_arc(hc + Vector2(-rn * 0.18, rn * 0.05), rn * 0.13, 0, TAU, 12, Color(0.9, 0.9, 0.95), 1.5)
+		ci.draw_arc(hc + Vector2(rn * 0.18, rn * 0.05), rn * 0.13, 0, TAU, 12, Color(0.9, 0.9, 0.95), 1.5)
 
 func _text(font: Font, center_pos: Vector2, text: String, fs: int, col: Color) -> void:
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

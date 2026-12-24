@@ -65,3 +65,24 @@ func test_serialize_roundtrip() -> void:
 	b.load_array(JSON.parse_string(JSON.stringify(a.to_array())))
 	t.eq(b.count("raw_lumen", 61), 5, "quality kept")
 	t.eq(b.count("vial"), 3, "vials kept")
+
+func test_swap_slots() -> void:
+	var inv := Inventory.new(12, TestHelpers.db())
+	inv.add("resin", 3)
+	inv.swap(0, 10)
+	t.check(inv.get_slot(0) == null, "slot 0 empty")
+	t.eq(inv.get_slot(10).qty, 3, "moved to bag slot")
+
+func test_bag_upgrade_grows_inventory() -> void:
+	var s := TestHelpers.session(4)
+	while s.clock.hour() < 12:
+		s.advance_minutes(30)
+	s.wallet.cash = 1000
+	t.check(s.buy_equipment("bag_small")["ok"], "bag bought")
+	t.eq(s.player_inv.size(), 15, "9 + 6 slots")
+	s.add_xp(400)
+	t.check(s.buy_equipment("bag_large")["ok"], "backpack")
+	t.eq(s.player_inv.size(), 21, "9 + 12 slots")
+	var s2 := GameSession.new(s.db, 1)
+	s2.load_dict(s.to_dict())
+	t.eq(s2.player_inv.size(), 21, "size survives save")

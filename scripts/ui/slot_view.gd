@@ -59,5 +59,5 @@ func set_stack(st: ItemStack) -> void:
 		return
 	_qty.text = "×%d" % st.qty
 	var graded := bool(Game.db.item(st.id).get("has_quality", false)) and icon_px >= 60.0
-	_grade.text = Loc.t(DataDB.quality_grade(st.quality)) if graded else ""
+	_grade.text = Game.db.grade_text(st.id, st.quality) if graded else ""
 	tooltip_text = UIKit.stack_text(st)

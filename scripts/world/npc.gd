@@ -75,4 +75,4 @@ func interact(player: Node) -> void:
 		s.toast.emit(Loc.t("toast.sold", {"money": r["paid"]}))
 	else:
 		Sfx.play(self, "error")
-		s.toast.emit(Loc.t(String(r["err"]), {"qty": x.qty, "grade": Loc.t(DataDB.quality_grade(x.min_quality))}))
+		s.toast.emit(Loc.t(String(r["err"]), {"qty": x.qty, "grade": Game.db.grade_text(x.family, x.min_quality)}))

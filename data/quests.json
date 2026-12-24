@@ -95,6 +95,39 @@
         "type": "customers_unlocked",
         "qty": 5
       }
+    },
+    {
+      "id": "m3_garage",
+      "text_key": "quest.m3_garage",
+      "goal": {
+        "type": "property",
+        "id": "garage"
+      }
+    },
+    {
+      "id": "m3_sieve",
+      "text_key": "quest.m3_sieve",
+      "goal": {
+        "type": "equipment",
+        "id": "sieve_basic"
+      }
+    },
+    {
+      "id": "m3_hash",
+      "text_key": "quest.m3_hash",
+      "goal": {
+        "type": "produced",
+        "item": "haze_block",
+        "qty": 4
+      }
+    },
+    {
+      "id": "m3_worker",
+      "text_key": "quest.m3_worker",
+      "goal": {
+        "type": "staff",
+        "qty": 1
+      }
     }
   ],
   "side": [
@@ -149,6 +182,19 @@
       "reward": {
         "cash": 150,
         "xp": 80
+      }
+    },
+    {
+      "id": "side_wheels",
+      "text_key": "quest.side_wheels",
+      "min_rank": 0,
+      "goal": {
+        "type": "vehicle_owned",
+        "qty": 1
+      },
+      "reward": {
+        "cash": 30,
+        "xp": 20
       }
     }
   ]

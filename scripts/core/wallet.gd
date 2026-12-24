@@ -32,11 +32,28 @@ func spend(amount: int, cat: String, note: String = "", day: int = 0, minute: in
 	_log(-amount, cat, note, day, minute)
 	return true
 
-## For unavoidable costs (rent): takes what's there and returns the unpaid rest.
+func total() -> int:
+	return cash + bank
+
+## Card payment: bank first, cash for the rest. For shops that take cards
+## (equipment, property, vehicles, supplier orders).
+func spend_any(amount: int, cat: String, note: String = "", day: int = 0, minute: int = 0) -> bool:
+	if amount < 0 or cash + bank < amount:
+		return false
+	if amount == 0:
+		return true
+	var from_bank: int = mini(bank, amount)
+	bank -= from_bank
+	cash -= amount - from_bank
+	total_spent += amount
+	_log(-amount, cat, note, day, minute)
+	return true
+
+## For unavoidable costs (rent): bank first, then cash; returns the unpaid rest.
 func charge(amount: int, cat: String, note: String = "", day: int = 0, minute: int = 0) -> int:
-	var paid: int = mini(cash, amount)
+	var paid: int = mini(cash + bank, amount)
 	if paid > 0:
-		spend(paid, cat, note, day, minute)
+		spend_any(paid, cat, note, day, minute)
 	return amount - paid
 
 func deposit(amount: int) -> bool:

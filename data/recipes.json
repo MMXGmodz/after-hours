@@ -94,5 +94,147 @@
     },
     "minutes": 4,
     "quality_from": "raw_pulse"
+  },
+  "sift_haze": {
+    "name_key": "recipe.sift_haze",
+    "station_kind": "sieve",
+    "inputs": {
+      "haze_herb": 3
+    },
+    "outputs": {
+      "haze_sift": 2
+    },
+    "minutes": 40,
+    "base_quality": 45,
+    "minigame": "stir"
+  },
+  "sift_premium": {
+    "name_key": "recipe.sift_premium",
+    "station_kind": "sieve",
+    "inputs": {
+      "haze_herb": 5
+    },
+    "outputs": {
+      "haze_premium": 1
+    },
+    "minutes": 60,
+    "base_quality": 68,
+    "minigame": "stir"
+  },
+  "infuse_haze": {
+    "name_key": "recipe.infuse_haze",
+    "station_kind": "sieve",
+    "inputs": {
+      "haze_sift": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "haze_sift": 2
+    },
+    "minutes": 25,
+    "quality_from": "haze_sift",
+    "per_batch_time": false
+  },
+  "static_sift": {
+    "name_key": "recipe.static_sift",
+    "station_kind": "sieve",
+    "inputs": {
+      "frost_sift": 2
+    },
+    "outputs": {
+      "static_sift": 1
+    },
+    "minutes": 30,
+    "quality_from": "frost_sift",
+    "min_tier": 2
+  },
+  "press_block": {
+    "name_key": "recipe.press_block",
+    "station_kind": "press",
+    "inputs": {
+      "haze_sift": 2
+    },
+    "outputs": {
+      "haze_block": 1
+    },
+    "minutes": 15,
+    "quality_from": "haze_sift"
+  },
+  "press_wax": {
+    "name_key": "recipe.press_wax",
+    "station_kind": "press",
+    "inputs": {
+      "fresh_frost": 2
+    },
+    "outputs": {
+      "haze_wax": 1
+    },
+    "minutes": 25,
+    "quality_from": "fresh_frost"
+  },
+  "freeze_sift": {
+    "name_key": "recipe.freeze_sift",
+    "station_kind": "freezer",
+    "inputs": {
+      "haze_herb": 3,
+      "frost_pack": 1
+    },
+    "outputs": {
+      "frost_sift": 2
+    },
+    "minutes": 50,
+    "base_quality": 58
+  },
+  "freeze_fresh": {
+    "name_key": "recipe.freeze_fresh",
+    "station_kind": "freezer",
+    "inputs": {
+      "fresh_herb": 2,
+      "frost_pack": 1
+    },
+    "outputs": {
+      "fresh_frost": 2
+    },
+    "minutes": 60,
+    "base_quality": 62
+  },
+  "infuse_fresh": {
+    "name_key": "recipe.infuse_fresh",
+    "station_kind": "freezer",
+    "inputs": {
+      "fresh_frost": 2,
+      "@additive": 1
+    },
+    "outputs": {
+      "fresh_frost": 2
+    },
+    "minutes": 30,
+    "quality_from": "fresh_frost",
+    "per_batch_time": false
+  },
+  "fill_oil": {
+    "name_key": "recipe.fill_oil",
+    "station_kind": "bench",
+    "inputs": {
+      "haze_wax": 1,
+      "cartridge": 2
+    },
+    "outputs": {
+      "haze_oil": 2
+    },
+    "minutes": 6,
+    "quality_from": "haze_wax"
+  },
+  "press_mousse": {
+    "name_key": "recipe.press_mousse",
+    "station_kind": "press",
+    "inputs": {
+      "frost_sift": 3
+    },
+    "outputs": {
+      "haze_mousse": 2
+    },
+    "minutes": 35,
+    "quality_from": "frost_sift"
   }
 }

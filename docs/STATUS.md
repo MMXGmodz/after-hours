@@ -60,8 +60,21 @@ Stand: 2026-12-21 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
 - Toasts werden ausgeblendet, solange ein Menü offen ist (sie lagen vorher über den Fenstern).
 - Geprüft: 7 neue Tests (Warenkorb, Vorschau, Entdeckt-Abfrage), UI-Screenshot-Tour (`-- --ui-shots=DIR`, 7 Bilder) und die bisherige Tour (18 Bilder) unter Xvfb/OpenGL. Auf echter Grafikkarte/Windows **nicht getestet**.
 
+## Inhaltswelle (nach Bedien-Pass, eigener PR) – M3: 5/9 geprüft
+Leons Wunschliste vom 21.12. Entscheidung Leon: echte Produktnamen, Herstellung bleibt abstrakt (Station + Zutaten, keine realen Verfahren).
+- Hash-Linie (Familie „haze“): Drysift, Premium Drysift, Frozen, Static (nur Profi-Sieb), WPFF, Hash, Wax, La Mousse, THC-Liquid. Qualität als Sterne 1★–6★; Kunden Dima und Noor wollen bestimmte Produkte, Deals nennen das Produkt.
+- Werkhalle (Garage) zum Mieten (Kaution 350 $, 40 $/Tag) mit Siebtisch, Kältebox, Presse (Basis/Profi) und Hallenregal.
+- Neue Zusätze und Effekte (Chill, Amber, Ember) plus 4 neue Reaktionen.
+- Bargeld + Konto: Geldautomat, tägliches Einzahllimit (steigt mit Rang), Ausrüstung/Miete/Fahrzeuge per Karte (erst Konto, dann Bargeld).
+- Mitarbeiter (Mo, Lena, Rafi): Station + Rezept + Lager zuweisen, Lohn jeden Morgen, ohne Lohn kündigen sie. Stehen sichtbar an ihrer Station.
+- Taschen (+6/+12 Plätze, Taste I), Profi-Abfüllbank, Profi-Presse.
+- Fahrzeuge bei **Pier Motors** am Pier: Skateboard und E-Scooter (Taste F auf/ab), Auto „Kestrel“ (ab Rang 2) zum Fahren (W/S Gas, A/D lenken, F aussteigen) mit 16-Platz-Kofferraum; Parkplatz und Kofferraum werden gespeichert.
+
+M3-Abnahme (aus ROADMAP): ✓ Immobilie mieten (Werkhalle), ✓ Mitarbeiter mit Station/Lager/Lohn, ✓ Bankkonto, ✓ Skateboard + erstes Fahrzeug, ✓ Buchhaltung (Ledger + Finanzen-Tab). Offen: freies Platzieren von Geräten, Transport/Reinigungs-Rollen, Provisionshändler, zweites Viertel mit Ruf pro Viertel.
+- Geprüft: 18 neue Tests (Hash-Linie 6, Personal 4, Fahrzeuge 4, Geld 2, Inventar 2), Inhalts-Screenshot-Tour (`-- --content-shots=DIR`, 13 Bilder) unter Xvfb/OpenGL. Fahrgefühl, Kollision des Autos mit Gebäuden und alles auf Windows/echter Grafikkarte: **nicht getestet**.
+
 ## Letzter Testlauf
-- `tools/run_tests.sh`: 59/59 Unit-/Smoke-/Bot-Tests (Stand Bedien-Pass; vorher 52/52), E2E OK (M1- und M2-Teil), Weltlauf OK.
+- `tools/run_tests.sh`: 77/77 Unit-/Smoke-/Bot-Tests (Stand Inhaltswelle; Bedien-Pass 59/59), E2E OK (M1- und M2-Teil), Weltlauf OK.
 - Visuelle Prüfung: Screenshot-Tour mit 15 Bildern (M1 + Lötplatz, Inventar mit Varianten, Handy-Karte, Rezeptbuch, Lieferant, Aufträge, Park) unter Xvfb/OpenGL gerendert.
 - Bot-Kennzahlen (Seed 4711, 10 Tage): Endkasse 3837 $, Rang 3, 65 Deals, Tagesgewinn ab Tag 5 ca. 190–590 $.
 
@@ -71,8 +84,9 @@ Stand: 2026-12-21 · Engine: Godot 4.8 stable · Build: `0.2.0-m2`
 - „Ruf pro Viertel“ ist nach M3 verschoben, weil es erst ein Viertel gibt.
 - Der Bot findet in 10 Tagen nur 2 Mischungen; die Hauptaufgabe „3 Mischungen entdecken“ braucht gezieltes Ausprobieren.
 - Keine Musik (nur prozedurale Effekte). Grafik ist bewusst prozedurale Low-Poly-Platzhaltergeometrie.
-- Bank, Mitarbeiter, Immobilienkauf, Polizei, Rivalen, Fahrzeuge: noch nicht begonnen (M2–M4).
+- Polizei, Rivalen, Immobilienkauf (nur Miete), freies Platzieren: noch nicht begonnen (M3–M4).
+- Autofahren ist bewusst einfach (keine Physik-Federung, keine Verkehrs-NPCs).
 
 ## Nächster Schritt
-M2 abschließen mit einer dritten Produktfamilie, dann M3 (Immobilien, Mitarbeiter, Händler, zweites Viertel).
+Rest von M3: Provisionshändler, freies Platzieren, zweites Viertel mit Ruf pro Viertel.
 Offen aus M1: Windows-Build auf echter Hardware starten.

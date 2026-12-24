@@ -1,0 +1,5 @@
+{
+  "skateboard": {"name_key": "vehicle.skateboard", "price": 90, "speed": 8.5, "kind": "ride", "min_rank": 0},
+  "escooter": {"name_key": "vehicle.escooter", "price": 260, "speed": 11.0, "kind": "ride", "min_rank": 1},
+  "car": {"name_key": "vehicle.car", "price": 1800, "speed": 15.0, "kind": "car", "min_rank": 2, "trunk_slots": 16, "park": [44.0, -3.6]}
+}

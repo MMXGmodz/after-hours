@@ -1,0 +1,8 @@
+{
+  "mo": {"name": "Mo Akande", "bio_key": "worker.mo.bio", "wage": 60, "quality_bonus": 0, "interval": 20, "min_rank": 2,
+    "look": {"skin": "#6b4630", "shirt": "#e0a030", "pants": "#2a2a33", "hair": "#111111", "hair_style": "short", "height": 1.76, "lids": 0.2}},
+  "lena": {"name": "Lena Brook", "bio_key": "worker.lena.bio", "wage": 95, "quality_bonus": 6, "interval": 12, "min_rank": 2,
+    "look": {"skin": "#f0c8a8", "shirt": "#3a8a7a", "pants": "#30303a", "hair": "#b0502a", "hair_style": "bun", "height": 1.66, "lids": 0.1, "glasses": true}},
+  "rafi": {"name": "Rafi Okon", "bio_key": "worker.rafi.bio", "wage": 140, "quality_bonus": 12, "interval": 8, "min_rank": 3,
+    "look": {"skin": "#9a6a48", "shirt": "#2a2a30", "pants": "#4a3a2a", "hair": "#222222", "hair_style": "cap", "cap": "#2a6ad0", "height": 1.82, "lids": 0.3, "beard": true}}
+}
