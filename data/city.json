@@ -51,6 +51,10 @@
     "garage_west": {"rect": [-82,-19.4,12,11], "name_key": "property.garage_west"},
     "loft": {"rect": [20.8,-80.6,8.6,11], "name_key": "property.loft"},
     "house": {"rect": [-14,66,13,10.5], "name_key": "property.house"},
+    "motel": {"rect": [-124,-19.4,20,11], "name_key": "property.motel"},
+    "bungalow": {"rect": [-106,66.7,14,10.5], "name_key": "property.bungalow"},
+    "warehouse": {"rect": [-120,-85.9,22,16], "name_key": "property.warehouse"},
+    "mansion": {"rect": [118,-85.9,22,16], "name_key": "property.mansion"},
     "keel": {"rect": [112,32.4,10.5,11.4], "name_key": "map.keel", "secret": true},
     "market": {"rect": [84,31.2,25,12.6], "name_key": "map.market", "secret": true},
     "rv": {"rect": [-94,110,10,7.5], "name_key": "map.rv", "secret": true}

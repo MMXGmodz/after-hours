@@ -7,7 +7,8 @@ extends RefCounted
 
 const HOURS := [22, 4]
 const RANK := 1
-const LOTS := 10
+const LOTS := 12
+const BOOM := ["rdx", "bomb"]      # every open night, one lot each
 const BULK := 0.55             # wholesale share of the street value
 const APP_FEE := 1.2
 const APP_MINUTES := 180
@@ -64,6 +65,8 @@ func stock() -> Array:
 				else:
 					var q := r.randi_range(2, 5) * 10
 					_stock.append({"id": id, "qty": q, "price": maxi(1, int(round(_shop_price(id) * q * r.randf_range(0.6, 0.8))))})
+		for id: String in BOOM:
+			_stock.append({"id": id, "qty": 1, "price": int(s.db.item(id)["base_value"])})
 	return _stock
 
 func is_sold(i: int) -> bool:

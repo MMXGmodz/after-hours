@@ -22,6 +22,8 @@ func setup(p_other: Inventory, p_title: String) -> void:
 	UIKit.label(right, p_title, 18, UIKit.ACCENT)
 	var g2 := InvGrid.new()
 	right.add_child(g2)
-	g2.setup(other, 4)
+	g2.setup(other, 4 if other.size() <= 20 else (5 if other.size() <= 25 else 7))
+	if other.size() > 20:
+		frame.custom_minimum_size.x = 1180
 	g2.slot_clicked.connect(func(i: int, single: bool) -> void:
 		Game.session.transfer(other, i, Game.session.player_inv, 1 if single else -1))

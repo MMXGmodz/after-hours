@@ -22,6 +22,7 @@ var look_only := false
 var fx_only := false
 var guns_only := false
 var goods_only := false
+var home_only := false
 var street_only := false
 var ui_only := false
 var _t: float = 0.0
@@ -61,6 +62,9 @@ func _ready() -> void:
 		elif a.begins_with("--fx-shots="):
 			shots_dir = a.split("=")[1]
 			fx_only = true
+		elif a.begins_with("--home-shots="):
+			shots_dir = a.split("=")[1]
+			home_only = true
 		elif a.begins_with("--goods-shots="):
 			shots_dir = a.split("=")[1]
 			goods_only = true
@@ -93,6 +97,8 @@ func _ready() -> void:
 			_run_look_shots()
 		elif city_only:
 			_run_city_shots()
+		elif home_only:
+			_run_home_shots()
 		elif goods_only:
 			_run_goods_shots()
 		elif guns_only:
@@ -1022,6 +1028,9 @@ func _snap(name: String) -> void:
 
 func _shot(name: String) -> void:
 	await _wait(0.6)
+	for i in 6:      # slow renders: the hand and the slots need a few frames
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(shots_dir.path_join(name + ".png"))
 	print("shot ", name)
@@ -1355,6 +1364,71 @@ func _e2e_goods(s: GameSession) -> Array:
 			fails.append("entrance of %s blocked" % id)
 	return fails
 
+## Buy, place, grow, blow up, light up, ride: the grow and furniture wave.
+func _e2e_home(s: GameSession) -> Array:
+	var fails: Array = []
+	s.wallet.earn(60000, "debug", "e2e")
+	var keep := s.rank
+	s.rank = 4
+	var pl := world.placement
+	for pid in ["motel", "bungalow", "warehouse", "mansion"]:
+		var r := _venue(pid)
+		var c := Rect2(Layout.AREAS[pid]["door"]).get_center()
+		var way := [Vector3(c.x, 0, r.end.y + 1.2), Vector3(c.x, 0, r.end.y - 2.0)]
+		if _blocked_legs(way).is_empty():
+			fails.append("%s is open before renting" % pid)
+		var res := s.rent_property(pid)
+		await _wait(0.2)
+		if not bool(res["ok"]) or not _blocked_legs(way).is_empty():
+			fails.append("%s not open after renting: %s" % [pid, str(res)])
+		var area: Rect2 = Layout.AREAS[pid]["rect"]
+		for uid in world.rentals.items:
+			var e: Array = world.rentals.items[uid]
+			if String(e[3]) == pid:
+				var n: Node3D = e[0]
+				if not area.encloses(Layout.footprint(n.position.x, n.position.z, e[1], Layout.quarter_of(n.rotation.y))):
+					fails.append("%s sticks out of its room" % uid)
+	var mid: Vector2 = Rect2(Layout.AREAS["warehouse"]["rect"]).get_center()
+	world.player.global_position = Vector3(mid.x, 0.1, mid.y + 3.0)
+	world.player.rotation.y = 0.0
+	pl.toggle()
+	for fid in ["grow_tent", "tv", "lamp_led", "mat_2"]:
+		var r := pl.buy_and_hold(fid)
+		await _wait(0.2)
+		if not r["ok"] or not pl._valid:
+			fails.append("cannot place %s (%s)" % [fid, str(r)])
+		pl._place()
+	pl.stop()
+	var tent := ""
+	for k in s.furniture:
+		if String(s.furniture[k]["id"]) == "grow_tent":
+			tent = k
+	for id in ["soil", "seed_og", "watering_can", "bomb", "flashlight"]:
+		s.player_inv.add(id, 1)
+		if id in ["soil", "seed_og", "watering_can"] and not pl.homes.work(tent, id)["ok"]:
+			fails.append("%s does not work on the tent" % id)
+	await _wait(0.2)
+	if (pl.homes.live[tent]["model"] as Node).get_node("Show").get_child_count() < 4:
+		fails.append("the plant is not shown")
+	world.ui.open_grow(tent)
+	await _wait(0.2)
+	await _close_ui()
+	for i in s.player_inv.size():
+		if s.player_inv.get_slot(i) != null and s.player_inv.get_slot(i).id == "bomb":
+			world.gadgets.light_fuse(i)
+			break
+	await _wait(5.0)
+	if world.gadgets.blasts != 1:
+		fails.append("the bomb did not go off")
+	world.gadgets.toggle_torch()
+	await _wait(0.1)
+	if not world.gadgets.torch.visible:
+		fails.append("flashlight stays dark")
+	world.gadgets.toggle_torch()
+	s.police.heat = 0.0
+	s.rank = keep
+	return fails
+
 func _e2e_police(s: GameSession) -> Array:
 	var fails: Array = []
 	s.police.at_least(1)
@@ -1495,6 +1569,282 @@ func _run_goods_shots() -> void:
 	if part in ["", "c"]:
 		await _goods_panels(s)
 	get_tree().quit(0)
+
+## Grow gear, furniture, gadgets and the four new places.
+func _run_home_shots() -> void:
+	var part := OS.get_environment("AH_PART")
+	Game.new_session("ci_home_shots" + part, 795)
+	_start_world()
+	var s := Game.session
+	s.rank = 4
+	s.wallet.bank = 90000
+	s.wallet.cash = 400000
+	s.weather.forced = "clear"
+	s.clock.total_minutes = s.clock.day() * 1440 + 16 * 60
+	await _wait(1.0)
+	world.skies.snap()
+	if part in ["", "a"]:
+		await _home_places(s)
+	if part in ["", "b"]:
+		await _home_rooms(s)
+	if part in ["", "c"]:
+		await _home_panels(s)
+	if part in ["", "d"]:
+		await _home_gadgets(s)
+	if part == "e":
+		await _home_bomb(s)
+	get_tree().quit(0)
+
+func _home_places(s: GameSession) -> void:
+	for pid in ["motel", "bungalow", "warehouse", "mansion"]:
+		var r := _venue(pid)
+		var c := r.get_center()
+		_aim(Vector3(c.x + 5.0, 0.1, r.end.y + (13.0 if pid != "mansion" else 15.0)), Vector3(c.x, 2.6, r.end.y))
+		world.ui.hud.visible = false
+		await _shot("a_%s_0_front" % pid)
+		s.rent_property(pid)
+		var a: Rect2 = Layout.AREAS[pid]["rect"]
+		c = a.get_center()
+		_aim(Vector3(c.x + 0.4, 0.1, a.end.y - 0.7), Vector3(c.x - 0.4, 1.3, a.position.y))
+		await _shot("a_%s_1_inside" % pid)
+		_aim(Vector3(c.x + (0.5 if pid != "warehouse" else 6.0), 0.1, a.end.y - 2.2 if pid != "mansion" else a.position.y + 6.7), Vector3(a.position.x, 0.9, c.y - (0.0 if pid == "mansion" else 1.5)))
+		await _shot("a_%s_2_west" % pid)
+		_aim(Vector3(c.x - (0.5 if pid != "warehouse" else 6.0), 0.1, a.end.y - 2.2 if pid != "mansion" else a.position.y + 6.7), Vector3(a.end.x, 0.9, c.y - (0.0 if pid == "mansion" else 1.5)))
+		await _shot("a_%s_3_east" % pid)
+	s.clock.total_minutes = s.clock.day() * 1440 + 22 * 60
+	world.skies.snap()
+	await _wait(1.5)
+	var m := _venue("motel")
+	_aim(Vector3(m.get_center().x - 3.0, 0.1, m.end.y + 13.0), Vector3(m.get_center().x - 4.0, 3.4, m.end.y))
+	await _shot("a_motel_4_night")
+
+## Put a piece down at floor point (x, z) inside `area`.
+func _set_up(s: GameSession, area: String, fid: String, x: float, z: float, quarter: int, extra: Dictionary = {}) -> String:
+	var r := s.buy_furniture(fid, area, x, z, quarter * PI / 2.0)
+	if not r["ok"]:
+		print("no ", fid, " ", r)
+		return ""
+	var k := String(r["key"])
+	var fd: Dictionary = s.db.furniture[fid]
+	if String(fd.get("layer", "")) == "wall":
+		var w := Layout.wall_spot(area, x, z, Vector2(fd["size"][0], fd["size"][1]))
+		s.furniture[k].merge({"x": w[0], "z": w[1], "yaw": w[2] * PI / 2.0}, true)
+	s.furniture[k].merge(extra, true)
+	return k
+
+func _rebuild_furniture() -> void:
+	var pl := world.placement
+	for k in pl.furn_nodes.keys():
+		(pl.furn_nodes[k] as Node).queue_free()
+		pl.items.erase(k)
+	pl.furn_nodes.clear()
+	pl.sync_furniture()
+	Game.session.grow.forget_surroundings()
+
+func _grow_room(s: GameSession) -> void:
+	s.rent_property("lockup")
+	var a: Rect2 = Layout.AREAS["garage_west"]["rect"]
+	s.rent_property("garage_west")
+	var c := a.get_center()
+	var seeds := ["seed_og", "seed_purple", "seed_cake", "seed_coca", "seed_ape", "seed_crack"]
+	var spots := [["grow_tent", -4.4, 0.2], ["grow_tent", -2.9, 0.2], ["suspension_rack", -0.6, 0.1], ["suspension_rack", 1.4, 0.1], ["grow_tent", 3.2, 0.2]]
+	for i in spots.size():
+		var e: Array = spots[i]
+		var k := _set_up(s, "garage_west", e[0], c.x + e[1], c.y + e[2], 2)
+		s.grow.plants[k] = {"soil": ["soil", "soil_long", "soil_xl"][i % 3], "uses": 2, "seed": seeds[i], "water": 0.8, "growth": [1.0, 0.9, 1.0, 0.75, 0.35][i], "fert": false, "pgr": false, "dry": 0}
+	_set_up(s, "garage_west", "lamp_full", c.x - 0.6, c.y + 0.1, 0)
+	_set_up(s, "garage_west", "lamp_led", c.x + 1.4, c.y + 0.1, 0)
+	_set_up(s, "garage_west", "lamp_halogen", c.x + 2.9, c.y + 2.2, 0)
+	_set_up(s, "garage_west", "ac_unit", c.x + 4.4, c.y + 3.6, 1)
+	_set_up(s, "garage_west", "soil_pourer", c.x + 0.4, c.y + 1.6, 2)
+	_set_up(s, "garage_west", "sprinkler_big", c.x - 3.6, c.y + 1.7, 2)
+	_set_up(s, "garage_west", "sprinkler_pot", c.x + 0.4, c.y - 0.4, 2)
+
+func _home_rooms(s: GameSession) -> void:
+	world.ui.hud.visible = false
+	_grow_room(s)
+	var g: Vector2 = Rect2(Layout.AREAS["garage_west"]["rect"]).get_center()
+	# stations and shelves in the warehouse
+	s.rent_property("warehouse")
+	var a: Rect2 = Layout.AREAS["warehouse"]["rect"]
+	var c := a.get_center()
+	var x := c.x - 7.6
+	for fid in ["st_pack", "st_pack2", "st_mix", "st_chem", "st_oven", "st_cauldron"]:
+		x += float(s.db.furniture[fid]["size"][0]) / 2.0
+		_set_up(s, "warehouse", fid, x, c.y - 1.2, 2)
+		x += float(s.db.furniture[fid]["size"][0]) / 2.0 + 0.35
+	x = c.x - 7.6
+	for fid in ["st_dry", "st_press", "st_spawn", "st_bed", "rack_s", "rack_m", "rack_l"]:
+		x += float(s.db.furniture[fid]["size"][0]) / 2.0
+		var k := _set_up(s, "warehouse", fid, x, c.y + 2.2, 2)
+		x += float(s.db.furniture[fid]["size"][0]) / 2.0 + 0.3
+		if fid.begins_with("rack"):
+			for id in ["soil", "soil_long", "soil_xl", "fertilizer", "pgr", "speed_grow", "jar", "acid", "phosphorus", "iodine", "horse_canister", "haribo_whisky", "v_bar_gold", "v_bar_silver", "bomb", "rdx", "seed_og", "bud_purple", "viagra", "grain_bag"]:
+				(s.storages[k]["inv"] as Inventory).add(id, 1)
+	# a furnished flat in the bungalow and the room
+	s.rent_property("bungalow")
+	var b: Rect2 = Layout.AREAS["bungalow"]["rect"]
+	var bc := b.get_center()
+	x = bc.x + 0.2
+	for fid in ["closet_s", "closet_m", "closet_l", "closet_xl"]:
+		x += float(s.db.furniture[fid]["size"][0]) / 2.0
+		_set_up(s, "bungalow", fid, x, bc.y - 1.3, 2)
+		x += float(s.db.furniture[fid]["size"][0]) / 2.0 + 0.1
+	s.rent_property("mansion")
+	var m: Rect2 = Layout.AREAS["mansion"]["rect"]
+	var mc := m.get_center()
+	var hall := [["table_wood", -3.4, 4.6, 2], ["table_metal", -2.1, 4.6, 2], ["table_plastic", -0.8, 4.6, 2], ["coffee_table", 0.6, 4.6, 2], ["toilet_used", 1.8, 4.6, 2], ["toilet_gold", 2.6, 4.6, 2], ["safe", 3.5, 4.6, 2], ["mat_1", -3.4, 2.2, 0], ["mat_2", -1.6, 2.2, 0], ["rug_persian", 1.4, 2.2, 0]]
+	for e in hall:
+		_set_up(s, "mansion", e[0], mc.x + e[1], mc.y + e[2], e[3])
+	# picture wall
+	s.rent_property("lockup")
+	var l: Rect2 = Layout.AREAS["loft"]["rect"]
+	s.rent_property("loft")
+	var wz := l.position.y + 0.1
+	var lx := l.position.x + 0.9
+	for e in [["art_1", 0.0, 2.2], ["art_2", 1.4, 2.1], ["art_3", 2.6, 2.1], ["art_4", 4.1, 2.1], ["art_5", 5.5, 2.0], ["art_6", 6.6, 2.0], ["sign_wood", 1.5, 1.5], ["sign_metal", 2.7, 1.5], ["wall_lamp_old", 0.0, 1.5], ["wall_lamp_new", 6.7, 1.3], ["clock_wall", 3.7, 1.5], ["wall_shelf", 4.8, 1.3]]:
+		_set_up(s, "loft", e[0], lx + e[1], wz, 0, {"y": e[2]})
+	_rebuild_furniture()
+	await _wait(1.0)
+	_aim(Vector3(g.x - 0.2, 0.1, g.y + 5.0), Vector3(g.x - 0.8, 1.1, g.y))
+	await _shot("b_0_grow")
+	_aim(Vector3(g.x - 3.0, 0.1, g.y + 2.6), Vector3(g.x - 3.6, 1.0, g.y))
+	await _shot("b_1_tents")
+	_aim(Vector3(g.x + 0.4, 0.1, g.y + 2.9), Vector3(g.x + 0.4, 1.1, g.y))
+	await _shot("b_2_racks")
+	_aim(Vector3(c.x - 4.0, 0.1, c.y + 1.2), Vector3(c.x - 4.6, 0.8, c.y - 1.2))
+	await _shot("b_3_stations")
+	_aim(Vector3(c.x, 0.1, c.y + 1.2), Vector3(c.x + 0.6, 0.8, c.y - 1.2))
+	await _shot("b_4_stations")
+	_aim(Vector3(c.x - 5.2, 0.1, c.y + 5.0), Vector3(c.x - 5.2, 0.8, c.y + 2.2))
+	await _shot("b_5_stations")
+	_aim(Vector3(c.x + 1.6, 0.1, c.y + 5.4), Vector3(c.x + 1.8, 0.9, c.y + 2.2))
+	await _shot("b_6_racks")
+	_aim(Vector3(bc.x + 2.8, 0.1, bc.y + 2.6), Vector3(bc.x + 3.0, 0.9, bc.y - 1.3))
+	await _shot("b_7_closets")
+	_aim(Vector3(mc.x, 0.1, mc.y - 0.6), Vector3(mc.x, 0.5, mc.y + 3.6))
+	await _shot("b_8_hall")
+	_aim(Vector3(mc.x + 0.6, 0.1, mc.y + 6.6), Vector3(mc.x - 0.2, 0.2, mc.y + 3.4))
+	await _shot("b_8_hall_back")
+	_aim(Vector3(l.get_center().x, 0.1, l.position.y + 4.4), Vector3(l.get_center().x, 1.7, l.position.y))
+	await _shot("b_9_wall")
+
+func _home_panels(s: GameSession) -> void:
+	_grow_room(s)
+	_rebuild_furniture()
+	var g: Vector2 = Rect2(Layout.AREAS["garage_west"]["rect"]).get_center()
+	_aim(Vector3(g.x - 4.2, 0.1, g.y + 2.4), Vector3(g.x - 4.4, 1.0, g.y))
+	for id in ["soil_xl", "seed_og", "seed_crack", "watering_can", "spray_bottle", "fertilizer", "pgr", "speed_grow"]:
+		s.player_inv.add(id, 2 if not id in ["watering_can", "spray_bottle"] else 1)
+	await _shot("c_0_prompt")
+	var keys: Array = s.grow.plants.keys()
+	for i in [3, 0]:
+		world.ui.open_grow(keys[i])
+		await _icons_done()
+		await _shot("c_1_grow_%d" % i)
+		await _close_ui()
+	s.grow.plants[keys[4]] = s.grow.empty_pot()
+	world.ui.open_grow(keys[4])
+	await _icons_done()
+	await _shot("c_1_grow_empty")
+	await _close_ui()
+	world.placement.toggle()
+	await _wait(0.2)
+	world.placement.cat = "grow"
+	world.placement._open_catalog()
+	await _icons_done()
+	await _shot("c_2_catalog")
+	world.placement._close_catalog()
+	world.placement.buy_and_hold("art_4")
+	_aim(Vector3(g.x + 3.4, 0.1, g.y + 2.0), Vector3(g.x + 3.6, 1.6, g.y + 6.0))
+	await _shot("c_3_place_wall")
+	world.placement.stop()
+	for id in ["weed", "vex", "kessler", "fuel"]:
+		world.ui.open_shop(id)
+		await _icons_done()
+		await _shot("c_4_shop_" + id)
+		await _close_ui()
+	var k := _set_up(s, "garage_west", "closet_xl", g.x, g.y + 3.0, 0)
+	for id in s.db.items.keys().slice(0, 34):
+		(s.storages[k]["inv"] as Inventory).add(id, 1)
+	world.ui.open_container(s.storages[k]["inv"], Loc.t("furn.closet_xl"))
+	await _icons_done()
+	await _shot("c_5_closet")
+	await _close_ui()
+	world.ui.open_estate("mansion")
+	await _shot("c_6_estate")
+	await _close_ui()
+	world.ui.open_laptop()
+	await _wait(0.4)
+	(world.ui.current as PhonePanel).open_app(11)
+	await _icons_done()
+	await _shot("c_7_gullbox")
+	await _close_ui()
+
+func _hold(id: String) -> void:
+	var inv := Game.session.player_inv
+	if inv.count(id) <= 0:
+		inv.add(id, 1)
+	for i in inv.size():
+		if inv.get_slot(i) != null and inv.get_slot(i).id == id:
+			if i > 7:
+				inv.swap(i, 7)
+			world.player.hotbar_index = mini(i, 7)
+			return
+
+func _home_gadgets(s: GameSession) -> void:
+	# hats side by side
+	for i in 3:
+		var n := Node3D.new()
+		world.add_child(n)
+		n.global_position = Vector3(-14.0, 0.07, -6.8 + i * 1.1)
+		n.rotation.y = PI / 2
+		Character.build(n, {"skin": "#d8a878", "shirt": ["#3a6a7a", "#b04a5a", "#5a8a4a"][i], "pants": "#26282e", "hair": "#3a2415", "hair_style": ["beerhat", "mushroom", "beerhat"][i]})
+	_aim(Vector3(-16.3, 0.1, -5.7), Vector3(-14, 1.5, -5.7))
+	await _shot("d_0_hats")
+	_aim(Vector3(-20, 0.1, -5.5), Vector3(4, 1.6, -5.5))
+	for id in ["watering_can", "trash_grabber", "trash_bag", "seed_og", "haribo_whisky", "bomb", "rdx", "flashlight", "g_marsh"]:
+		_hold(id)
+		await _wait(0.5)
+		await _icons_done()
+		await _shot("d_1_hold_" + id)
+	_aim(Vector3(-9, 0.1, 1.5), Vector3(4, 1.6, 3.5))
+	world.player.set_third_person(true)
+	world.player._set_ride("bmx")
+	await _wait(1.0)
+	await _shot("d_2_bmx")
+	world.player._set_ride("")
+	world.player.set_third_person(false)
+	s.clock.total_minutes = s.clock.day() * 1440 + 23 * 60
+	world.skies.snap()
+	await _wait(1.5)
+	_aim(SouthSide.FUEL + Vector3(-14, 0.1, 14.0), SouthSide.FUEL + Vector3(-22, 0.4, 24.0))
+	await _shot("d_3_dark")
+	_hold("flashlight")
+	world.gadgets.toggle_torch()
+	await _shot("d_3_torch")
+	world.gadgets.toggle_torch()
+	await _home_bomb(s)
+
+func _home_bomb(s: GameSession) -> void:
+	s.clock.total_minutes = s.clock.day() * 1440 + 40 * 60
+	world.skies.snap()
+	await _wait(1.5)
+	_aim(Vector3(-20, 0.1, -1.5), Vector3(-6, 1.0, -1.5))
+	_hold("bomb")
+	world.gadgets.trigger()
+	await _wait(0.9)
+	await _snap("d_4_fuse")
+	for i in 400:
+		if world.gadgets.blasts > 0:
+			break
+		await get_tree().process_frame
+	await _wait(0.12)
+	await _snap("d_5_boom")
+	await _wait(0.35)
+	await _snap("d_6_smoke")
+	await _wait(0.4)
+	await _snap("d_7_smoke")
 
 func _venue(id: String) -> Rect2:
 	return CityPlan.shared().venues[id]["rect"]
@@ -2453,6 +2803,7 @@ func _run_e2e() -> void:
 	fails.append_array(await _e2e_guns(s))
 	fails.append_array(await _e2e_town(s))
 	fails.append_array(await _e2e_goods(s))
+	fails.append_array(await _e2e_home(s))
 	fails.append_array(await _e2e_police(s))
 	var cash_before := s.wallet.cash
 	Game.save_game()

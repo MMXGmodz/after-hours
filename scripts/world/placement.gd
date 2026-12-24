@@ -33,6 +33,10 @@ var title_label: Label
 var hint_label: Label
 var info_label: Label
 var catalog: PanelContainer
+var cat := "furniture"
+var homes: HomeItems
+const FLAT_LAYER := 128       # mats and rugs: build mode finds them, the E prompt does not
+const HANG := 2.15            # lamps hang this high above the floor
 
 func setup(p_world: Node) -> void:
 	world = p_world
@@ -87,6 +91,9 @@ void fragment() {
 	hint_label = UIKit.label(v, "", 15, UIKit.TEXT, 520)
 	info_label = UIKit.label(v, "", 15, UIKit.ACCENT2, 520)
 	panel.visible = false
+	homes = HomeItems.new()
+	add_child(homes)
+	homes.build(world as World)
 	Game.session.furniture_changed.connect(sync_furniture)
 	sync_furniture()
 
@@ -130,6 +137,7 @@ func sync_furniture() -> void:
 			(furn_nodes[key] as Node).queue_free()
 			furn_nodes.erase(key)
 			items.erase(key)
+			homes.forget(key)
 	for key in s.furniture:
 		if furn_nodes.has(key):
 			continue
@@ -141,38 +149,47 @@ func sync_furniture() -> void:
 		it.prompt_key = "prompt.furniture"
 		it.prompt_args = {"name": Loc.t(String(fd.get("name_key", fid))), "key": InputSetup.key_name("build")}
 		add_child(it)
-		it.global_position = Vector3(float(f["x"]), 0, float(f["z"]))
+		var ly := String(fd.get("layer", "floor"))
+		it.global_position = Vector3(float(f["x"]), height_of(fd, f), float(f["z"]))
 		it.rotation.y = float(f["yaw"])
 		var h := FurnitureModels.height(fid)
 		it.setup_shape(Vector3(float(sz[0]), h, float(sz[1])))
 		(it.get_child(0) as CollisionShape3D).position.y = h / 2.0
 		FurnitureModels.build(it, fid)
-		var k := String(key)
-		if fd.has("app"):
-			it.prompt_key = "prompt.laptop"
-			it.action_cb = func(_p: Node) -> void: (world as World).ui.open_laptop()
-		if fd.has("storage"):
-			it.prompt_key = "prompt.open"
-			it.action_cb = func(_p: Node) -> void:
-				var st: Dictionary = Game.session.storages.get(k, {})
-				if not st.is_empty():
-					(world as World).ui.open_container(st["inv"], Loc.t(String(fd["name_key"])))
+		it.set_meta("mask", {"flat": FLAT_LAYER, "wall": 2, "ceiling": 2}.get(ly, 1 | 2))
+		_set_collide(it, true)
+		homes.hook(it, String(key), fid, fd)
 		furn_nodes[key] = it
-		items[key] = {"node": it, "area": String(f["area"]), "size": Vector2(float(sz[0]), float(sz[1])), "def_pos": it.global_position, "def_yaw": it.rotation.y, "name_key": String(fd.get("name_key", fid)), "furniture": true}
+		items[key] = {"node": it, "area": String(f["area"]), "size": Vector2(float(sz[0]), float(sz[1])), "def_pos": it.global_position, "def_yaw": it.rotation.y, "name_key": String(fd.get("name_key", fid)), "furniture": true, "layer": ly, "h": h}
 		it.set_meta("place_key", key)
 
-## Footprints of everything else in an area (only visible, i.e. present things).
+## Height a piece of furniture sits at: floor, wall or below the ceiling.
+func height_of(fd: Dictionary, f: Dictionary) -> float:
+	var y := Layout.floor_y(String(f["area"]))
+	match String(fd.get("layer", "floor")):
+		"wall": return y + float(f.get("y", fd.get("mount", 1.2)))
+		"ceiling": return y + HANG
+	return y
+
+## Footprints of everything else in an area (only visible, i.e. present
+## things) that `except_key` could bump into.
 func others(p_area: String, except_key: String) -> Array:
+	var me: Dictionary = items.get(except_key, {})
+	var ly := String(me.get("layer", "floor"))
 	var out: Array = []
 	for key in items:
 		if key == except_key:
 			continue
 		var it: Dictionary = items[key]
 		var n: Node3D = it["node"]
-		if String(it["area"]) != p_area or not n.visible or not n.is_inside_tree():
+		if String(it["area"]) != p_area or not n.visible or not n.is_inside_tree() or String(it.get("layer", "floor")) != ly:
 			continue
+		if ly == "wall":
+			var a: float = (me["node"] as Node3D).global_position.y
+			if a + float(me["h"]) <= n.global_position.y + 0.01 or n.global_position.y + float(it["h"]) <= a + 0.01:
+				continue
 		out.append(Layout.footprint(n.global_position.x, n.global_position.z, it["size"], Layout.quarter_of(n.rotation.y)))
-	for f in fixed:
+	for f in fixed if ly == "floor" else []:
 		if String(f[0]) == p_area:
 			out.append(f[1])
 	return out
@@ -267,14 +284,21 @@ func _process(_d: float) -> void:
 	var it: Dictionary = items[held_key]
 	var n: Node3D = it["node"]
 	var hit: Variant = _floor_point()
-	if hit != null:
+	var ly := String(it.get("layer", "floor"))
+	if ly == "wall":
+		var wp := _wall_point()
+		var ws := Layout.wall_spot(area, wp.x, wp.z, it["size"])
+		_quarter = int(ws[2])
+		var y := Layout.floor_y(area) + clampf(snappedf(wp.y - float(it["h"]) / 2.0, 0.1), 0.2, Layout.ceiling(area) - float(it["h"]) - 0.2)
+		n.global_position = Vector3(ws[0], y, ws[1])
+	elif hit != null:
 		var hp: Vector3 = hit
 		n.global_position = Vector3(Layout.snap(hp.x), n.global_position.y, Layout.snap(hp.z))
 	n.rotation.y = _quarter * PI / 2.0
 	var fp := Layout.footprint(n.global_position.x, n.global_position.z, it["size"], _quarter)
-	_valid = Layout.fits(area, fp, others(area, held_key))
+	_valid = Layout.fits(area, fp, others(area, held_key), ly)
 	marker.visible = true
-	marker.global_position = Vector3(fp.get_center().x, 0.06, fp.get_center().y)
+	marker.global_position = Vector3(fp.get_center().x, Layout.floor_y(area) + 0.03, fp.get_center().y)
 	marker.scale = Vector3(fp.size.x, 1, fp.size.y)
 	_tiles.set_shader_parameter("col", Color.WHITE if _valid else Color(1.0, 0.25, 0.2))
 	_ghost_mat.albedo_color = Color(0.95, 0.97, 1.0, 0.42) if _valid else Color(1.0, 0.4, 0.35, 0.42)
@@ -304,7 +328,7 @@ func _ray() -> Array:
 
 func _aimed_key() -> String:
 	var r := _ray()
-	var q := PhysicsRayQueryParameters3D.create(r[0], (r[0] as Vector3) + (r[1] as Vector3) * 9.0, 2)
+	var q := PhysicsRayQueryParameters3D.create(r[0], (r[0] as Vector3) + (r[1] as Vector3) * 9.0, 2 | FLAT_LAYER)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		return ""
@@ -330,9 +354,22 @@ func _floor_point() -> Variant:
 		flat = flat.normalized() * 5.0
 	return Vector3(pp.x + flat.x, 0, pp.z + flat.y)
 
+## Where the view meets the wall of the area you are in.
+func _wall_point() -> Vector3:
+	var r := _ray()
+	var o: Vector3 = r[0]
+	var d: Vector3 = r[1]
+	var box: Rect2 = Layout.AREAS[area]["rect"]
+	var t := 30.0
+	if absf(d.x) > 0.001:
+		t = minf(t, maxf(0.0, ((box.end.x if d.x > 0.0 else box.position.x) - o.x) / d.x))
+	if absf(d.z) > 0.001:
+		t = minf(t, maxf(0.0, ((box.end.y if d.z > 0.0 else box.position.y) - o.z) / d.z))
+	return o + d * t
+
 func _set_collide(n: Node3D, on: bool) -> void:
 	if n is CollisionObject3D:
-		(n as CollisionObject3D).collision_layer = (1 | 2) if on else 0
+		(n as CollisionObject3D).collision_layer = int(n.get_meta("mask", 1 | 2)) if on else 0
 
 ## See-through white while you carry it.
 func _ghost(n: Node3D, on: bool) -> void:
@@ -383,6 +420,8 @@ func _place() -> void:
 	_set_collide(n, true)
 	_ghost(n, false)
 	Game.session.set_placement(held_key, n.global_position.x, n.global_position.z, n.rotation.y)
+	if String(items[held_key].get("layer", "")) == "wall":
+		Game.session.furniture[held_key]["y"] = snappedf(n.global_position.y - Layout.floor_y(area), 0.01)
 	Game.session.toast.emit(Loc.t("build.placed", {"name": _name(held_key)}))
 	Sfx.play(self, "done")
 	var k := held_key
@@ -429,14 +468,23 @@ func _sell_held() -> void:
 func _open_catalog() -> void:
 	var s := Game.session
 	(world as World).player.set_input_enabled(false)
-	catalog = UIKit.panel(layer, Vector2(560, 0))
+	catalog = UIKit.panel(layer, Vector2(620, 0))
 	var vp := get_viewport().get_visible_rect().size
-	catalog.position = Vector2(vp.x / 2.0 - 280, 120)
+	catalog.position = Vector2(vp.x / 2.0 - 310, 90)
 	var v := UIKit.vbox(catalog, 8)
 	UIKit.title(v, Loc.t("build.catalog"))
 	UIKit.label(v, Loc.t("build.catalog_help"), 14, UIKit.DIM, 520)
+	var tabs := HFlowContainer.new()
+	v.add_child(tabs)
+	for c: String in MailOrder.FURN_CATS:
+		var b := UIKit.button(tabs, Loc.t("cat." + c), func() -> void:
+			cat = c
+			_close_catalog()
+			_open_catalog())
+		if c == cat:
+			b.add_theme_color_override("font_color", UIKit.ACCENT2)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(540, 480)
+	sc.custom_minimum_size = Vector2(600, 440)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
 	var lst := UIKit.vbox(sc, 5)
@@ -451,13 +499,16 @@ func _open_catalog() -> void:
 		UIKit.label(lst, Loc.t("build.buy"), 17, UIKit.ACCENT2)
 	for fid in Game.db.furniture:
 		var fd: Dictionary = Game.db.furniture[fid]
+		if String(fd["cat"]) != cat:
+			continue
 		var row := UIKit.hbox(lst, 10)
 		ItemIcon.make(row, String(fid), 40)
-		var txt := Loc.t(String(fd["name_key"]))
-		if fd.has("storage"):
-			txt += "  (" + Loc.t("build.storage_note", {"n": int(Game.db.stations[String(fd["storage"])]["slots"])}) + ")"
-		var l := UIKit.label(row, txt, 17)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var tx := UIKit.vbox(row, 0)
+		UIKit.label(tx, Loc.t(String(fd["name_key"])), 17)
+		var nt := note(fd)
+		if nt != "":
+			UIKit.label(tx, nt, 13, UIKit.DIM, 400)
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var id := String(fid)
 		if s.rank < int(fd.get("min_rank", 0)):
 			UIKit.label(row, Loc.t("ui.rank_needed", {"rank": Loc.t(String(Game.db.ranks[int(fd["min_rank"])]["name_key"]))}), 14, UIKit.DIM)
@@ -472,6 +523,21 @@ func _close_catalog() -> void:
 	catalog.queue_free()
 	catalog = null
 	(world as World).player.set_input_enabled(true)
+
+## One line on what a piece is good for ("" = just looks nice).
+static func note(fd: Dictionary) -> String:
+	if fd.has("storage"):
+		return Loc.t("build.storage_note", {"n": int(Game.db.stations[String(fd["storage"])]["slots"])})
+	if fd.has("grow"):
+		return Loc.t("note.grow", {"n": roundi(float(fd["grow"]) * 100.0)})
+	if fd.has("glow"):
+		return Loc.t("note.glow", {"n": roundi((float(fd["glow"]) - 1.0) * 100.0)})
+	for k in ["ac", "water", "pour", "safe"]:
+		if fd.has(k):
+			return Loc.t("note." + k)
+	if fd.has("station"):
+		return Loc.t("note.station")
+	return Loc.t("gull.uv") if bool(fd.get("uv", false)) else ""
 
 ## Buy a piece and pick it up straight away (used by the catalog and tests).
 func buy_and_hold(fid: String, stored: bool = false) -> Dictionary:

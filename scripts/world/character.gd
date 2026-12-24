@@ -469,6 +469,29 @@ static func _build_hair(head: Node3D, look: Dictionary, hair: Color) -> void:
 				var pm := _part(head, pk, Vector3(cos(a) * 0.19, 0.29, sin(a) * 0.2), gc)
 				pm.material_override = cr.material_override
 				_part(head, _ball(0.014), Vector3(cos(a) * 0.2, 0.215, sin(a) * 0.21), [Color(0.9, 0.15, 0.25), Color(0.2, 0.5, 0.95)][k % 2])
+		"beerhat":
+			# yellow hard hat, a can on each side and two straws to the mouth
+			var yc := c(look.get("cap"), Color(0.95, 0.72, 0.1))
+			_cloth(head, CharMesh.hair("under"), "hair", hair)
+			_cloth(head, CharMesh.hat("cap"), "gloss", yc)
+			_cloth(head, CharMesh.tube([[0.13, 0.19, 0.2], [0.125, 0.235, 0.255], [0.14, 0.235, 0.255], [0.145, 0.19, 0.2]], 36), "gloss", yc.darkened(0.08))
+			for sx in [-1.0, 1.0]:
+				var at := Vector3(sx * 0.262, 0.2, -0.01)
+				_cloth(head, CharMesh.tube([[-0.09, 0.01, 0.01], [-0.088, 0.048, 0.048], [-0.075, 0.056, 0.056], [0.065, 0.056, 0.056], [0.082, 0.046, 0.046], [0.083, 0.01, 0.01]], 24), "gloss", Color(0.72, 0.1, 0.12) if sx < 0.0 else Color(0.1, 0.35, 0.7), at)
+				_detail(_cloth(head, CharMesh.tube([[-0.02, 0.05, 0.05], [-0.018, 0.0585, 0.0585], [0.018, 0.0585, 0.0585], [0.02, 0.05, 0.05]], 24), "gloss", Color(0.93, 0.93, 0.9), at))
+				_cloth(head, CharMesh.tube([[-0.1, 0.05, 0.05], [-0.098, 0.066, 0.066], [-0.06, 0.066, 0.066], [-0.058, 0.05, 0.05]], 24), "gloss", yc.darkened(0.35), at)
+				_cloth(head, CharMesh.sweep([[at + Vector3(0, 0.08, -0.01), 0.007, 0.007], [at + Vector3(-sx * 0.01, 0.13, -0.06), 0.007, 0.007], [at + Vector3(-sx * 0.015, 0.06, -0.14), 0.007, 0.007], [Vector3(sx * 0.19, 0.05, -0.2), 0.007, 0.007], [Vector3(sx * 0.1, -0.08, -0.255), 0.007, 0.007], [Vector3(sx * 0.02, -0.098, -0.222), 0.006, 0.006]], 8, true, true, Vector3.UP), "gloss", Color(0.95, 0.95, 0.95))
+		"mushroom":
+			var mc := c(look.get("cap"), Color(0.78, 0.09, 0.08))
+			_cloth(head, CharMesh.hair("under"), "hair", hair)
+			_cloth(head, CharMesh.tube([[0.16, 0.17, 0.18], [0.125, 0.3, 0.31], [0.13, 0.335, 0.345], [0.17, 0.345, 0.355], [0.24, 0.31, 0.32], [0.31, 0.235, 0.245], [0.36, 0.13, 0.135], [0.378, 0.01, 0.01]], 40), "fabric", mc)
+			_cloth(head, CharMesh.tube([[0.155, 0.17, 0.18], [0.12, 0.29, 0.3], [0.118, 0.17, 0.18]], 40), "fabric", Color(0.93, 0.88, 0.76))
+			for k in 11:
+				var a := k * 2.4
+				var up := 0.2 + 0.016 * k
+				var rr := sqrt(maxf(0.0, 1.0 - pow((up - 0.14) / 0.24, 2.0))) * 0.345
+				var dot := _detail(_cloth(head, _ball(0.036 - 0.0012 * k), "fabric", Color(0.96, 0.94, 0.88), Vector3(cos(a) * rr, up, sin(a) * rr)))
+				dot.scale = Vector3(1, 0.75, 1)
 		"peaked", "helmet":
 			Uniform.headgear(head, look, hair)
 

@@ -55,6 +55,15 @@
     "board": true,
     "min_rank": 2
   },
+  "bmx": {
+    "name_key": "vehicle.bmx",
+    "price": 420,
+    "speed": 10.0,
+    "jump": 6.0,
+    "kind": "ride",
+    "min_rank": 0,
+    "offroad": true
+  },
   "escooter": {
     "name_key": "vehicle.escooter",
     "price": 260,

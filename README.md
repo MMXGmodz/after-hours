@@ -51,6 +51,7 @@ Casino (am Ostende von Saltwick), Geldautomaten, Karte, Figuren: `godot --path .
 
 Polizei: `-- --police-shots=DIR` · Drehtisch und Brick-Presse: `-- --roll-shots=DIR` · Tabletten-Designer: `-- --pill-shots=DIR` (Ordner muss existieren)
 Waffenläden, Schwarzmarkt, Laptop, Auspacken, Bau-Vorschau: `-- --guns-shots=DIR` (Umgebung `AH_PART=a|b|c` für einen Teil) · Große Stadt, Wetter, Karte: `-- --city-shots=DIR` · Läden, Autohaus, Waffen, Straßenleben: `-- --town-shots=DIR` (Ordner muss existieren)
+Anbau, Möbel, Motel/Bungalow/Lagerhalle/Villa: `-- --home-shots=DIR` (Umgebung `AH_PART=a|b|c|d` für einen Teil, Ordner muss existieren)
 Alle Kunden-Figuren nebeneinander: `godot --path . res://tools/char_shots.tscn -- --out=/tmp/chars` (Ordner muss existieren)
 
 ## Steuerung
@@ -71,6 +72,8 @@ Alle Kunden-Figuren nebeneinander: `godot --path . res://tools/char_shots.tscn -
 | Bau-Modus (E aufheben/abstellen, R drehen, X einlagern, Q verkaufen, T Möbelkatalog) | B | Steuerkreuz runter |
 | Auto: Gas/Bremse, Lenken | W/S, A/D | linker Stick |
 | Schnellspeichern / -laden | F5 / F9 | – |
+| Taschenlampe (wenn du eine dabei hast) | L | – |
+| Gerät in der Hand benutzen (Gießkanne, Samen, Müllgreifer, Bombe …) | Linksklick | RT |
 | Debug-Overlay (F6 +1 h, F7 +100 $) | F3 | – |
 
 Menüs: Maus oder Steuerkreuz/A. Tastatur-Belegung ist in den Optionen änderbar.

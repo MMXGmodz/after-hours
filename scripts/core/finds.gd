@@ -4,7 +4,7 @@ extends RefCounted
 ## numbers into places on the pavements.
 
 const PER_DAY := 16
-const POOL := ["v_watch", "v_ring", "v_oldphone", "v_oldphone", "v_camera", "v_handheld", "v_lighter", "v_lighter", "v_record", "v_record", "v_guitar", "v_necklace", "w_bottle", "w_bottle", "w_bottle", "w_tennis"]
+const POOL := ["v_watch", "v_ring", "v_oldphone", "v_oldphone", "v_camera", "v_handheld", "v_lighter", "v_lighter", "v_record", "v_record", "v_guitar", "v_necklace", "v_watch_silver", "v_chain_silver", "w_bottle", "w_bottle", "w_bottle", "w_tennis"]
 
 var s: GameSession
 var day := -1

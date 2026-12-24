@@ -290,5 +290,105 @@
     "kind": "storage",
     "name_key": "furn.parcel",
     "slots": 12
+  },
+  "pack_pro": {
+    "kind": "pack",
+    "name_key": "station.pack_pro",
+    "max_batches": 12,
+    "speed": 2.5,
+    "quality_bonus": 0,
+    "input_slots": 6,
+    "output_slots": 6,
+    "tier": 2
+  },
+  "chem_station": {
+    "kind": "chem",
+    "name_key": "station.chem_station",
+    "max_batches": 4,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1
+  },
+  "lab_oven": {
+    "kind": "oven",
+    "name_key": "station.lab_oven",
+    "max_batches": 6,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1
+  },
+  "cauldron": {
+    "kind": "cauldron",
+    "name_key": "station.cauldron",
+    "max_batches": 3,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1
+  },
+  "spawn_station": {
+    "kind": "spawn",
+    "name_key": "station.spawn_station",
+    "max_batches": 6,
+    "speed": 1.0,
+    "quality_bonus": 0,
+    "input_slots": 4,
+    "output_slots": 4,
+    "tier": 1
+  },
+  "furn_soil_pourer": {
+    "kind": "storage",
+    "name_key": "furn.soil_pourer",
+    "slots": 4
+  },
+  "furn_rack_s": {
+    "kind": "storage",
+    "name_key": "furn.rack_s",
+    "slots": 8
+  },
+  "furn_rack_m": {
+    "kind": "storage",
+    "name_key": "furn.rack_m",
+    "slots": 14
+  },
+  "furn_rack_l": {
+    "kind": "storage",
+    "name_key": "furn.rack_l",
+    "slots": 22
+  },
+  "furn_closet_s": {
+    "kind": "storage",
+    "name_key": "furn.closet_s",
+    "slots": 10
+  },
+  "furn_closet_m": {
+    "kind": "storage",
+    "name_key": "furn.closet_m",
+    "slots": 16
+  },
+  "furn_closet_l": {
+    "kind": "storage",
+    "name_key": "furn.closet_l",
+    "slots": 24
+  },
+  "furn_closet_xl": {
+    "kind": "storage",
+    "name_key": "furn.closet_xl",
+    "slots": 36
+  },
+  "furn_display_cabinet": {
+    "kind": "storage",
+    "name_key": "furn.display_cabinet",
+    "slots": 12
+  },
+  "furn_wall_shelf": {
+    "kind": "storage",
+    "name_key": "furn.wall_shelf",
+    "slots": 6
   }
 }

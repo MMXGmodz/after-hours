@@ -66,6 +66,8 @@ func revoke() -> void:
 
 ## Would the Wardens take this off you?
 func contraband(id: String) -> bool:
+	if s.db.item(id).has("blast"):
+		return true
 	var g := gun(id)
 	return not g.is_empty() and (bool(g.get("illegal", false)) or not licensed())
 
