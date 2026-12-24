@@ -59,6 +59,39 @@ func _additive_count() -> int:
 	var a := _chosen_additive()
 	return 0 if a == "" else input.count(a)
 
+## What one batch of the recipe would use and make with the current input,
+## without changing anything. Used by the station preview.
+## {"inputs": [{id, qty, variant}], "outputs": [{id, qty, variant}], "effect"}
+func preview(recipe_id: String) -> Dictionary:
+	var r: Dictionary = db.recipes.get(recipe_id, {})
+	if r.is_empty():
+		return {}
+	var src := String(r.get("quality_from", ""))
+	var src_variant := ""
+	var lowest := 999
+	for i in input.size():
+		var st := input.get_slot(i)
+		if st != null and st.id == src and st.quality < lowest:
+			lowest = st.quality
+			src_variant = st.variant
+	var additive := _chosen_additive()
+	var effect := ""
+	var ins: Array = []
+	for item_id in r["inputs"]:
+		var real_id := String(item_id)
+		var v := ""
+		if real_id == "@additive":
+			real_id = additive
+			effect = db.additive_effect(additive)
+		elif real_id == src:
+			v = src_variant
+		ins.append({"id": real_id, "qty": int(r["inputs"][item_id]), "variant": v})
+	var outs: Array = []
+	for out_id in r["outputs"]:
+		var v := Effects.combine(db, src_variant, effect) if src != "" else ""
+		outs.append({"id": String(out_id), "qty": int(r["outputs"][out_id]), "variant": v})
+	return {"inputs": ins, "outputs": outs, "effect": effect}
+
 ## Explains what is missing, for clear UI feedback.
 func missing_for(recipe_id: String) -> Dictionary:
 	var r: Dictionary = db.recipes.get(recipe_id, {})

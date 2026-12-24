@@ -135,6 +135,43 @@ func buy(item_id: String, qty: int, shop_id: String = "kessler") -> Dictionary:
 	_check_quests()
 	return {"ok": true, "cost": cost}
 
+## Buys a whole cart ([{item, qty}, ...]) at once: either every line goes
+## through or nothing is charged. Returns {"ok", "cost", "units"} or an error.
+func cart_cost(lines: Array, shop_id: String = "kessler") -> int:
+	var total := 0
+	for l in lines:
+		var entry := _shop_entry(shop_id, "items", "item", String(l["item"]))
+		if not entry.is_empty():
+			total += int(entry["price"]) * int(l["qty"])
+	return total
+
+func buy_cart(lines: Array, shop_id: String = "kessler") -> Dictionary:
+	if lines.is_empty():
+		return _err("err.cart_empty")
+	if not shop_open(shop_id):
+		return _err("err.shop_closed")
+	var scratch := Inventory.new(player_inv.size(), db)
+	scratch.load_array(player_inv.to_array())
+	var units := 0
+	for l in lines:
+		var id := String(l["item"])
+		var qty := int(l["qty"])
+		var entry := _shop_entry(shop_id, "items", "item", id)
+		if entry.is_empty() or qty <= 0:
+			return _err("err.not_sold")
+		if rank < int(entry.get("min_rank", 0)):
+			return _err("err.rank_locked")
+		if not scratch.try_add_all(id, qty):
+			return _err("err.inventory_full")
+		units += qty
+	var cost := cart_cost(lines, shop_id)
+	if not wallet.can_afford(cost):
+		return _err("err.no_money")
+	for l in lines:
+		var r := buy(String(l["item"]), int(l["qty"]), shop_id)
+		assert(r["ok"])
+	return {"ok": true, "cost": cost, "units": units}
+
 func buy_equipment(equip_id: String, shop_id: String = "kessler") -> Dictionary:
 	if not shop_open(shop_id):
 		return _err("err.shop_closed")
@@ -283,6 +320,12 @@ func _discover(item_id: String, variant: String) -> void:
 	variant_discovered.emit(fam, variant)
 	send_message("mara", "msg.mara.variant", {"name": Effects.display(db, variant)})
 	add_xp(12)
+
+func is_discovered(item_id: String, variant: String) -> bool:
+	if variant == "":
+		return true
+	var fam := String(db.item(item_id).get("family", ""))
+	return variant in (discovered.get(fam, []) as Array)
 
 func variants_discovered_count() -> int:
 	var n := 0

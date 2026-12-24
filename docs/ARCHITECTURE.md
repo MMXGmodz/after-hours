@@ -25,7 +25,8 @@ scripts/
     log            Logger + Ringpuffer für das Debug-Overlay
   world/           3D: World (baut den Block prozedural), Player, Interactable, CustomerNPC, Passerby,
                    NavGraph (Wegpunkte aus data/places.json, AStar3D, ohne Szene testbar), Walker, Geo-Helfer
-  ui/              HUD, Handy, Shop, Station + Rühr-Minispiel, Container, Pause, Optionen, Debug
+  ui/              HUD, Handy (inkl. Kontaktnetz), Shop mit Warenkorb, Station + Vorschau + Rühr-Minispiel,
+                   Container, Pause, Optionen, Debug; IconFactory rendert Item-Symbole aus world/item_models.gd
   game.gd          Autoload „Game“: DB, laufende Session, Einstellungen, Profil
   main.gd          Hauptmenü, Weltstart, CI-Modi (--e2e, --smoke-run, --shots)
 data/              Inhalte als JSON (neue Produkte/Kunden/Quests ohne Code)

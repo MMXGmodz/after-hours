@@ -12,6 +12,11 @@ func build(p_player: Player, p_world: Node) -> void:
 	player = p_player
 	world = p_world
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if IconFactory.instance() == null:
+		var icons := IconFactory.new()
+		icons.name = "IconFactory"
+		add_child(icons)
+		icons.warm_up(Game.db.items.keys() + Game.db.stations.keys())
 	hud = HUD.new()
 	add_child(hud)
 	hud.build(player)
